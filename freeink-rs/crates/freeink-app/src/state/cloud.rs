@@ -1,6 +1,7 @@
 //! FreeInk Cloud, as far as the open window is concerned: when to look for changes, and what they
 //! do to the notes in memory. `cloud.rs` does the work.
 
+mod account;
 pub mod history;
 
 use eframe::egui;
@@ -30,7 +31,7 @@ pub struct Cloud {
     pub code: Option<String>,
     /// The space and the devices, once the server told them.
     pub details: Option<wire::Account>,
-    asking: Option<Receiver<Answer>>,
+    asking: Option<Receiver<account::Answer>>,
     pub history: Option<history::HistoryWindow>,
     /// An old version that becomes a note next.
     back: Option<Back>,
@@ -54,12 +55,6 @@ pub struct Cloud {
     /// Everything was the same here and there.
     was_same: bool,
     pub problems: Vec<String>,
-}
-
-enum Answer {
-    Entered(Result<(Account, Option<String>), Error>),
-    Details(Result<wire::Account, Error>),
-    Off(Result<(), Error>),
 }
 
 impl Cloud {
@@ -524,117 +519,6 @@ impl FreeInkApp {
         if !news.is_empty() {
             self.show_toast(news.join(" "), None, None);
         }
-    }
-
-    /// What to tell about a problem with the cloud.
-    fn cloud_error(&self, error: &Error) -> String {
-        let text = match error {
-            Error::Offline(_) => {
-                "The server cannot be reached. Check the address and the internet connection."
-            }
-            Error::Refused(Problem::QuotaExceeded, ..) => {
-                "Your space in the cloud is full. New changes stay on this computer."
-            }
-            Error::Refused(Problem::UpdateRequired, ..) => {
-                "This FreeInk and the server do not fit together. Update both."
-            }
-            Error::Refused(_, message, _) => message,
-            Error::Damaged("the recovery code") => "The password or the code is wrong",
-            Error::Library(message) => return format!("FreeInk Cloud: {}", self.t(message)),
-            error => return format!("FreeInk Cloud: {error}"),
-        };
-        self.t(text)
-    }
-
-    fn ask_cloud(&mut self, work: impl FnOnce() -> Answer + Send + 'static) {
-        let (done, asking) = std::sync::mpsc::channel();
-        self.cloud.asking = Some(asking);
-        self.cloud.error = None;
-        let wake = self.wake();
-        std::thread::spawn(move || {
-            let _ = done.send(work());
-            wake();
-        });
-    }
-
-    fn take_cloud_answer(&mut self) {
-        let answer = match self.cloud.asking.as_ref().map(|a| a.try_recv()) {
-            None | Some(Err(TryRecvError::Empty)) => return,
-            Some(Ok(answer)) => answer,
-            Some(Err(TryRecvError::Disconnected)) => Answer::Off(Err(Error::Library(
-                "Something went wrong. Try again.".into(),
-            ))),
-        };
-        self.cloud.asking = None;
-        let error = match answer {
-            Answer::Entered(Ok((account, code))) => {
-                let entry = Entry::default();
-                self.cloud = Cloud {
-                    dialog_open: self.cloud.dialog_open,
-                    entry,
-                    code,
-                    ..Cloud::new(Some(account))
-                };
-                self.ask_details();
-                return;
-            }
-            Answer::Details(Ok(details)) => return self.cloud.details = Some(details),
-            Answer::Off(Ok(())) => return,
-            Answer::Entered(Err(e)) | Answer::Details(Err(e)) | Answer::Off(Err(e)) => e,
-        };
-        self.cloud.error = Some(self.cloud_error(&error));
-    }
-
-    pub fn open_cloud_dialog(&mut self) {
-        self.cloud.dialog_open = true;
-        if self.cloud.is_on() {
-            self.ask_details();
-        } else if let Some(account) = &self.cloud.account {
-            // The session ended.
-            self.cloud.entry.server = account.server.clone();
-            self.cloud.entry.user = account.user.clone();
-        }
-    }
-
-    pub fn enter_cloud(&mut self) {
-        let Some(library) = self.library_path() else {
-            return;
-        };
-        let entry = self.cloud.entry.clone();
-        self.ask_cloud(move || Answer::Entered(cloud::enter(&entry, &library)));
-    }
-
-    pub fn ask_details(&mut self) {
-        if let Some(account) = self.cloud.account.clone() {
-            self.ask_cloud(move || Answer::Details(cloud::ask(&account)));
-        }
-    }
-
-    pub fn sign_out_device(&mut self, session: i64) {
-        if let Some(account) = self.cloud.account.clone() {
-            self.ask_cloud(move || Answer::Details(cloud::sign_out(&account, session)));
-        }
-    }
-
-    pub fn turn_cloud_off(&mut self) {
-        let (Some(account), Some(library)) = (self.cloud.account.take(), self.library_path())
-        else {
-            return;
-        };
-        self.cloud.question = None;
-        self.finish_writing();
-        self.list_changes();
-        let thread = self.cloud.working.take().map(Working::stop);
-        self.cloud = Cloud {
-            dialog_open: self.cloud.dialog_open,
-            ..Cloud::new(None)
-        };
-        self.ask_cloud(move || {
-            if let Some(thread) = thread {
-                let _ = thread.join();
-            }
-            Answer::Off(cloud::turn_off(&account, &library))
-        });
     }
 }
 
