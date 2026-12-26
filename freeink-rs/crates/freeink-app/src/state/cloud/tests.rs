@@ -436,3 +436,26 @@ fn the_last_changes_leave_with_the_app() {
     assert!(start.elapsed() < Duration::from_secs(5));
     assert!(first.app.cloud.has_failed() && has_text(first.app.current_note(), "c"));
 }
+
+#[test]
+fn a_note_keeps_its_pages_when_two_computers_delete_all_of_them() {
+    let Some((_server, [mut first, mut second])) = two_computers() else {
+        return;
+    };
+    first.app.add_page();
+    first.app.current_page_idx = 1;
+    first.write("b");
+    first.look();
+    second.look();
+    first.app.current_page_idx = 0;
+    first.app.delete_page();
+    second.app.current_page_idx = 1;
+    second.app.delete_page();
+    first.look();
+    second.look();
+    first.look();
+    assert_eq!(
+        (first.pages(), second.pages()),
+        (vec!["a".into(), "b".into()], first.pages())
+    );
+}
