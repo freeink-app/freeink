@@ -11,6 +11,7 @@ pub(super) enum Answer {
     Entered(Result<(Account, Option<String>), Error>),
     Details(Result<wire::Account, Error>),
     Password(Result<(), Error>),
+    Deleted(Result<(), Error>),
     Off(Result<(), Error>),
 }
 
@@ -75,10 +76,19 @@ impl FreeInkApp {
                 self.show_toast(self.t("Your password is changed."), None, None);
                 return self.ask_details();
             }
+            Answer::Deleted(Ok(())) => {
+                self.cloud = Cloud {
+                    dialog_open: self.cloud.dialog_open,
+                    ..Cloud::new(None)
+                };
+                let text = "Your account is deleted. Your notes are still on this computer.";
+                return self.show_toast(self.t(text), None, None);
+            }
             Answer::Off(Ok(())) => return,
             Answer::Entered(Err(e))
             | Answer::Details(Err(e))
             | Answer::Password(Err(e))
+            | Answer::Deleted(Err(e))
             | Answer::Off(Err(e)) => e,
         };
         self.cloud.error = Some(self.cloud_error(&error));
@@ -121,6 +131,22 @@ impl FreeInkApp {
             self.ask_cloud(move || {
                 let (old, new) = (&form.password, &form.new);
                 Answer::Password(cloud::set_password(&account, old, new, form.alone))
+            });
+        }
+    }
+
+    /// Asks before the account is deleted. The newest notes come here first.
+    pub fn ask_to_delete(&mut self) {
+        self.cloud.show(View::Delete);
+        self.cloud.was_same = false;
+        self.cloud.hurry();
+    }
+
+    pub fn delete_account(&mut self) {
+        let password = self.cloud.form.password.clone();
+        if let (Some(account), Some(library)) = (self.cloud.account.clone(), self.library_path()) {
+            self.ask_cloud(move || {
+                Answer::Deleted(cloud::delete_account(&account, &password, &library))
             });
         }
     }

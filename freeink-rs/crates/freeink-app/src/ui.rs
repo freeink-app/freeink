@@ -22,6 +22,8 @@ pub mod update;
 pub mod word_bar;
 
 pub const BLUE: Color32 = Color32::from_rgb(38, 101, 211);
+/// For a button that deletes something for good.
+pub const RED: Color32 = Color32::from_rgb(187, 52, 63);
 /// The sidebar's foot and the status bar share one top edge.
 pub const FOOT_HEIGHT: f32 = 50.;
 pub const HEAD_HEIGHT: f32 = 60.;

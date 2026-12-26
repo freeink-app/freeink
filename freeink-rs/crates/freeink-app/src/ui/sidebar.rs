@@ -272,7 +272,7 @@ fn notes(app: &mut FreeInkApp, ui: &mut egui::Ui) {
                                         egui::Button::new(
                                             RichText::new(app.t("Delete")).color(Color32::WHITE),
                                         )
-                                        .fill(Color32::from_rgb(187, 52, 63)),
+                                        .fill(crate::ui::RED),
                                     )
                                     .clicked()
                                 {

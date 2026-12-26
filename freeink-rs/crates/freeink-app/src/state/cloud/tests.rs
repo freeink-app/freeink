@@ -644,3 +644,58 @@ fn a_new_password_signs_other_devices_out_if_wanted() {
     first.enter(&server, cloud::Way::Recover, "correct horse");
     assert_eq!(first.app.cloud.error, None);
 }
+
+#[test]
+fn a_deleted_account_leaves_the_notes_on_all_computers() {
+    let Some((server, [mut first, mut second])) = two_computers() else {
+        return;
+    };
+    second.write("b");
+    second.look();
+    // What the other computer wrote comes here before.
+    first.app.ask_to_delete();
+    assert!(!first.app.cloud.is_checked());
+    first.look();
+    assert!(first.app.cloud.is_checked());
+    assert_eq!(first.pages(), ["a b"]);
+
+    first.app.cloud.form.password = "wrong password".into();
+    first.app.delete_account();
+    assert!(first.app.cloud.is_leaving());
+    first.answer();
+    let error = first.app.cloud.error.clone().unwrap();
+    assert_eq!(error, "The password or the code is wrong");
+    first.look();
+    first.app.cloud.form.password = "correct horse".into();
+    first.app.delete_account();
+    first.answer();
+    assert_eq!(first.app.cloud.error, None);
+    let toast = first.app.toast.take().unwrap().message;
+    assert!(toast.contains("still on this computer"), "{toast}");
+
+    // Nothing of the cloud is left, and the note is written as before.
+    assert!(!first.app.cloud.is_on() && first.app.cloud.account.is_none());
+    assert!(!first.folder.join("cloud").join("account.json").exists());
+    let library = NotebookStore::connect(first.folder.join("freeink.db")).unwrap();
+    assert!(!freeink_library::is_on(&library).unwrap());
+    first.write("c");
+    first.app.save_pending();
+    first.is_like_its_library();
+    assert_eq!(first.pages(), ["a b c"]);
+
+    second.app.start_cloud(false);
+    while second.app.cloud.is_working() {
+        second.app.take_cloud_news();
+    }
+    assert!(!second.app.cloud.is_on());
+    assert_eq!(second.pages(), ["a b"]);
+    second.enter(&server, cloud::Way::SignIn, "correct horse");
+    assert!(second.app.cloud.error.is_some());
+    // Somebody begins again with the same name.
+    second.enter(&server, cloud::Way::Create, "battery staple");
+    second.look();
+    first.enter(&server, cloud::Way::SignIn, "battery staple");
+    first.look();
+    assert_eq!(first.app.cloud.error, None);
+    assert!(first.titles().contains(&"Chemistry"));
+}

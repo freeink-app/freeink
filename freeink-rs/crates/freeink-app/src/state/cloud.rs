@@ -64,6 +64,7 @@ pub struct Cloud {
 pub enum View {
     Overview,
     Password,
+    Delete,
 }
 
 /// What somebody typed there.
@@ -122,6 +123,11 @@ impl Cloud {
         self.working.is_some()
     }
 
+    /// The account is being deleted.
+    pub fn is_leaving(&self) -> bool {
+        self.view == View::Delete && self.is_asking()
+    }
+
     pub fn is_asking(&self) -> bool {
         self.asking.is_some()
     }
@@ -136,8 +142,18 @@ impl Cloud {
         self.is_on() && is_fine && !self.has_unsent()
     }
 
+    /// Whether the app has looked for changes since `was_same` was set to false, or has tried to.
+    pub fn is_checked(&self) -> bool {
+        (self.was_same || self.has_failed()) && !self.is_working()
+    }
+
     pub fn has_failed(&self) -> bool {
         self.failures > 0
+    }
+
+    #[cfg(test)]
+    pub fn fail(&mut self) {
+        self.failures = 1;
     }
 
     /// The app ends in the middle of something.
@@ -194,7 +210,7 @@ impl FreeInkApp {
         self.take_cloud_news();
         self.take_old_versions();
         // A new version must not change the library before it was seen to work.
-        if !self.cloud.is_on() || self.starting.is_some() {
+        if !self.cloud.is_on() || self.cloud.is_leaving() || self.starting.is_some() {
             return;
         }
         if ctx.input(|i| i.focused && !i.events.is_empty()) {
@@ -260,7 +276,7 @@ impl FreeInkApp {
         let until = Instant::now() + Duration::from_secs(10);
         while self.cloud.failures == 0 && Instant::now() < until {
             if !self.cloud.is_working() {
-                if !self.cloud.has_unsent() {
+                if !self.cloud.has_unsent() || self.cloud.is_leaving() {
                     break;
                 }
                 self.start_cloud(true);

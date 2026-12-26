@@ -434,10 +434,21 @@ pub fn set_password(account: &Account, old: &str, new: &str, alone: bool) -> Res
     }
 }
 
+fn leave(library: &Path) -> Result<(), Error> {
+    forget_position(library)?;
+    std::fs::remove_file(account_file(library)).map_err(failed)
+}
+
+/// Nothing stays in the cloud, and all notes stay on this computer.
+pub fn delete_account(account: &Account, password: &str, library: &Path) -> Result<(), Error> {
+    let mut api = account.api(&Arc::default());
+    api.delete_account(&account.user, Secret::Password(password))?;
+    leave(library)
+}
+
 /// The notes stay on this computer and in the cloud.
 pub fn turn_off(account: &Account, library: &Path) -> Result<(), Error> {
-    forget_position(library)?;
-    std::fs::remove_file(account_file(library)).map_err(failed)?;
+    leave(library)?;
     // Without a connection the session ends by itself some day. Nobody has its token any more.
     if let Ok(answer) = ask(account) {
         if let Some(here) = answer.sessions.iter().find(|s| s.current) {

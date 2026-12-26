@@ -2,7 +2,9 @@
 
 use crate::cloud::Way;
 use crate::state::{now_ms, FreeInkApp, View};
-use crate::ui::{bold, checkbox, choices, field, hint, modals::dialog, muted, primary, secondary};
+use crate::ui::{
+    bold, checkbox, choices, field, hint, modals::dialog, muted, primary, secondary, RED,
+};
 use egui::{Align, Layout, RichText, ScrollArea, TextEdit, Ui};
 
 pub fn draw_cloud(app: &mut FreeInkApp, ctx: &egui::Context) {
@@ -21,6 +23,7 @@ pub fn draw_cloud(app: &mut FreeInkApp, ctx: &egui::Context) {
                 match app.cloud.view {
                     View::Overview => overview(app, ui),
                     View::Password => new_password(app, ui),
+                    View::Delete => delete_account(app, ui),
                 }
             } else {
                 entrance(app, ui);
@@ -39,7 +42,8 @@ pub fn draw_cloud(app: &mut FreeInkApp, ctx: &egui::Context) {
         });
     });
     // The code is shown only once: a click beside the window must not take it away.
-    if done || close && app.cloud.code.is_none() {
+    let may_close = app.cloud.code.is_none() && !app.cloud.is_leaving();
+    if done || close && may_close {
         app.cloud.dialog_open = false;
         app.cloud.code = None;
         app.cloud.entry.password.clear();
@@ -88,11 +92,20 @@ fn buttons(app: &mut FreeInkApp, ui: &mut Ui) -> bool {
     } else if app.cloud.view != View::Overview {
         let form = &app.cloud.form;
         let ready = !form.password.is_empty() && !app.cloud.is_asking();
-        let ready = ready && is_long(&form.new) && form.new == form.again;
-        if (ui.add_enabled(ready, primary(app.t("Change password")))).clicked() {
-            app.change_password();
+        if app.cloud.view == View::Delete {
+            let ready = ready && app.cloud.is_checked();
+            let button = primary(app.t("Delete account")).fill(RED);
+            if ui.add_enabled(ready, button).clicked() {
+                app.delete_account();
+            }
+        } else {
+            let ready = ready && is_long(&form.new) && form.new == form.again;
+            if (ui.add_enabled(ready, primary(app.t("Change password")))).clicked() {
+                app.change_password();
+            }
         }
-        if ui.add(secondary(app.t("Cancel"))).clicked() {
+        let cancel = secondary(app.t("Cancel"));
+        if ui.add_enabled(!app.cloud.is_leaving(), cancel).clicked() {
             app.cloud.show(View::Overview);
         }
         return false;
@@ -256,6 +269,41 @@ fn overview(app: &mut FreeInkApp, ui: &mut Ui) {
         app.turn_cloud_off();
     }
     small(ui, app.t("Your notes stay here and in the cloud."));
+    ui.add_space(12.);
+    let color = ui.visuals().error_fg_color;
+    if (ui.button(RichText::new(app.t("Delete account…")).color(color))).clicked() {
+        app.ask_to_delete();
+    }
+}
+
+fn delete_account(app: &mut FreeInkApp, ui: &mut Ui) {
+    heading(ui, app.t("Delete account"));
+    ui.add_space(4.);
+    ui.strong(app.t("The notes on this computer stay, and so do those on your other computers."));
+    ui.add_space(4.);
+    ui.label(app.t("Everything in the cloud goes: the notes, their earlier versions and the account. Nobody can bring that back."));
+    let password = app.t("Password");
+    let enabled = !app.cloud.is_asking();
+    ui.add_enabled_ui(enabled, |ui| {
+        line(ui, password, &mut app.cloud.form.password, "", true);
+    });
+    ui.add_space(8.);
+    if app.cloud.is_leaving() {
+        return;
+    }
+    if !app.cloud.is_checked() {
+        ui.horizontal(|ui| {
+            ui.spinner();
+            small(ui, app.t("First, the newest notes come here…"));
+        });
+    } else if app.cloud.has_failed() || !app.cloud.problems.is_empty() {
+        let color = ui.visuals().error_fg_color;
+        let text = "Perhaps not all notes of the cloud are on this computer.";
+        ui.colored_label(color, app.t(text));
+        for problem in &app.cloud.problems {
+            ui.colored_label(color, problem);
+        }
+    }
 }
 
 fn new_password(app: &mut FreeInkApp, ui: &mut Ui) {
@@ -369,16 +417,21 @@ pub mod tests {
             cloud.view = View::Password;
             cloud.form.again = "a".into();
         }
+        if state == 6 {
+            cloud.view = View::Delete;
+            cloud.problems = cloud.error.clone().into_iter().collect();
+            cloud.fail();
+        }
     }
 
     #[test]
     fn the_window_fits_a_small_screen_and_speaks_both_languages() {
-        for state in 0..6 {
+        for state in 0..7 {
             let texts = |lang, size| texts(lang, size, "FreeInk Cloud", |app| open(app, state));
             for lang in [Language::En, Language::Vi] {
                 let button = match state {
                     3 => "I have written it down",
-                    5 => "Cancel",
+                    5 | 6 => "Cancel",
                     _ => "Close",
                 };
                 let button = freeink_core::tr(lang, button);
@@ -387,7 +440,7 @@ pub mod tests {
             let all = [Language::En, Language::Vi].map(|lang| texts(lang, vec2(1420., 920.)));
             let same = &all[0] & &all[1];
             let own = |text: &&String| {
-                let names = ["FreeInk Cloud", "an", "notes.example.org", "Mac"];
+                let names = ["FreeInk Cloud", "an", "notes.example.org", "Mac", "•"];
                 !names.contains(&text.as_str()) && !text.starts_with("AB2D")
             };
             assert_eq!(same.iter().filter(own).count(), 0, "{same:?}");

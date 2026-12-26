@@ -112,6 +112,7 @@ The crates `freeink-sync` (encryption, merging) and `freeink-library` (what chan
 - A thread does all of the work with a connection of its own. Before it writes into a note, it asks the window with `Question`. The window saves first, and says no while somebody is drawing or typing there. Then it takes over what was written: the view, the selection and undo stay.
 - Changes are sent 30 seconds after the last one, or after 2 minutes of steady writing. A Word file waits until it is closed or for an hour, because it is sent as a whole.
 - **••• → Earlier versions…** beside a note asks the server for its history, on another thread that ends with the window. That thread writes nothing. A version is brought back by the thread that brings changes, always as another note, so the present one is never overwritten.
+- Before an account can be deleted, the newest notes come from the server. Then it goes there first, and here only the notes stay.
 - Nothing waits for the server, except the end of the app: at most 10 seconds for the last changes.
 
 The tests with two computers need the server. Without it they do nothing. `rust-ci.yml` installs the one of the commit in `Cargo.toml`, on Linux and Windows. That commit must be on `main` of freeink-cloud.
