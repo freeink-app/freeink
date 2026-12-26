@@ -434,6 +434,13 @@ pub fn set_password(account: &Account, old: &str, new: &str, alone: bool) -> Res
     }
 }
 
+/// Returns a new recovery code. The old one stops working.
+pub fn new_code(account: &Account, password: &str) -> Result<String, Error> {
+    let mut api = account.api(&Arc::default());
+    let key = Key::from_text(&account.key)?;
+    api.renew_recovery_code(&account.user, Secret::Password(password), &key)
+}
+
 fn leave(library: &Path) -> Result<(), Error> {
     forget_position(library)?;
     std::fs::remove_file(account_file(library)).map_err(failed)

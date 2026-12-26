@@ -23,6 +23,7 @@ pub fn draw_cloud(app: &mut FreeInkApp, ctx: &egui::Context) {
                 match app.cloud.view {
                     View::Overview => overview(app, ui),
                     View::Password => new_password(app, ui),
+                    View::Code => new_code(app, ui),
                     View::Delete => delete_account(app, ui),
                 }
             } else {
@@ -92,17 +93,26 @@ fn buttons(app: &mut FreeInkApp, ui: &mut Ui) -> bool {
     } else if app.cloud.view != View::Overview {
         let form = &app.cloud.form;
         let ready = !form.password.is_empty() && !app.cloud.is_asking();
+        let same = is_long(&form.new) && form.new == form.again;
+        let (text, ready, act): (_, _, fn(&mut FreeInkApp)) = match app.cloud.view {
+            View::Delete => (
+                "Delete account",
+                ready && app.cloud.is_checked(),
+                FreeInkApp::delete_account,
+            ),
+            View::Code => ("New recovery code", ready, FreeInkApp::renew_code),
+            _ => (
+                "Change password",
+                ready && same,
+                FreeInkApp::change_password,
+            ),
+        };
+        let mut button = primary(app.t(text));
         if app.cloud.view == View::Delete {
-            let ready = ready && app.cloud.is_checked();
-            let button = primary(app.t("Delete account")).fill(RED);
-            if ui.add_enabled(ready, button).clicked() {
-                app.delete_account();
-            }
-        } else {
-            let ready = ready && is_long(&form.new) && form.new == form.again;
-            if (ui.add_enabled(ready, primary(app.t("Change password")))).clicked() {
-                app.change_password();
-            }
+            button = button.fill(RED);
+        }
+        if ui.add_enabled(ready, button).clicked() {
+            act(app);
         }
         let cancel = secondary(app.t("Cancel"));
         if ui.add_enabled(!app.cloud.is_leaving(), cancel).clicked() {
@@ -258,9 +268,14 @@ fn overview(app: &mut FreeInkApp, ui: &mut Ui) {
         }
         ui.add_space(4.);
     }
-    if ui.button(app.t("Change password…")).clicked() {
-        app.cloud.show(View::Password);
-    }
+    ui.horizontal(|ui| {
+        if ui.button(app.t("Change password…")).clicked() {
+            app.cloud.show(View::Password);
+        }
+        if ui.button(app.t("New recovery code…")).clicked() {
+            app.cloud.show(View::Code);
+        }
+    });
     ui.add_space(12.);
     if let Some(session) = leaves {
         app.sign_out_device(session);
@@ -276,18 +291,28 @@ fn overview(app: &mut FreeInkApp, ui: &mut Ui) {
     }
 }
 
+fn new_code(app: &mut FreeInkApp, ui: &mut Ui) {
+    heading(ui, app.t("New recovery code"));
+    ui.add_space(4.);
+    ui.label(app.t("You get a new code, and the old one stops working. Do that if you lost it, or if somebody else saw it."));
+    password(app, ui);
+}
+
+fn password(app: &mut FreeInkApp, ui: &mut Ui) {
+    let (name, enabled) = (app.t("Password"), !app.cloud.is_asking());
+    ui.add_enabled_ui(enabled, |ui| {
+        line(ui, name, &mut app.cloud.form.password, "", true);
+    });
+    ui.add_space(8.);
+}
+
 fn delete_account(app: &mut FreeInkApp, ui: &mut Ui) {
     heading(ui, app.t("Delete account"));
     ui.add_space(4.);
     ui.strong(app.t("The notes on this computer stay, and so do those on your other computers."));
     ui.add_space(4.);
     ui.label(app.t("Everything in the cloud goes: the notes, their earlier versions and the account. Nobody can bring that back."));
-    let password = app.t("Password");
-    let enabled = !app.cloud.is_asking();
-    ui.add_enabled_ui(enabled, |ui| {
-        line(ui, password, &mut app.cloud.form.password, "", true);
-    });
-    ui.add_space(8.);
+    password(app, ui);
     if app.cloud.is_leaving() {
         return;
     }
@@ -417,6 +442,9 @@ pub mod tests {
             cloud.view = View::Password;
             cloud.form.again = "a".into();
         }
+        if state == 7 {
+            cloud.view = View::Code;
+        }
         if state == 6 {
             cloud.view = View::Delete;
             cloud.problems = cloud.error.clone().into_iter().collect();
@@ -426,12 +454,12 @@ pub mod tests {
 
     #[test]
     fn the_window_fits_a_small_screen_and_speaks_both_languages() {
-        for state in 0..7 {
+        for state in 0..8 {
             let texts = |lang, size| texts(lang, size, "FreeInk Cloud", |app| open(app, state));
             for lang in [Language::En, Language::Vi] {
                 let button = match state {
                     3 => "I have written it down",
-                    5 | 6 => "Cancel",
+                    5.. => "Cancel",
                     _ => "Close",
                 };
                 let button = freeink_core::tr(lang, button);

@@ -27,7 +27,7 @@ pub struct Cloud {
     pub entry: Entry,
     /// Why the last thing in the dialog did not work.
     pub error: Option<String>,
-    /// The recovery code of a new account, until it is written down.
+    /// A new recovery code, until it is written down.
     pub code: Option<String>,
     pub view: View,
     pub form: Form,
@@ -64,6 +64,7 @@ pub struct Cloud {
 pub enum View {
     Overview,
     Password,
+    Code,
     Delete,
 }
 

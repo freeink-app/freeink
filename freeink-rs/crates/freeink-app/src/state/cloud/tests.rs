@@ -603,7 +603,7 @@ impl Computer {
 }
 
 #[test]
-fn a_new_password_signs_other_devices_out_if_wanted() {
+fn a_new_password_and_a_new_code_replace_the_old_ones() {
     let Some((server, [mut first, mut second])) = two_computers() else {
         return;
     };
@@ -639,10 +639,22 @@ fn a_new_password_signs_other_devices_out_if_wanted() {
     first.look();
     second.look();
     assert_eq!(second.pages(), ["a b c"]);
-    // The code is still good.
-    first.app.cloud.entry.code = code;
+    // The code is still good, until there is a new one.
+    first.app.cloud.entry.code = code.clone();
     first.enter(&server, cloud::Way::Recover, "correct horse");
     assert_eq!(first.app.cloud.error, None);
+    first.app.cloud.show(View::Code);
+    first.app.cloud.form.password = "correct horse".into();
+    first.app.renew_code();
+    first.answer();
+    let new = first.app.cloud.code.take().unwrap();
+    assert!(new != code && first.app.cloud.view == View::Overview);
+    second.app.cloud.entry.code = code;
+    second.enter(&server, cloud::Way::Recover, "battery staple");
+    assert!(second.app.cloud.error.is_some());
+    second.app.cloud.entry.code = new;
+    second.enter(&server, cloud::Way::Recover, "battery staple");
+    assert_eq!(second.app.cloud.error, None);
 }
 
 #[test]

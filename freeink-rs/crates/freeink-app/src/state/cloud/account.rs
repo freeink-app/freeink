@@ -11,6 +11,7 @@ pub(super) enum Answer {
     Entered(Result<(Account, Option<String>), Error>),
     Details(Result<wire::Account, Error>),
     Password(Result<(), Error>),
+    Code(Result<String, Error>),
     Deleted(Result<(), Error>),
     Off(Result<(), Error>),
 }
@@ -76,6 +77,13 @@ impl FreeInkApp {
                 self.show_toast(self.t("Your password is changed."), None, None);
                 return self.ask_details();
             }
+            Answer::Code(Ok(code)) => {
+                self.cloud.show(View::Overview);
+                self.cloud.code = Some(code);
+                // Somebody who closed the window meanwhile must see it, too.
+                self.cloud.dialog_open = true;
+                return;
+            }
             Answer::Deleted(Ok(())) => {
                 self.cloud = Cloud {
                     dialog_open: self.cloud.dialog_open,
@@ -88,6 +96,7 @@ impl FreeInkApp {
             Answer::Entered(Err(e))
             | Answer::Details(Err(e))
             | Answer::Password(Err(e))
+            | Answer::Code(Err(e))
             | Answer::Deleted(Err(e))
             | Answer::Off(Err(e)) => e,
         };
@@ -132,6 +141,13 @@ impl FreeInkApp {
                 let (old, new) = (&form.password, &form.new);
                 Answer::Password(cloud::set_password(&account, old, new, form.alone))
             });
+        }
+    }
+
+    pub fn renew_code(&mut self) {
+        let password = self.cloud.form.password.clone();
+        if let Some(account) = self.cloud.account.clone() {
+            self.ask_cloud(move || Answer::Code(cloud::new_code(&account, &password)));
         }
     }
 
