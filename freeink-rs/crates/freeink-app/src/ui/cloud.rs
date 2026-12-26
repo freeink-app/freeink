@@ -24,6 +24,7 @@ pub fn draw_cloud(app: &mut FreeInkApp, ctx: &egui::Context) {
                     View::Overview => overview(app, ui),
                     View::Password => new_password(app, ui),
                     View::Code => new_code(app, ui),
+                    View::Deleted => deleted_notes(app, ui),
                     View::Delete => delete_account(app, ui),
                 }
             } else {
@@ -37,13 +38,13 @@ pub fn draw_cloud(app: &mut FreeInkApp, ctx: &egui::Context) {
         ui.add_space(14.);
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
             done = buttons(app, ui);
-            if app.cloud.is_asking() {
+            if app.cloud.is_asking() || app.cloud.is_bringing {
                 ui.spinner();
             }
         });
     });
     // The code is shown only once: a click beside the window must not take it away.
-    let may_close = app.cloud.code.is_none() && !app.cloud.is_leaving();
+    let may_close = app.cloud.code.is_none() && !app.cloud.is_changing();
     if done || close && may_close {
         app.cloud.dialog_open = false;
         app.cloud.code = None;
@@ -90,7 +91,7 @@ fn buttons(app: &mut FreeInkApp, ui: &mut Ui) -> bool {
         if ui.add_enabled(ready, primary(app.t(text))).clicked() {
             app.enter_cloud();
         }
-    } else if app.cloud.view != View::Overview {
+    } else if ![View::Overview, View::Deleted].contains(&app.cloud.view) {
         let form = &app.cloud.form;
         let ready = !form.password.is_empty() && !app.cloud.is_asking();
         let same = is_long(&form.new) && form.new == form.again;
@@ -115,7 +116,7 @@ fn buttons(app: &mut FreeInkApp, ui: &mut Ui) -> bool {
             act(app);
         }
         let cancel = secondary(app.t("Cancel"));
-        if ui.add_enabled(!app.cloud.is_leaving(), cancel).clicked() {
+        if ui.add_enabled(!app.cloud.is_changing(), cancel).clicked() {
             app.cloud.show(View::Overview);
         }
         return false;
@@ -268,7 +269,10 @@ fn overview(app: &mut FreeInkApp, ui: &mut Ui) {
         }
         ui.add_space(4.);
     }
-    ui.horizontal(|ui| {
+    ui.horizontal_wrapped(|ui| {
+        if ui.button(app.t("Deleted notes…")).clicked() {
+            app.find_deleted_notes();
+        }
         if ui.button(app.t("Change password…")).clicked() {
             app.cloud.show(View::Password);
         }
@@ -288,6 +292,44 @@ fn overview(app: &mut FreeInkApp, ui: &mut Ui) {
     let color = ui.visuals().error_fg_color;
     if (ui.button(RichText::new(app.t("Delete account…")).color(color))).clicked() {
         app.ask_to_delete();
+    }
+}
+
+fn deleted_notes(app: &mut FreeInkApp, ui: &mut Ui) {
+    heading(ui, app.t("Deleted notes"));
+    small(
+        ui,
+        app.t("The server keeps them for a while, usually for 30 days."),
+    );
+    ui.add_space(8.);
+    let Some(deleted) = &app.cloud.deleted else {
+        return;
+    };
+    if deleted.is_empty() {
+        ui.label(app.t("There are none."));
+    }
+    let mut back = None;
+    for note in deleted {
+        ui.horizontal(|ui| {
+            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                let button = egui::Button::new(app.t("Bring back"));
+                if ui.add_enabled(!app.cloud.is_bringing, button).clicked() {
+                    back = Some(note.note);
+                }
+                let days = (now_ms() / 1000 - note.at) / (24 * 60 * 60);
+                let when = match days {
+                    ..=0 => app.t("deleted today"),
+                    _ => app.tf("deleted {days} days ago", "days", days),
+                };
+                small(ui, when);
+                ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
+                    ui.add(egui::Label::new(&note.title).truncate());
+                });
+            });
+        });
+    }
+    if let Some(note) = back {
+        app.bring_deleted_back(note);
     }
 }
 
@@ -368,6 +410,7 @@ pub mod tests {
     use crate::state::tests::app;
     use egui::{vec2, Pos2, Rect, Shape, Vec2};
     use freeink_core::Language;
+    use freeink_sync::client::history::Deleted;
     use std::collections::HashSet;
 
     /// What a window shows that fits this screen, without what is behind it. `open` opens it.
@@ -445,6 +488,15 @@ pub mod tests {
         if state == 7 {
             cloud.view = View::Code;
         }
+        if state == 8 {
+            cloud.view = View::Deleted;
+            let deleted = |n: i64| Deleted {
+                note: uuid::Uuid::nil(),
+                title: "Physics ".repeat(n as usize),
+                at: now_ms() / 1000 - (n - 1) * 24 * 60 * 60,
+            };
+            cloud.deleted = Some((1..20).map(deleted).collect());
+        }
         if state == 6 {
             cloud.view = View::Delete;
             cloud.problems = cloud.error.clone().into_iter().collect();
@@ -454,12 +506,12 @@ pub mod tests {
 
     #[test]
     fn the_window_fits_a_small_screen_and_speaks_both_languages() {
-        for state in 0..8 {
+        for state in 0..9 {
             let texts = |lang, size| texts(lang, size, "FreeInk Cloud", |app| open(app, state));
             for lang in [Language::En, Language::Vi] {
                 let button = match state {
                     3 => "I have written it down",
-                    5.. => "Cancel",
+                    5..=7 => "Cancel",
                     _ => "Close",
                 };
                 let button = freeink_core::tr(lang, button);
@@ -469,7 +521,8 @@ pub mod tests {
             let same = &all[0] & &all[1];
             let own = |text: &&String| {
                 let names = ["FreeInk Cloud", "an", "notes.example.org", "Mac", "•"];
-                !names.contains(&text.as_str()) && !text.starts_with("AB2D")
+                let own = ["AB2D", "Physics"].iter().any(|own| text.starts_with(own));
+                !names.contains(&text.as_str()) && !own
             };
             assert_eq!(same.iter().filter(own).count(), 0, "{same:?}");
             assert!(all[0].len() > 4, "{all:?}");

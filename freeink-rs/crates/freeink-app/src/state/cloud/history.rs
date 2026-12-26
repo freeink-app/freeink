@@ -5,7 +5,7 @@ use freeink_sync::Error;
 use std::sync::mpsc::TryRecvError;
 use std::sync::Arc;
 
-use super::FreeInkApp;
+use super::{FreeInkApp, View};
 use crate::cloud::history::{look, Answer, Ask, Back, Looking, Shown};
 
 pub struct HistoryWindow {
@@ -22,8 +22,6 @@ pub struct HistoryWindow {
     pub shown: Option<Shown>,
     /// That page as it is on the screen, and how large it was drawn.
     pub picture: Option<(f32, egui::TextureHandle)>,
-    /// The chosen version is becoming a note.
-    pub is_bringing: bool,
     pub error: Option<String>,
 }
 
@@ -38,7 +36,6 @@ impl HistoryWindow {
             asked: None,
             shown: None,
             picture: None,
-            is_bringing: false,
             error: None,
         }
     }
@@ -58,7 +55,7 @@ impl HistoryWindow {
     }
 
     pub fn failed(&mut self, error: String) {
-        (self.asked, self.is_bringing) = (None, false);
+        self.asked = None;
         self.error = Some(error);
     }
 }
@@ -122,34 +119,52 @@ impl FreeInkApp {
         let Some((version, time)) = window.version().cloned() else {
             return;
         };
-        self.cloud.back = Some(Back {
-            history: window.history.clone(),
-            version,
-            time,
-        });
-        (window.is_bringing, window.error) = (true, None);
+        window.error = None;
+        let back = Back::Version(window.history.clone(), version, time);
+        self.make_note(back);
+    }
+
+    /// The same for a deleted note.
+    pub fn bring_deleted_back(&mut self, note: uuid::Uuid) {
+        self.cloud.error = None;
+        self.make_note(Back::Deleted(note));
+    }
+
+    fn make_note(&mut self, back: Back) {
+        (self.cloud.back, self.cloud.is_bringing) = (Some(back), true);
         self.cloud.hurry();
+    }
+
+    pub(super) fn not_brought_back(&mut self, error: &Error) {
+        let error = match error {
+            Error::Damaged(_) => self.t("The server does not have all of it any more."),
+            error => self.cloud_error(error),
+        };
+        match &mut self.cloud.history {
+            Some(window) => window.failed(error),
+            None if self.cloud.dialog_open => self.cloud.error = Some(error),
+            None => self.show_toast(error, None, None),
+        }
     }
 
     pub(super) fn brought_back(&mut self, note: Result<uuid::Uuid, Error>) {
         let note = match note {
             Ok(note) => note.to_string(),
-            Err(error) => {
-                let error = self.cloud_error(&error);
-                return match &mut self.cloud.history {
-                    Some(window) => window.failed(error),
-                    None => self.show_toast(error, None, None),
-                };
-            }
+            Err(error) => return self.not_brought_back(&error),
         };
         let idx = self.notes.iter().position(|n| n.id.as_ref() == Some(&note));
         let Some(idx) = idx else {
             return;
         };
-        let text = "The old version is a note of its own now: \"{title}\".";
+        let text = "It is among your notes now: \"{title}\".";
         self.show_toast(self.tf(text, "title", &self.notes[idx].title), None, None);
         // Not if somebody closed the window and goes on elsewhere.
-        if self.cloud.history.take().is_some() {
+        let is_list = self.cloud.dialog_open && self.cloud.view == View::Deleted;
+        if is_list {
+            self.cloud.dialog_open = false;
+            self.cloud.show(View::Overview);
+        }
+        if self.cloud.history.take().is_some() || is_list {
             self.switch_note(idx);
         }
     }

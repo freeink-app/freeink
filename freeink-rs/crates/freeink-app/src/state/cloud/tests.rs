@@ -291,6 +291,31 @@ fn closed_notes_change_and_go_away() {
     second.look();
     first.look();
     assert_eq!(first.titles().len(), 1, "that of the second is untouched");
+
+    // The other computer brings the deleted note back, with all of its pages.
+    first.app.open_cloud_dialog();
+    first.answer();
+    first.app.find_deleted_notes();
+    first.answer();
+    let deleted = first.app.cloud.deleted.clone().unwrap();
+    let titles: Vec<_> = deleted.iter().map(|n| n.title.as_str()).collect();
+    assert_eq!(titles, ["Physics"]);
+    first.app.bring_deleted_back(deleted[0].note);
+    first.look();
+    assert!(!first.app.cloud.dialog_open && !first.app.cloud.is_bringing);
+    assert_eq!(first.app.current_note().title, "Physics");
+    assert_eq!(first.pages(), ["a b", ""]);
+    second.look();
+    second.open("Physics");
+    assert_eq!(second.pages(), ["a b", ""]);
+    // Nobody can bring back what is not there.
+    first.app.open_cloud_dialog();
+    first.answer();
+    first.app.bring_deleted_back(uuid::Uuid::nil());
+    first.look();
+    let error = first.app.cloud.error.clone().unwrap();
+    assert_eq!(error, "The server does not have all of it any more.");
+    assert!(!first.app.cloud.is_bringing);
 }
 
 #[test]
@@ -557,7 +582,7 @@ fn old_versions_have_their_pdf_and_need_the_server() {
         first.app.take_cloud_news();
     }
     let window = first.app.cloud.history.as_ref().unwrap();
-    assert!(window.error.is_some() && !window.is_bringing);
+    assert!(window.error.is_some() && !first.app.cloud.is_bringing);
     assert_eq!(
         (first.app.notes.len(), first.pages()),
         (4, vec!["a b".into()])

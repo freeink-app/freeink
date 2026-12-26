@@ -1,5 +1,6 @@
 //! What the window of FreeInk Cloud asks the server, and what comes back.
 
+use freeink_sync::client::history::Deleted;
 use freeink_sync::wire::{self, Problem};
 use freeink_sync::Error;
 use std::sync::mpsc::TryRecvError;
@@ -12,6 +13,7 @@ pub(super) enum Answer {
     Details(Result<wire::Account, Error>),
     Password(Result<(), Error>),
     Code(Result<String, Error>),
+    Found(Result<Vec<Deleted>, Error>),
     Deleted(Result<(), Error>),
     Off(Result<(), Error>),
 }
@@ -79,11 +81,9 @@ impl FreeInkApp {
             }
             Answer::Code(Ok(code)) => {
                 self.cloud.show(View::Overview);
-                self.cloud.code = Some(code);
-                // Somebody who closed the window meanwhile must see it, too.
-                self.cloud.dialog_open = true;
-                return;
+                return self.cloud.code = Some(code);
             }
+            Answer::Found(Ok(deleted)) => return self.cloud.deleted = Some(deleted),
             Answer::Deleted(Ok(())) => {
                 self.cloud = Cloud {
                     dialog_open: self.cloud.dialog_open,
@@ -97,6 +97,7 @@ impl FreeInkApp {
             | Answer::Details(Err(e))
             | Answer::Password(Err(e))
             | Answer::Code(Err(e))
+            | Answer::Found(Err(e))
             | Answer::Deleted(Err(e))
             | Answer::Off(Err(e)) => e,
         };
@@ -148,6 +149,14 @@ impl FreeInkApp {
         let password = self.cloud.form.password.clone();
         if let Some(account) = self.cloud.account.clone() {
             self.ask_cloud(move || Answer::Code(cloud::new_code(&account, &password)));
+        }
+    }
+
+    pub fn find_deleted_notes(&mut self) {
+        self.cloud.show(View::Deleted);
+        self.cloud.deleted = None;
+        if let (Some(account), Some(library)) = (self.cloud.account.clone(), self.library_path()) {
+            self.ask_cloud(move || Answer::Found(cloud::history::deleted(&library, &account)));
         }
     }
 

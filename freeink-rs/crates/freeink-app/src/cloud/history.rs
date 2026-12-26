@@ -1,17 +1,17 @@
-//! Old versions of a note. A thread reads them from the server as long as the window is open. It
-//! writes nothing: a version is brought back by the thread that brings changes.
+//! Old versions of a note, and deleted notes. A thread reads them from the server as long as the
+//! window is open. It writes nothing: a version is brought back by the thread that brings changes.
 
-use super::{failed, Account, Types, Wake};
+use super::{failed, Account, Net, Types, Wake};
 use crate::updater::CURRENT_VERSION;
 use freeink_core::Page;
 use freeink_io::NotebookStore;
 use freeink_library::{Gate, Notebook};
-use freeink_sync::client::history::{History, Old, Version};
+use freeink_sync::client::history::{Deleted, History, Old, Version};
 use freeink_sync::client::{Client, Library};
 use freeink_sync::crypto::Key;
 use freeink_sync::Error;
 use serde::Deserialize;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{channel, Receiver, Sender};
 use std::sync::Arc;
@@ -68,12 +68,12 @@ impl Looking {
     }
 }
 
-/// An old version that is to become a note.
-pub struct Back {
-    pub history: Arc<History>,
-    pub version: Version,
-    /// Behind the title.
-    pub time: String,
+/// What is to become a note.
+pub enum Back {
+    /// With what comes behind the title.
+    Version(Arc<History>, Version, String),
+    /// As it was at last.
+    Deleted(Uuid),
 }
 
 impl Back {
@@ -81,10 +81,47 @@ impl Back {
         &self,
         client: &mut Client<L, H>,
     ) -> Result<Uuid, Error> {
-        let old = client.look(&self.history, &self.version)?;
-        let title = format!("{} ({})", old.title(), self.time);
+        let (old, title) = match self {
+            Self::Version(history, version, time) => {
+                let old = client.look(history, version)?;
+                let title = format!("{} ({time})", old.title());
+                (old, title)
+            }
+            Self::Deleted(note) => {
+                let history = client.history(*note, |_, _| ())?;
+                let last = history.versions().into_iter().find(|v| !v.copy);
+                let last = last.ok_or(Error::Damaged("the note is not there any more"))?;
+                let old = client.look(&history, &last)?;
+                let title = old.title().to_string();
+                (old, title)
+            }
+        };
         client.bring_back(&old, &title, crate::state::now_ms())
     }
+}
+
+/// The deleted notes that can be brought back.
+pub fn deleted(library: &Path, account: &Account) -> Result<Vec<Deleted>, Error> {
+    reading(library, account, &Arc::default(), |client| client.deleted())
+}
+
+/// Lets `work` ask the server, but not write into the library.
+fn reading<T>(
+    library: &Path,
+    account: &Account,
+    stop: &Arc<AtomicBool>,
+    work: impl FnOnce(&mut Client<Notebook, Net>) -> Result<T, Error>,
+) -> Result<T, Error> {
+    let conn = NotebookStore::connect(library).map_err(failed)?;
+    let key = Key::from_text(&account.key)?;
+    let gate: Gate = Box::new(|_, _| Err(failed("Nothing is written here")));
+    work(&mut Client {
+        library: &mut Notebook::new(conn, key.clone(), gate),
+        api: &mut account.api(stop),
+        reader: &Types,
+        key: &key,
+        program: CURRENT_VERSION,
+    })
 }
 
 pub fn look(library: PathBuf, account: Account, note: Uuid, wake: Wake) -> Looking {
@@ -97,7 +134,10 @@ pub fn look(library: PathBuf, account: Account, note: Uuid, wake: Wake) -> Looki
             let _ = tell.send(answer);
             wake();
         };
-        if let Err(e) = answer(library, account, note, asked, &tell, &stopped) {
+        let done = reading(&library, &account, &stopped, |client| {
+            answer(client, &library, note, asked, &tell)
+        });
+        if let Err(e) = done {
             tell(Answer::Failed(e));
         }
     });
@@ -105,24 +145,13 @@ pub fn look(library: PathBuf, account: Account, note: Uuid, wake: Wake) -> Looki
 }
 
 fn answer(
-    library: PathBuf,
-    account: Account,
+    client: &mut Client<Notebook, Net>,
+    library: &Path,
     note: Uuid,
     asked: Receiver<Ask>,
     tell: &dyn Fn(Answer),
-    stop: &Arc<AtomicBool>,
 ) -> Result<(), Error> {
-    let clock = NotebookStore::connect(&library).map_err(failed)?;
-    let conn = NotebookStore::connect(&library).map_err(failed)?;
-    let key = Key::from_text(&account.key)?;
-    let gate: Gate = Box::new(|_, _| Err(failed("Nothing is written here")));
-    let mut client = Client {
-        library: &mut Notebook::new(conn, key.clone(), gate),
-        api: &mut account.api(stop),
-        reader: &Types,
-        key: &key,
-        program: CURRENT_VERSION,
-    };
+    let clock = NotebookStore::connect(library).map_err(failed)?;
     let history = client.history(note, |n, all| tell(Answer::Looking(n, all)))?;
     let versions = history.versions().into_iter().map(|version| {
         let sql = "SELECT strftime('%Y-%m-%d %H:%M', ?1, 'unixepoch', 'localtime')";

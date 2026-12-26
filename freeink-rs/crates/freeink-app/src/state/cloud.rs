@@ -6,6 +6,7 @@ pub mod history;
 
 use eframe::egui;
 use freeink_core::{Language, Note, WordFile};
+use freeink_sync::client::history::Deleted;
 use freeink_sync::client::Report;
 use freeink_sync::wire::{self, Problem};
 use freeink_sync::Error;
@@ -35,8 +36,12 @@ pub struct Cloud {
     pub details: Option<wire::Account>,
     asking: Option<Receiver<account::Answer>>,
     pub history: Option<history::HistoryWindow>,
-    /// An old version that becomes a note next.
+    /// Those that can be brought back, once the server told them.
+    pub deleted: Option<Vec<Deleted>>,
+    /// What becomes a note next.
     back: Option<Back>,
+    /// Until that is done.
+    pub is_bringing: bool,
 
     working: Option<Working>,
     /// The thread wants to write into the open note, and somebody is writing there now.
@@ -65,6 +70,7 @@ pub enum View {
     Overview,
     Password,
     Code,
+    Deleted,
     Delete,
 }
 
@@ -91,7 +97,9 @@ impl Cloud {
             details: None,
             asking: None,
             history: None,
+            deleted: None,
             back: None,
+            is_bringing: false,
             working: None,
             question: None,
             writing: None,
@@ -122,6 +130,11 @@ impl Cloud {
 
     pub fn is_working(&self) -> bool {
         self.working.is_some()
+    }
+
+    /// The account is being changed: the window stays open until the answer was seen.
+    pub fn is_changing(&self) -> bool {
+        self.is_asking() && ![View::Overview, View::Deleted].contains(&self.view)
     }
 
     /// The account is being deleted.
@@ -313,7 +326,10 @@ impl FreeInkApp {
             match working.news.try_recv() {
                 Ok(News::MayWrite(question)) => self.cloud.question = Some(question),
                 Ok(News::New) => look = true,
-                Ok(News::Back(note)) => back = Some(note),
+                Ok(News::Back(note)) => {
+                    self.cloud.is_bringing = false;
+                    back = Some(note);
+                }
                 Ok(News::Done(done)) => self.cloud_done(done),
                 Err(TryRecvError::Empty) => break,
                 Err(TryRecvError::Disconnected) => {
@@ -509,11 +525,11 @@ impl FreeInkApp {
 
     fn cloud_done(&mut self, done: Result<Report, Error>) {
         self.cloud.working = None;
-        if let (Err(error), None) = (&done, &self.cloud.back) {
-            // Perhaps it ended before it came to that.
-            let error = self.cloud_error(error);
-            let window = self.cloud.history.as_mut().filter(|w| w.is_bringing);
-            window.into_iter().for_each(|w| w.failed(error.clone()));
+        if self.cloud.back.is_none() && std::mem::take(&mut self.cloud.is_bringing) {
+            // It ended before it came to that.
+            if let Err(error) = &done {
+                self.not_brought_back(error);
+            }
         }
         let before = std::mem::take(&mut self.cloud.problems);
         let mut news = Vec::new();

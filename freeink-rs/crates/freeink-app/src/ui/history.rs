@@ -56,10 +56,10 @@ pub fn draw_history(app: &mut FreeInkApp, ctx: &egui::Context) {
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
             if window.version().is_some() {
                 let button = primary(app.t("Bring this version back"));
-                back = ui.add_enabled(!window.is_bringing, button).clicked();
+                back = ui.add_enabled(!app.cloud.is_bringing, button).clicked();
             }
             done = ui.add(secondary(app.t("Close"))).clicked();
-            if window.is_bringing {
+            if app.cloud.is_bringing {
                 ui.spinner();
             }
         });
