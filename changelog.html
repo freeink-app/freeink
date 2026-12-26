@@ -18,7 +18,7 @@
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css?v=9">
   <title>Changelog · FreeInk</title>
-  <script src="main.js?v=11" defer></script>
+  <script src="main.js?v=12" defer></script>
 </head>
 <body id="top" class="docs changelog" data-title-vi="Lịch sử phiên bản · FreeInk" data-description-vi="Những thay đổi của FreeInk từ cuốn sổ đầu tiên trên Windows đến ứng dụng Rust cho Windows và Mac.">
   <a class="skip-link" href="#main" data-i18n="skip">Skip to content</a>
@@ -49,7 +49,8 @@
     <div class="columns">
       <nav class="contents" aria-label="On this page">
         <strong data-vi="Trong trang này">On this page</strong>
-        <a data-vi="1.16  ·  Sẵn sàng cho Microsoft Store" href="#v1.16.2">1.16  ·  Ready for Microsoft Store</a>
+        <a data-vi="1.17  ·  Cùng ghi chú trên nhiều máy" href="#v1.17.0">1.17  ·  Notes on several computers</a>
+        <a data-vi="1.16  ·  Sẵn sàng cho Microsoft Store" href="#v1.16.3">1.16  ·  Ready for Microsoft Store</a>
         <a data-vi="1.15  ·  Cài cho mọi người dùng" href="#v1.15.0">1.15  ·  Install for all users</a>
         <a data-vi="1.14  ·  In tệp Word, Trợ giúp" href="#v1.14.0">1.14  ·  Print Word files, Help</a>
         <a data-vi="1.13  ·  Báo lỗi trong app" href="#v1.13.0">1.13  ·  Report a problem</a>
@@ -70,8 +71,29 @@
         <a data-vi="Bản đầu tiên ↓" href="#v0.2.0">First release ↓</a>
       </nav>
       <div class="entries">
+        <article class="release" id="v1.17.0">
+          <div class="version"><a href="#v1.17.0">v1.17.0</a><span data-vi="Mới nhất" class="badge">Latest</span><time data-vi="27/12/2026" datetime="2026-12-27">27 Dec 2026</time></div>
+          <h2><span data-vi="Cùng ghi chú trên nhiều máy, với FreeInk Cloud">The same notes on several computers, with FreeInk Cloud</span></h2>
+          <ul>
+            <li data-vi="Viết trên máy này, máy kia tự có. FreeInk mã hóa ghi chú trước khi gửi đi, nên người vận hành máy chủ không đọc được.">Write on one computer, and the other one has it, too. FreeInk encrypts your notes before they leave your computer, so whoever runs the server cannot read them.</li>
+            <li data-vi="Bạn có thể viết trên cả hai máy, kể cả khi không có mạng. FreeInk tự gộp các thay đổi, và báo bạn nếu cả hai máy sửa cùng một chỗ.">You can write on both computers, also without internet. FreeInk brings the changes together, and tells you if both changed the same place.</li>
+            <li data-vi="Bạn cần có một máy chủ: của người quen, hoặc của bạn. FreeInk không có máy chủ chung. Phần này tắt cho tới khi bạn đăng nhập, nên không cần thì mọi thứ vẫn như cũ.">You need a server: one of somebody you know, or your own. FreeInk has none for everybody. It is off until you sign in, so nothing changes if you do not need it.</li>
+            <li data-vi="Đã sửa: chữ rất nhỏ để lại vệt trên trang khi bạn di chuyển nó lúc đang thu nhỏ.">Fixed: very small text left traces on the page when you moved it while zoomed out.</li>
+          </ul>
+          <div class="source"><a data-vi="Bản phát hành trên GitHub ↗" href="https://github.com/freeink-app/freeink/releases/tag/v1.17.0">GitHub release ↗</a><a href="guide.html#cloud" data-vi="Cách dùng →">How it works →</a></div>
+        </article>
+        <article class="release" id="v1.16.3">
+          <div class="version"><a href="#v1.16.3">v1.16.3</a><time data-vi="27/12/2026" datetime="2026-12-27">27 Dec 2026</time></div>
+          <h2><span data-vi="Nhanh hơn với trang nhiều chữ, cập nhật an toàn hơn">Faster with full pages, and safer updates</span></h2>
+          <ul>
+            <li data-vi="Khoanh chọn nhanh hơn nhiều lần trên trang đầy nét viết. Viết, tẩy và hoàn tác cũng nhẹ hơn.">Selecting with the lasso is several times faster on pages full of ink. Writing, erasing and undo have less to do, too.</li>
+            <li data-vi="Thêm hoặc xóa trang ở gần đầu ghi chú dài được lưu nhanh hơn nhiều. App cũng mở nhanh hơn sau khi bị tắt đột ngột.">Adding or deleting a page near the start of a long note is saved much faster. The app also opens faster after a crash.</li>
+            <li data-vi="FreeInk chỉ cài bản cập nhật khi mã kiểm tra của file khớp với bản phát hành.">FreeInk only installs an update if its checksum matches the one of the release.</li>
+          </ul>
+          <div class="source"><a data-vi="Bản phát hành trên GitHub ↗" href="https://github.com/freeink-app/freeink/releases/tag/v1.16.3">GitHub release ↗</a><a href="performance.html" data-vi="Hiệu năng →">Performance →</a></div>
+        </article>
         <article class="release" id="v1.16.2">
-          <div class="version"><a href="#v1.16.2">v1.16.2</a><span data-vi="Mới nhất" class="badge">Latest</span><time data-vi="26/12/2026" datetime="2026-12-26">26 Dec 2026</time></div>
+          <div class="version"><a href="#v1.16.2">v1.16.2</a><time data-vi="26/12/2026" datetime="2026-12-26">26 Dec 2026</time></div>
           <h2><span data-vi="FreeInk có địa chỉ mới">FreeInk has a new address</span></h2>
           <ul>
             <li data-vi="Trang web giờ là freeink.huythedev.com. Phần trợ giúp, hướng dẫn và báo lỗi trong app đều dùng địa chỉ này. Link cũ tự dẫn sang đây.">The website is now freeink.huythedev.com. Help, the guide and problem reports in the app use it. Old links lead here by themselves.</li>
