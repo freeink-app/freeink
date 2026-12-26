@@ -19,9 +19,9 @@ use uuid::Uuid;
 mod backup;
 mod clipboard;
 mod cloud;
-pub use cloud::history::HistoryWindow;
 #[cfg(test)]
 pub use cloud::tests as cloud_tests;
+pub use cloud::{history::HistoryWindow, View};
 mod export;
 mod files;
 mod first_notes;

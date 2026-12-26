@@ -4,12 +4,13 @@ use freeink_sync::wire::{self, Problem};
 use freeink_sync::Error;
 use std::sync::mpsc::TryRecvError;
 
-use super::{Cloud, FreeInkApp};
+use super::{Cloud, FreeInkApp, View};
 use crate::cloud::{self, Account, Entry, Working};
 
 pub(super) enum Answer {
     Entered(Result<(Account, Option<String>), Error>),
     Details(Result<wire::Account, Error>),
+    Password(Result<(), Error>),
     Off(Result<(), Error>),
 }
 
@@ -69,8 +70,16 @@ impl FreeInkApp {
                 return;
             }
             Answer::Details(Ok(details)) => return self.cloud.details = Some(details),
+            Answer::Password(Ok(())) => {
+                self.cloud.show(View::Overview);
+                self.show_toast(self.t("Your password is changed."), None, None);
+                return self.ask_details();
+            }
             Answer::Off(Ok(())) => return,
-            Answer::Entered(Err(e)) | Answer::Details(Err(e)) | Answer::Off(Err(e)) => e,
+            Answer::Entered(Err(e))
+            | Answer::Details(Err(e))
+            | Answer::Password(Err(e))
+            | Answer::Off(Err(e)) => e,
         };
         self.cloud.error = Some(self.cloud_error(&error));
     }
@@ -103,6 +112,16 @@ impl FreeInkApp {
     pub fn sign_out_device(&mut self, session: i64) {
         if let Some(account) = self.cloud.account.clone() {
             self.ask_cloud(move || Answer::Details(cloud::sign_out(&account, session)));
+        }
+    }
+
+    pub fn change_password(&mut self) {
+        let form = self.cloud.form.clone();
+        if let Some(account) = self.cloud.account.clone() {
+            self.ask_cloud(move || {
+                let (old, new) = (&form.password, &form.new);
+                Answer::Password(cloud::set_password(&account, old, new, form.alone))
+            });
         }
     }
 

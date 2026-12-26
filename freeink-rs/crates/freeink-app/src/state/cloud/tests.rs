@@ -586,3 +586,61 @@ fn a_note_keeps_its_pages_when_two_computers_delete_all_of_them() {
         (vec!["a".into(), "b".into()], first.pages())
     );
 }
+
+impl Computer {
+    fn change_password(&mut self, old: &str, new: &str, alone: bool) -> Option<String> {
+        self.app.cloud.show(View::Password);
+        self.app.cloud.form = Form {
+            password: old.into(),
+            new: new.into(),
+            again: new.into(),
+            alone,
+        };
+        self.app.change_password();
+        self.answer();
+        self.app.cloud.error.clone()
+    }
+}
+
+#[test]
+fn a_new_password_signs_other_devices_out_if_wanted() {
+    let Some((server, [mut first, mut second])) = two_computers() else {
+        return;
+    };
+    let code = first.app.cloud.code.take().unwrap();
+    let error = second.change_password("wrong password", "battery staple", true);
+    assert_eq!(error.unwrap(), "The password or the code is wrong");
+    assert!(second.app.cloud.view == View::Password);
+    first.look();
+
+    // The first computer goes on.
+    let error = second.change_password("correct horse", "battery staple", false);
+    assert_eq!(error, None);
+    assert!(second.app.cloud.view == View::Overview && second.app.toast.take().is_some());
+    assert!(second.app.cloud.form.new.is_empty());
+    first.write("b");
+    first.look();
+    // As if the answer had not come, and somebody tries again.
+    let error = second.change_password("correct horse", "battery staple", true);
+    assert_eq!(error, None);
+    assert_eq!(second.app.cloud.details.as_ref().unwrap().sessions.len(), 1);
+
+    first.write("c");
+    first.app.save_pending();
+    first.app.start_cloud(false);
+    while first.app.cloud.is_working() {
+        first.app.take_cloud_news();
+    }
+    assert!(!first.app.cloud.is_on());
+    first.enter(&server, cloud::Way::SignIn, "correct horse");
+    let error = first.app.cloud.error.clone().unwrap();
+    assert_eq!(error, "The user name or the password is wrong");
+    first.enter(&server, cloud::Way::SignIn, "battery staple");
+    first.look();
+    second.look();
+    assert_eq!(second.pages(), ["a b c"]);
+    // The code is still good.
+    first.app.cloud.entry.code = code;
+    first.enter(&server, cloud::Way::Recover, "correct horse");
+    assert_eq!(first.app.cloud.error, None);
+}

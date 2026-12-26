@@ -29,6 +29,8 @@ pub struct Cloud {
     pub error: Option<String>,
     /// The recovery code of a new account, until it is written down.
     pub code: Option<String>,
+    pub view: View,
+    pub form: Form,
     /// The space and the devices, once the server told them.
     pub details: Option<wire::Account>,
     asking: Option<Receiver<account::Answer>>,
@@ -57,6 +59,23 @@ pub struct Cloud {
     pub problems: Vec<String>,
 }
 
+/// What the window shows of an account.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum View {
+    Overview,
+    Password,
+}
+
+/// What somebody typed there.
+#[derive(Default, Clone)]
+pub struct Form {
+    pub password: String,
+    pub new: String,
+    pub again: String,
+    /// Sign the other devices out.
+    pub alone: bool,
+}
+
 impl Cloud {
     pub fn new(account: Option<Account>) -> Self {
         Self {
@@ -65,6 +84,8 @@ impl Cloud {
             entry: Entry::default(),
             error: None,
             code: None,
+            view: View::Overview,
+            form: Form::default(),
             details: None,
             asking: None,
             history: None,
@@ -81,6 +102,16 @@ impl Cloud {
             was_same: false,
             problems: Vec::new(),
         }
+    }
+
+    /// Shows another part of the window. What was typed is forgotten.
+    pub fn show(&mut self, view: View) {
+        let alone = true;
+        (self.view, self.error) = (view, None);
+        self.form = Form {
+            alone,
+            ..Form::default()
+        };
     }
 
     pub fn is_on(&self) -> bool {

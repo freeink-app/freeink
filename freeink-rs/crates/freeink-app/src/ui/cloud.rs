@@ -1,8 +1,8 @@
 //! The window of FreeInk Cloud: signing in, and what goes on there.
 
 use crate::cloud::Way;
-use crate::state::{now_ms, FreeInkApp};
-use crate::ui::{bold, choices, field, hint, modals::dialog, muted, primary, secondary};
+use crate::state::{now_ms, FreeInkApp, View};
+use crate::ui::{bold, checkbox, choices, field, hint, modals::dialog, muted, primary, secondary};
 use egui::{Align, Layout, RichText, ScrollArea, TextEdit, Ui};
 
 pub fn draw_cloud(app: &mut FreeInkApp, ctx: &egui::Context) {
@@ -18,7 +18,10 @@ pub fn draw_cloud(app: &mut FreeInkApp, ctx: &egui::Context) {
             if app.cloud.code.is_some() {
                 recovery_code(app, ui);
             } else if app.cloud.is_on() {
-                overview(app, ui);
+                match app.cloud.view {
+                    View::Overview => overview(app, ui),
+                    View::Password => new_password(app, ui),
+                }
             } else {
                 entrance(app, ui);
             }
@@ -39,8 +42,8 @@ pub fn draw_cloud(app: &mut FreeInkApp, ctx: &egui::Context) {
     if done || close && app.cloud.code.is_none() {
         app.cloud.dialog_open = false;
         app.cloud.code = None;
-        app.cloud.error = None;
         app.cloud.entry.password.clear();
+        app.cloud.show(View::Overview);
     }
 }
 
@@ -50,6 +53,16 @@ fn heading(ui: &mut Ui, text: String) {
 
 fn small(ui: &mut Ui, text: String) {
     ui.label(RichText::new(text).size(12.5).color(muted(ui)));
+}
+
+fn line(ui: &mut Ui, name: String, text: &mut String, example: &str, secret: bool) {
+    ui.add_space(6.);
+    let label = ui.label(name);
+    let example = hint(ui, example.into());
+    let edit = TextEdit::singleline(text)
+        .hint_text(example)
+        .password(secret);
+    field(ui, edit.char_limit(256).desired_width(f32::INFINITY)).labelled_by(label.id);
 }
 
 /// Returns whether the window is to be closed.
@@ -72,6 +85,17 @@ fn buttons(app: &mut FreeInkApp, ui: &mut Ui) -> bool {
         if ui.add_enabled(ready, primary(app.t(text))).clicked() {
             app.enter_cloud();
         }
+    } else if app.cloud.view != View::Overview {
+        let form = &app.cloud.form;
+        let ready = !form.password.is_empty() && !app.cloud.is_asking();
+        let ready = ready && is_long(&form.new) && form.new == form.again;
+        if (ui.add_enabled(ready, primary(app.t("Change password")))).clicked() {
+            app.change_password();
+        }
+        if ui.add(secondary(app.t("Cancel"))).clicked() {
+            app.cloud.show(View::Overview);
+        }
+        return false;
     }
     ui.add(secondary(app.t("Close"))).clicked()
 }
@@ -133,15 +157,6 @@ fn entrance(app: &mut FreeInkApp, ui: &mut Ui) {
         if tab != before {
             entry.way = tab;
         }
-        let line = |ui: &mut Ui, name: String, text: &mut String, example: &str, secret| {
-            ui.add_space(6.);
-            let label = ui.label(name);
-            let example = hint(ui, example.into());
-            let edit = TextEdit::singleline(text)
-                .hint_text(example)
-                .password(secret);
-            field(ui, edit.char_limit(256).desired_width(f32::INFINITY)).labelled_by(label.id);
-        };
         let example = "notes.example.org";
         // Side by side, all of them are in view on a small screen.
         if entry.way == Way::Create {
@@ -228,8 +243,12 @@ fn overview(app: &mut FreeInkApp, ui: &mut Ui) {
                 }
             });
         }
-        ui.add_space(12.);
+        ui.add_space(4.);
     }
+    if ui.button(app.t("Change password…")).clicked() {
+        app.cloud.show(View::Password);
+    }
+    ui.add_space(12.);
     if let Some(session) = leaves {
         app.sign_out_device(session);
     }
@@ -237,6 +256,37 @@ fn overview(app: &mut FreeInkApp, ui: &mut Ui) {
         app.turn_cloud_off();
     }
     small(ui, app.t("Your notes stay here and in the cloud."));
+}
+
+fn new_password(app: &mut FreeInkApp, ui: &mut Ui) {
+    heading(ui, app.t("Change password"));
+    let texts = [
+        "Current password",
+        "New password, at least 10 letters",
+        "New password again",
+        "Sign out all other devices",
+    ];
+    let [now, new, again, alone] = texts.map(|text| app.t(text));
+    let enabled = !app.cloud.is_asking();
+    let form = &mut app.cloud.form;
+    ui.add_enabled_ui(enabled, |ui| {
+        line(ui, now, &mut form.password, "", true);
+        // Side by side, all of them are in view on a small screen.
+        ui.columns(2, |ui| {
+            line(&mut ui[0], new, &mut form.new, "", true);
+            line(&mut ui[1], again, &mut form.again, "", true);
+        });
+        ui.add_space(8.);
+        checkbox(ui, &mut form.alone, alone);
+    });
+    let differ = !form.again.is_empty() && !form.new.starts_with(&form.again);
+    ui.add_space(4.);
+    if differ {
+        let text = app.t("The new passwords are not the same.");
+        ui.colored_label(ui.visuals().error_fg_color, text);
+    } else {
+        small(ui, app.t("They need the new password then. Do that if somebody else knows the old one. The recovery code stays the same."));
+    }
 }
 
 #[cfg(test)]
@@ -302,7 +352,7 @@ pub mod tests {
         if state == 3 {
             cloud.code = Some(["AB2D"; 8].join("-"));
         }
-        if state == 4 {
+        if state > 3 {
             let session = |id: i64, days: i64| {
                 let used = now_ms() / 1000 - days * 24 * 60 * 60;
                 serde_json::json!({
@@ -315,17 +365,23 @@ pub mod tests {
             });
             cloud.details = Some(serde_json::from_value(details).unwrap());
         }
+        if state == 5 {
+            cloud.view = View::Password;
+            cloud.form.again = "a".into();
+        }
     }
 
     #[test]
     fn the_window_fits_a_small_screen_and_speaks_both_languages() {
-        for state in 0..5 {
+        for state in 0..6 {
             let texts = |lang, size| texts(lang, size, "FreeInk Cloud", |app| open(app, state));
             for lang in [Language::En, Language::Vi] {
-                let button = freeink_core::tr(
-                    lang,
-                    ["Close", "I have written it down"][usize::from(state == 3)],
-                );
+                let button = match state {
+                    3 => "I have written it down",
+                    5 => "Cancel",
+                    _ => "Close",
+                };
+                let button = freeink_core::tr(lang, button);
                 assert!(texts(lang, vec2(745., 440.)).contains(&button));
             }
             let all = [Language::En, Language::Vi].map(|lang| texts(lang, vec2(1420., 920.)));

@@ -11,7 +11,7 @@ use freeink_sync::api::{Api, Http, Request, Secret};
 use freeink_sync::client::{Change, Client, Report};
 use freeink_sync::content::Reader;
 use freeink_sync::crypto::Key;
-use freeink_sync::wire::{self, MANIFEST, PROTOCOL};
+use freeink_sync::wire::{self, Problem, MANIFEST, PROTOCOL};
 use freeink_sync::Error;
 use serde::{de::DeserializeOwned, Deserialize, Serialize};
 use serde_json::Value;
@@ -420,6 +420,18 @@ pub fn sign_out(account: &Account, session: i64) -> Result<wire::Account, Error>
     let mut api = account.api(&Arc::default());
     api.end_session(session)?;
     api.account()
+}
+
+/// Signs all other devices out if `alone`: perhaps somebody knows the old password.
+pub fn set_password(account: &Account, old: &str, new: &str, alone: bool) -> Result<(), Error> {
+    let mut api = account.api(&Arc::default());
+    let key = Key::from_text(&account.key)?;
+    let mut set = |now| api.set_password(&account.user, Secret::Password(now), new, &key, alone);
+    match set(old) {
+        // It was set already if the answer of the last try got lost.
+        Err(Error::Refused(Problem::WrongProof, ..)) => set(new),
+        done => done,
+    }
 }
 
 /// The notes stay on this computer and in the cloud.
