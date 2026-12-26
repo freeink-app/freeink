@@ -1,6 +1,8 @@
 //! The work with FreeInk Cloud, on threads of its own: the network, the encryption and the library.
 //! `state/cloud.rs` begins it, and answers when it wants to write a note.
 
+pub mod history;
+
 use crate::updater::CURRENT_VERSION;
 use freeink_core::{Item, Page};
 use freeink_io::{IoError, NotebookStore};
@@ -217,6 +219,8 @@ pub enum News {
     MayWrite(Question),
     /// The library has a note that the app does not know.
     New,
+    /// The id of the note that an old version became.
+    Back(Result<Uuid, Error>),
     Done(Result<Report, Error>),
 }
 
@@ -232,6 +236,8 @@ pub struct Job {
     pub later: HashSet<Uuid>,
     /// Behind the title of a Word file that was changed on two devices.
     pub other_version: String,
+    /// First makes a note of this.
+    pub back: Option<history::Back>,
 }
 
 pub struct Working {
@@ -273,18 +279,21 @@ impl Job {
             freeink_library::turn_on(&conn, &self.leave_out).map_err(failed)?;
         }
         let key = Key::from_text(&self.account.key)?;
-        let gate = gate(std::mem::take(&mut self.known), tell, wake);
+        let gate = gate(std::mem::take(&mut self.known), tell.clone(), wake);
         let mut library = Notebook::new(conn, key.clone(), gate);
         library.other_version = self.other_version;
         library.later = self.later;
-        Client {
+        let mut client = Client {
             library: &mut library,
             api: &mut self.account.api(stop),
             reader: &Types,
             key: &key,
             program: CURRENT_VERSION,
+        };
+        if let Some(back) = self.back {
+            let _ = tell.send(News::Back(back.bring(&mut client)));
         }
-        .sync()
+        client.sync()
     }
 }
 

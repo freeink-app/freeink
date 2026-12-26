@@ -3,7 +3,7 @@
 use crate::print::{fit, picture, PrintDialog, Printer, Sides};
 use crate::state::{FreeInkApp, PdfScope};
 use crate::ui::{
-    arrow_button, choices, field, hint, modals::dialog, muted, primary, secondary, sign_button,
+    choices, field, hint, modals::dialog, muted, page_arrows, primary, secondary, sign_button,
 };
 use egui::{pos2, vec2, Align, Color32, ColorImage, Layout, Rect, RichText, ScrollArea, Sense, Ui};
 use freeink_core::{tr, tr_message, Language, PAGE_W};
@@ -207,14 +207,7 @@ fn preview(app: &mut FreeInkApp, state: &mut PrintDialog, pages: &[usize], ui: &
             state.preview = Some((key, texture));
         }
     }
-    let shadow = egui::Shadow {
-        offset: [0, 6],
-        blur: 22,
-        spread: 0,
-        color: Color32::from_black_alpha(46),
-    };
-    ui.painter().add(shadow.as_shape(paper, 0.));
-    ui.painter().rect_filled(paper, 0., Color32::WHITE);
+    crate::ui::paper(ui, paper);
     if let Some((_, texture)) = &state.preview {
         let (long, short) = (PAGE_W as f32 * zoom, page.height() as f32 * zoom);
         let size = if turn {
@@ -229,18 +222,8 @@ fn preview(app: &mut FreeInkApp, state: &mut PrintDialog, pages: &[usize], ui: &
     }
 
     ui.add_space(8.);
-    ui.horizontal(|ui| {
-        let (shown, total) = (state.shown + 1, pages.len());
-        let text = format!("{shown} / {total}");
-        ui.add_space((size.x - 126.) / 2.); // two arrows and the number
-        if arrow_button(ui, -1., shown > 1, app.t("Previous page")) {
-            state.shown -= 1;
-        }
-        ui.add_sized(vec2(46., 34.), egui::Label::new(text));
-        if arrow_button(ui, 1., shown < total, app.t("Next page")) {
-            state.shown += 1;
-        }
-    });
+    let next = page_arrows(ui, app.lang, size.x, state.shown, pages.len());
+    state.shown = next.unwrap_or(state.shown);
 }
 
 fn printer_choices(

@@ -48,7 +48,7 @@ Inside `freeink-app/src`:
 | `canvas.rs`, `canvas/` | The page area. `gesture.rs` is what the pen does to it, `selection.rs` the frame around what is selected, `text_box.rs` the box for typing, `marking.rs` the highlighter that follows the text, `word_text.rs` the caret in a Word file |
 | `window_windows.rs` | The size and the taskbar icon of the window on Windows, before it is shown |
 | `print.rs`, `print_windows.rs`, `print_mac.rs` | Printing: the pages and the job, and the printers of each system. The print window is `ui/print.rs` |
-| `cloud.rs`, `state/cloud.rs`, `ui/cloud.rs` | [FreeInk Cloud](#freeink-cloud): the thread that talks to the server, what the app does with its answers, and the window |
+| `cloud.rs`, `state/cloud.rs`, `ui/cloud.rs` | [FreeInk Cloud](#freeink-cloud): the thread that talks to the server, what the app does with its answers, and the window. `history.rs` beside each of them does the same for old versions |
 | `updater.rs`, `updater/` | Finding a new version; `download.rs` gets its file and refuses one without the checksum of the release, `install.rs` puts it in place, and `rollback.rs` brings the old one back when it cannot start. An app for all users of a Windows PC gets the installer instead, which asks for an administrator, and has no way back |
 | `file_type.rs`, `instance.rs` | `.freeink` files and the icon in Explorer, and one running app at a time |
 
@@ -111,6 +111,7 @@ The crates `freeink-sync` (encryption, merging) and `freeink-library` (what chan
 - The account and its key are in `cloud/account.json` beside the library, because copies of the library go to other places.
 - A thread does all of the work with a connection of its own. Before it writes into a note, it asks the window with `Question`. The window saves first, and says no while somebody is drawing or typing there. Then it takes over what was written: the view, the selection and undo stay.
 - Changes are sent 30 seconds after the last one, or after 2 minutes of steady writing. A Word file waits until it is closed or for an hour, because it is sent as a whole.
+- **••• → Earlier versions…** beside a note asks the server for its history, on another thread that ends with the window. That thread writes nothing. A version is brought back by the thread that brings changes, always as another note, so the present one is never overwritten.
 - Nothing waits for the server, except the end of the app: at most 10 seconds for the last changes.
 
 The tests with two computers need the server. Without it they do nothing. `rust-ci.yml` installs the one of the commit in `Cargo.toml`, on Linux and Windows. That commit must be on `main` of freeink-cloud.

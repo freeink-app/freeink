@@ -240,15 +240,20 @@ fn overview(app: &mut FreeInkApp, ui: &mut Ui) {
 }
 
 #[cfg(test)]
-mod tests {
+pub mod tests {
     use super::*;
     use crate::state::tests::app;
-    use egui::{vec2, Pos2, Rect, Shape};
+    use egui::{vec2, Pos2, Rect, Shape, Vec2};
     use freeink_core::Language;
     use std::collections::HashSet;
 
-    /// What the window shows in this state, without what is behind it.
-    fn texts(lang: Language, size: egui::Vec2, state: usize) -> HashSet<String> {
+    /// What a window shows that fits this screen, without what is behind it. `open` opens it.
+    pub fn texts(
+        lang: Language,
+        size: Vec2,
+        title: &str,
+        open: impl FnOnce(&mut FreeInkApp),
+    ) -> HashSet<String> {
         let mut app = app();
         app.lang = lang;
         let ctx = egui::Context::default();
@@ -272,6 +277,17 @@ mod tests {
             shown
         };
         let behind = show(&mut app);
+        open(&mut app);
+        let shown = show(&mut app);
+        let title = freeink_core::tr(lang, title);
+        let window = egui::AreaState::load(&ctx, egui::Id::new(title)).unwrap();
+        assert!(screen.contains_rect(window.rect()), "{:?}", window.rect());
+        assert!(app.is_dialog_open());
+        &shown - &behind
+    }
+
+    fn open(app: &mut FreeInkApp, state: usize) {
+        let lang = app.lang;
         let cloud = &mut app.cloud;
         cloud.dialog_open = true;
         let error = "The server cannot be reached. Check the address and the internet connection.";
@@ -299,25 +315,20 @@ mod tests {
             });
             cloud.details = Some(serde_json::from_value(details).unwrap());
         }
-        let shown = show(&mut app);
-        let window = egui::AreaState::load(&ctx, egui::Id::new("FreeInk Cloud")).unwrap();
-        assert!(screen.contains_rect(window.rect()), "{:?}", window.rect());
-        assert!(app.cloud.dialog_open && app.is_dialog_open());
-        &shown - &behind
     }
 
     #[test]
     fn the_window_fits_a_small_screen_and_speaks_both_languages() {
         for state in 0..5 {
+            let texts = |lang, size| texts(lang, size, "FreeInk Cloud", |app| open(app, state));
             for lang in [Language::En, Language::Vi] {
                 let button = freeink_core::tr(
                     lang,
                     ["Close", "I have written it down"][usize::from(state == 3)],
                 );
-                assert!(texts(lang, vec2(745., 440.), state).contains(&button));
+                assert!(texts(lang, vec2(745., 440.)).contains(&button));
             }
-            let all =
-                [Language::En, Language::Vi].map(|lang| texts(lang, vec2(1420., 920.), state));
+            let all = [Language::En, Language::Vi].map(|lang| texts(lang, vec2(1420., 920.)));
             let same = &all[0] & &all[1];
             let own = |text: &&String| {
                 let names = ["FreeInk Cloud", "an", "notes.example.org", "Mac"];

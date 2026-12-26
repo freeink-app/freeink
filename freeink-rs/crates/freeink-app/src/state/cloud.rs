@@ -1,6 +1,8 @@
 //! FreeInk Cloud, as far as the open window is concerned: when to look for changes, and what they
 //! do to the notes in memory. `cloud.rs` does the work.
 
+pub mod history;
+
 use eframe::egui;
 use freeink_core::{Language, Note, WordFile};
 use freeink_sync::client::Report;
@@ -11,6 +13,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use super::FreeInkApp;
+use crate::cloud::history::Back;
 use crate::cloud::{self, Account, Changed, Entry, Job, News, Question, Working, Written};
 
 /// So long an open Word file waits: the whole file is sent after every change.
@@ -28,6 +31,9 @@ pub struct Cloud {
     /// The space and the devices, once the server told them.
     pub details: Option<wire::Account>,
     asking: Option<Receiver<Answer>>,
+    pub history: Option<history::HistoryWindow>,
+    /// An old version that becomes a note next.
+    back: Option<Back>,
 
     working: Option<Working>,
     /// The thread wants to write into the open note, and somebody is writing there now.
@@ -66,6 +72,8 @@ impl Cloud {
             code: None,
             details: None,
             asking: None,
+            history: None,
+            back: None,
             working: None,
             question: None,
             writing: None,
@@ -139,7 +147,7 @@ impl Cloud {
     /// When to send changes from here and to ask for others.
     fn due(&self) -> Instant {
         let seconds = Duration::from_secs;
-        let Some(last) = self.last_try else {
+        let Some(last) = self.last_try.filter(|_| self.back.is_none()) else {
             return Instant::now();
         };
         if self.failures > 0 {
@@ -158,6 +166,7 @@ impl FreeInkApp {
     pub fn poll_cloud(&mut self, ctx: &egui::Context) {
         self.take_cloud_answer();
         self.take_cloud_news();
+        self.take_old_versions();
         // A new version must not change the library before it was seen to work.
         if !self.cloud.is_on() || self.starting.is_some() {
             return;
@@ -215,6 +224,7 @@ impl FreeInkApp {
                 .filter_map(|(id, _)| id.parse().ok())
                 .collect(),
             other_version: self.t("other version"),
+            back: self.cloud.back.take(),
         };
         self.cloud.working = Some(job.start(self.wake()));
     }
@@ -235,7 +245,7 @@ impl FreeInkApp {
     }
 
     fn take_cloud_news(&mut self) {
-        let mut look = false;
+        let (mut look, mut back) = (false, None);
         loop {
             if let Some((id, written)) = self.cloud.writing.take() {
                 match written.try_recv() {
@@ -260,15 +270,21 @@ impl FreeInkApp {
             match working.news.try_recv() {
                 Ok(News::MayWrite(question)) => self.cloud.question = Some(question),
                 Ok(News::New) => look = true,
+                Ok(News::Back(note)) => back = Some(note),
                 Ok(News::Done(done)) => self.cloud_done(done),
                 Err(TryRecvError::Empty) => break,
                 Err(TryRecvError::Disconnected) => {
-                    self.cloud_done(Err(Error::Library("It stopped".into())));
+                    self.cloud_done(Err(Error::Library(
+                        "Something went wrong. Try again.".into(),
+                    )));
                 }
             }
         }
         if look {
             self.list_changes();
+        }
+        if let Some(note) = back {
+            self.brought_back(note);
         }
     }
 
@@ -450,6 +466,12 @@ impl FreeInkApp {
 
     fn cloud_done(&mut self, done: Result<Report, Error>) {
         self.cloud.working = None;
+        if let (Err(error), None) = (&done, &self.cloud.back) {
+            // Perhaps it ended before it came to that.
+            let error = self.cloud_error(error);
+            let window = self.cloud.history.as_mut().filter(|w| w.is_bringing);
+            window.into_iter().for_each(|w| w.failed(error.clone()));
+        }
         let before = std::mem::take(&mut self.cloud.problems);
         let mut news = Vec::new();
         match done {
@@ -459,7 +481,7 @@ impl FreeInkApp {
                 for id in report.conflicts {
                     let id = id.to_string();
                     let note = self.notes.iter().find(|n| n.id.as_ref() == Some(&id));
-                    let text = "Two devices changed the same place in \"{title}\". What you wrote is still there, but please check how it looks.";
+                    let text = "Two devices changed the same place in \"{title}\". Nothing is lost, but please check how it looks. What is missing there is under \"Earlier versions\" in the menu of the note.";
                     news.extend(note.map(|note| self.tf(text, "title", &note.title)));
                 }
                 for (notes, text) in [
@@ -539,9 +561,9 @@ impl FreeInkApp {
         let answer = match self.cloud.asking.as_ref().map(|a| a.try_recv()) {
             None | Some(Err(TryRecvError::Empty)) => return,
             Some(Ok(answer)) => answer,
-            Some(Err(TryRecvError::Disconnected)) => {
-                Answer::Off(Err(Error::Library("It stopped".into())))
-            }
+            Some(Err(TryRecvError::Disconnected)) => Answer::Off(Err(Error::Library(
+                "Something went wrong. Try again.".into(),
+            ))),
         };
         self.cloud.asking = None;
         let error = match answer {

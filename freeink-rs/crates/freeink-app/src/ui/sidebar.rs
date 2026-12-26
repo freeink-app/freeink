@@ -256,6 +256,10 @@ fn notes(app: &mut FreeInkApp, ui: &mut egui::Ui) {
                                 ui.close_menu();
                             }
                         }
+                        if app.cloud.is_on() && ui.button(app.t("Earlier versions…")).clicked() {
+                            action = Some(SidebarAction::History(i));
+                            ui.close_menu();
+                        }
                         ui.separator();
                         ui.menu_button(
                             RichText::new(app.t("Delete")).color(ui.visuals().error_fg_color),
@@ -353,6 +357,7 @@ fn notes(app: &mut FreeInkApp, ui: &mut egui::Ui) {
                     app.rename_modal.open = true;
                 }
             }
+            SidebarAction::History(i) => app.open_history(i),
             SidebarAction::Delete(i) => app.delete_note(i),
         }
     }
@@ -363,6 +368,7 @@ enum SidebarAction {
     Export(usize),
     Duplicate(usize),
     Rename(usize),
+    History(usize),
     Delete(usize),
 }
 

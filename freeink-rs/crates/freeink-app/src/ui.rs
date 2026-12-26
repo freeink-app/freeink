@@ -2,13 +2,14 @@ use egui::{
     vec2, Button, Color32, FontId, Frame, Margin, Painter, Pos2, Response, RichText, Sense, Stroke,
     TextEdit, TextStyle, Ui,
 };
-use freeink_core::PageTemplate;
+use freeink_core::{tr, Language, PageTemplate};
 use freeink_render::fontdb;
 
 pub mod backup;
 pub mod cloud;
 pub mod fonts;
 pub mod help;
+pub mod history;
 pub mod modals;
 pub mod motion;
 pub mod print;
@@ -220,6 +221,42 @@ pub fn draw_lines(p: &Painter, center: Pos2, stroke: Stroke, lines: &[&[[f32; 2]
 pub fn arrow_button(ui: &mut Ui, side: f32, enabled: bool, name: String) -> bool {
     let line = [[-2.5 * side, -5.], [2.5 * side, 0.], [-2.5 * side, 5.]];
     icon_button(ui, enabled, name, |p, c, s| draw_lines(p, c, s, &[&line])).clicked()
+}
+
+/// Arrows to the pages before and after, with the number of the one that is shown, counted from 0.
+/// Returns the page to show next.
+pub fn page_arrows(
+    ui: &mut Ui,
+    lang: Language,
+    width: f32,
+    shown: usize,
+    total: usize,
+) -> Option<usize> {
+    let mut next = None;
+    ui.horizontal(|ui| {
+        ui.add_space((width - 126.) / 2.); // two arrows and the number
+        if arrow_button(ui, -1., shown > 0, tr(lang, "Previous page")) {
+            next = Some(shown - 1);
+        }
+        let text = format!("{} / {total}", shown + 1);
+        ui.add_sized(vec2(46., 34.), egui::Label::new(text));
+        if arrow_button(ui, 1., shown + 1 < total, tr(lang, "Next page")) {
+            next = Some(shown + 1);
+        }
+    });
+    next
+}
+
+/// An empty sheet that lies on the desk.
+pub fn paper(ui: &Ui, rect: egui::Rect) {
+    let shadow = egui::Shadow {
+        offset: [0, 6],
+        blur: 22,
+        spread: 0,
+        color: Color32::from_black_alpha(46),
+    };
+    ui.painter().add(shadow.as_shape(rect, 0.));
+    ui.painter().rect_filled(rect, 0., Color32::WHITE);
 }
 
 /// Plus or minus.

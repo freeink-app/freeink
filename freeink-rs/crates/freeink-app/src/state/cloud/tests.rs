@@ -153,17 +153,8 @@ impl Computer {
         self.app.commit_text_edit();
     }
 
-    /// The texts on each page of the open note, in the order of the alphabet.
+    /// The texts on each page of the open note.
     fn pages(&self) -> Vec<String> {
-        let texts = |page: &Page| {
-            let text = |item: &std::sync::Arc<_>| match &**item {
-                freeink_core::Item::Text { text, .. } => text.clone(),
-                _ => "?".into(),
-            };
-            let mut texts: Vec<String> = page.items.iter().map(text).collect();
-            texts.sort();
-            texts.join(" ")
-        };
         self.app.current_note().pages.iter().map(texts).collect()
     }
 
@@ -172,6 +163,17 @@ impl Computer {
         titles.sort();
         titles
     }
+}
+
+/// The texts on a page, in the order of the alphabet.
+fn texts(page: &Page) -> String {
+    let text = |item: &std::sync::Arc<_>| match &**item {
+        freeink_core::Item::Text { text, .. } => text.clone(),
+        _ => "?".into(),
+    };
+    let mut texts: Vec<String> = page.items.iter().map(text).collect();
+    texts.sort();
+    texts.join(" ")
 }
 
 /// Two computers with the same account and an open note on both, which has a page with `a`.
@@ -435,6 +437,131 @@ fn the_last_changes_leave_with_the_app() {
     first.app.finish_cloud();
     assert!(start.elapsed() < Duration::from_secs(5));
     assert!(first.app.cloud.has_failed() && has_text(first.app.current_note(), "c"));
+}
+
+/// Waits for what the window with the old versions asked for.
+fn wait_for(computer: &mut Computer, ready: impl Fn(&history::HistoryWindow) -> bool) {
+    let start = Instant::now();
+    while !ready(computer.app.cloud.history.as_ref().unwrap()) {
+        assert!(start.elapsed() < Duration::from_secs(20));
+        computer.app.take_old_versions();
+        std::thread::sleep(Duration::from_millis(1));
+    }
+}
+
+impl Computer {
+    /// Opens the window with the old versions of the note in view.
+    fn open_history(&mut self) -> &mut history::HistoryWindow {
+        self.app.open_history(self.app.current_note_idx);
+        wait_for(self, |window| {
+            window.versions.is_some() && window.asked.is_none()
+        });
+        self.app.cloud.history.as_mut().unwrap()
+    }
+
+    fn old_text(&self) -> String {
+        let window = self.app.cloud.history.as_ref().unwrap();
+        let page = window.shown.as_ref().unwrap().page.as_ref().unwrap();
+        texts(page)
+    }
+}
+
+#[test]
+fn an_old_version_comes_back_as_another_note() {
+    let Some((_server, [mut first, mut second])) = two_computers() else {
+        return;
+    };
+    assert!(second.open_history().versions.as_ref().unwrap().is_empty());
+    second.app.cloud.history = None;
+
+    first.app.add_page();
+    first.app.current_page_idx = 1;
+    first.write("b");
+    first.look();
+    second.look();
+    second.app.current_note_mut().pages[0].items.clear();
+    second.app.mark_changed();
+    second.look();
+    first.look();
+    assert_eq!(first.pages(), ["", "b"]);
+
+    // The page that changed is in view, and the others are beside it.
+    let window = first.open_history();
+    assert_eq!(window.versions.as_ref().unwrap().len(), 2);
+    let shown = window.shown.as_ref().unwrap();
+    assert_eq!((shown.index, shown.count, shown.missing), (1, 2, 0));
+    assert_eq!(first.old_text(), "b");
+    let window = first.app.cloud.history.as_mut().unwrap();
+    window.show(Some(0));
+    wait_for(&mut first, |window| window.asked.is_none());
+    assert_eq!(first.old_text(), "a");
+    let window = first.app.cloud.history.as_mut().unwrap();
+    window.chosen = 1;
+    window.show(None);
+    wait_for(&mut first, |window| window.asked.is_none());
+    let window = first.app.cloud.history.as_ref().unwrap();
+    assert_eq!(window.shown.as_ref().unwrap().count, 1);
+
+    // It is another note, and the one in view stays as it is.
+    let title = format!("Chemistry ({})", window.version().unwrap().1);
+    first.app.bring_back();
+    first.look();
+    assert!(first.app.cloud.history.is_none() && !first.app.is_dialog_open());
+    assert_eq!(first.app.current_note().title, title);
+    assert_eq!(first.pages(), ["a"]);
+    assert!(first.app.toast.take().unwrap().message.contains(&title));
+    first.write("c");
+    first.look();
+    second.look();
+    second.open(&title);
+    assert_eq!(second.pages(), ["a c"]);
+    second.open("Chemistry");
+    assert_eq!(second.pages(), ["", "b"]);
+}
+
+#[test]
+fn old_versions_have_their_pdf_and_need_the_server() {
+    let Some((server, [mut first, _second])) = two_computers() else {
+        return;
+    };
+    let pages = &first.app.current_note().pages;
+    let text = &mut freeink_render::TextEngine::new();
+    let pdf = freeink_io::create_vector_pdf(pages, text, Default::default()).unwrap();
+    let file = first.folder.join("slides.pdf");
+    std::fs::write(&file, pdf).unwrap();
+    first.app.import_path(&file);
+    first.look();
+    let pages = first.app.current_note().pages.len();
+    first.write("new");
+    first.look();
+    first.open_history();
+    let window = first.app.cloud.history.as_ref().unwrap();
+    let page = window.shown.as_ref().unwrap().page.as_ref().unwrap();
+    let data = page.pdf.as_ref().unwrap().data.as_ref();
+    assert!(data.is_some_and(|data| data.starts_with(b"%PDF")));
+    first.app.bring_back();
+    first.look();
+    assert_eq!(first.app.notes.len(), 4);
+    assert_eq!(first.pages(), vec![""; pages]);
+    let page = &first.app.current_note().pages[0];
+    assert!(page.pdf.as_ref().unwrap().data.is_some());
+
+    first.open("Chemistry");
+    first.write("b");
+    first.look();
+    first.open_history();
+    drop(server);
+    first.app.bring_back();
+    first.app.start_cloud(false);
+    while first.app.cloud.is_working() {
+        first.app.take_cloud_news();
+    }
+    let window = first.app.cloud.history.as_ref().unwrap();
+    assert!(window.error.is_some() && !window.is_bringing);
+    assert_eq!(
+        (first.app.notes.len(), first.pages()),
+        (4, vec!["a b".into()])
+    );
 }
 
 #[test]
