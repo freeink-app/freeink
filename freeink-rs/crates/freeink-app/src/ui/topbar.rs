@@ -2,8 +2,8 @@ use crate::state::{doc_stem, FreeInkApp};
 use crate::ui::tour::mark;
 use crate::ui::update::{update_button, update_entry};
 use crate::ui::{
-    bar, checkbox, choices, divider, draw_lines, icon_button, menu_arrow, menu_title, muted,
-    primary, right_menu, HEAD_HEIGHT,
+    bar, checkbox, choices, divider, icon_button, menu_arrow, menu_title, muted, primary,
+    right_menu, HEAD_HEIGHT,
 };
 use egui::{vec2, Button, Color32, RichText, Stroke};
 use freeink_core::{tr, tr_message, Language};
@@ -51,21 +51,25 @@ pub fn draw_topbar(app: &mut FreeInkApp, ctx: &egui::Context) {
             // The buttons first: the title gets what is left.
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 options_menu(app, ui);
-                let export = ui.add_enabled(app.word.is_none(), primary(app.t("Export")));
-                mark(ui, "Export", export.rect);
-                if export.on_hover_text(format!("{MOD}+E")).clicked() {
-                    app.open_export_modal();
+                if !app.is_home() {
+                    let export = ui.add_enabled(app.word.is_none(), primary(app.t("Export")));
+                    mark(ui, "Export", export.rect);
+                    if export.on_hover_text(format!("{MOD}+E")).clicked() {
+                        app.open_export_modal();
+                    }
                 }
                 let import = ui.button(app.t("Import"));
                 mark(ui, "Import", import.rect);
                 if import.on_hover_text(format!("{MOD}+O")).clicked() {
                     app.open_file_dialog();
                 }
-                save_menu(app, ui);
-                divider(ui);
-                history_buttons(app, ui);
+                if !app.is_home() {
+                    save_menu(app, ui);
+                    divider(ui);
+                    history_buttons(app, ui);
+                }
                 // What the title and what is before it need.
-                let title = if app.sidebar_open { 180. } else { 330. };
+                let title = if app.sidebar_open { 180. } else { 290. };
                 update_button(app, ui, ui.available_width() - title);
                 ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
                     title_and_status(app, ui, wide);
@@ -77,17 +81,15 @@ pub fn draw_topbar(app: &mut FreeInkApp, ctx: &egui::Context) {
 fn title_and_status(app: &mut FreeInkApp, ui: &mut egui::Ui, wide: bool) {
     if !app.sidebar_open {
         logo(app, ui);
-        let first = sidebar_button(app, ui);
-        let plus: &[&[[f32; 2]]] = &[&[[-6., 0.], [6., 0.]], &[[0., -6.], [0., 6.]]];
-        let new = icon_button(ui, true, app.t("New note"), |p, c, s| {
-            draw_lines(p, c, s, plus)
-        });
-        mark(ui, "Notes", first.union(new.rect));
-        if new.clicked() {
-            app.new_note_modal.title.clear();
-            app.new_note_modal.open = true;
+        let button = sidebar_button(app, ui);
+        mark(ui, "Notes", button);
+        if app.is_home() {
+            return;
         }
         divider(ui);
+    }
+    if app.is_home() {
+        return;
     }
     // Without room for a name it is only in the sidebar beside it.
     let room = ui.available_width() - if wide { 120. } else { 24. };
@@ -244,7 +246,7 @@ fn options_menu(app: &mut FreeInkApp, ui: &mut egui::Ui) {
             .on_hover_text(tr(lang, "Off draws every stroke at one width"));
         toggle(ui, &mut app.show_hud, tr(lang, "Show drawing speed"));
         ui.separator();
-        if app.word.is_none() {
+        if app.word.is_none() && !app.is_home() {
             page_actions(app, ui);
         }
         if app.library_path().is_some() && ui.button("FreeInk Cloud…").clicked() {

@@ -32,6 +32,19 @@ pub fn tr(lang: Language, key: &str) -> String {
     let mapped = match key {
         "My notes" => "Ghi chú của tôi",
         "New note" => "Ghi chú mới",
+        "Open notes" => "Ghi chú đang mở",
+        "Close tab" => "Đóng thẻ",
+        "Close other tabs" => "Đóng các thẻ khác",
+        "Close all tabs" => "Đóng tất cả thẻ",
+        "Close tab / Close all tabs" => "Đóng thẻ / Đóng tất cả",
+        "Next tab / Previous tab" => "Thẻ sau / Thẻ trước",
+        "What are you writing today?" => "Hôm nay bạn viết gì?",
+        "Open a file…" => "Mở tệp…",
+        "PDF, Word, pictures and .freeink" => "PDF, Word, ảnh và .freeink",
+        "Recent notes" => "Ghi chú gần đây",
+        "Closing a tab never deletes a note. All of them are under \"My notes\"." => {
+            "Đóng thẻ không xóa ghi chú. Tất cả vẫn nằm trong \"Ghi chú của tôi\"."
+        }
         "Search notes…" => "Tìm ghi chú…",
         "No matching notes" => "Không có ghi chú phù hợp",
         "Saved locally on this device" => "Được lưu trên thiết bị này",
@@ -280,7 +293,7 @@ pub fn tr(lang: Language, key: &str) -> String {
         "Pages and paper" => "Trang và loại giấy",
         "Turn and add pages, choose lined, graph, dotted or music paper, and zoom." => "Lật và thêm trang, chọn giấy kẻ dòng, ô vuông, chấm hoặc khuông nhạc, và phóng to thu nhỏ.",
         "All your notes" => "Tất cả ghi chú",
-        "New notes, search and the list are here. The button at the top hides and shows it." => "Tạo ghi chú mới, tìm kiếm và danh sách ghi chú nằm ở đây. Nút phía trên dùng để ẩn hoặc hiện.",
+        "New notes, search and the list are here. The button at the top hides and shows it. Each note you open gets a tab above the page." => "Tạo ghi chú mới, tìm kiếm và danh sách ghi chú nằm ở đây. Nút phía trên dùng để ẩn hoặc hiện. Mỗi ghi chú bạn mở có một thẻ ở phía trên trang giấy.",
         "Show drawing speed" => "Hiện tốc độ vẽ",
         "Custom color" => "Màu tùy chỉnh",
         "Hex color" => "Mã màu hex",

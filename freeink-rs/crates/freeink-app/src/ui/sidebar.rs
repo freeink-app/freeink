@@ -108,6 +108,19 @@ fn foot(app: &mut FreeInkApp, ui: &mut egui::Ui) {
     });
 }
 
+/// How many pages a note has, and whether it is a Word file.
+pub fn size(app: &FreeInkApp, note: &freeink_core::Note, pages: usize) -> String {
+    let size = match pages {
+        0 => app.t("Damaged"),
+        1 => format!("1 {}", app.t("page")),
+        _ => format!("{pages} {}", app.t("pages")),
+    };
+    match note.word {
+        Some(_) if pages > 0 => format!("Word · {size}"),
+        _ => size,
+    }
+}
+
 /// Lower case and without Vietnamese accents, which few people type in a search.
 fn plain(text: &str) -> String {
     let without_accent = |c| match c {
@@ -131,8 +144,7 @@ fn plain(text: &str) -> String {
 fn notes(app: &mut FreeInkApp, ui: &mut egui::Ui) {
     let new = primary(format!("+   {}", app.t("New note")));
     if ui.add_sized([ui.available_width(), 40.], new).clicked() {
-        app.new_note_modal.title.clear();
-        app.new_note_modal.open = true;
+        app.ask_for_new_note();
     }
     let hint = hint(ui, app.t("Search notes…"));
     field(
@@ -173,7 +185,7 @@ fn notes(app: &mut FreeInkApp, ui: &mut egui::Ui) {
                     continue;
                 }
                 found = true;
-                let selected = i == app.current_note_idx;
+                let selected = i == app.current_note_idx && !app.is_home();
                 let (count, paper) = note.summary();
                 ui.push_id(&note.id, |ui| {
                     let (row, response) = ui
@@ -230,15 +242,7 @@ fn notes(app: &mut FreeInkApp, ui: &mut egui::Ui) {
                             .selectable(false)
                             .sense(egui::Sense::hover()),
                         );
-                        let pages = match count {
-                            0 => app.t("Damaged"),
-                            1 => format!("1 {}", app.t("page")),
-                            _ => format!("{count} {}", app.t("pages")),
-                        };
-                        let pages = match note.word {
-                            Some(_) if count > 0 => format!("Word · {pages}"),
-                            _ => pages,
-                        };
+                        let pages = size(app, note, count);
                         ui.add(
                             egui::Label::new(RichText::new(pages).size(12.).color(muted(ui)))
                                 .selectable(false),

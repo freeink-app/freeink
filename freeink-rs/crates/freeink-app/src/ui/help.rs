@@ -92,7 +92,10 @@ pub fn draw_help(app: &mut FreeInkApp, ctx: &egui::Context) {
         });
     });
     match chosen {
-        Some(Help::Tour) => app.tour = Some(0),
+        Some(Help::Tour) => {
+            // It shows the tools, which are there with a note.
+            app.tour = app.switch_note(app.current_note_idx).then_some(0);
+        }
         Some(Help::Page(page)) => open_page(app, page, ""),
         Some(Help::Shortcuts) => app.show_shortcuts = true,
         Some(Help::Message) => app.report.open = true,

@@ -246,7 +246,7 @@ fn other_fields_get_the_letters_while_a_text_box_is_open() {
 
     // A color changes the text, which gets the next letter.
     let color = window.app.color.clone();
-    let ribbon = window.canvas().top() - 38.;
+    let ribbon = window.canvas().top() - 74.; // above the tabs
     for x in (0..60).map(|i| 1000. + i as f32 * 6.) {
         if window.app.color == color {
             window.click(pos2(x, ribbon));
@@ -491,7 +491,7 @@ fn enter_on_a_pdf_page_makes_room_until_something_is_typed() {
     let mut window = Window::new(app);
     let page = window.app.page_size(0).0 as f32 * window.app.zoom;
     let left = (1420.0 + 260.0 - page) / 2.0; // beside the sidebar
-    window.click(pos2(left + page * 0.4, 500.0));
+    window.click(pos2(left + page * 0.4, 536.0));
     assert!(window.app.text_edit.as_ref().unwrap().room.is_some());
     let room = |w: &Window| {
         let pages = &w.app.current_note().pages;
@@ -508,7 +508,7 @@ fn enter_on_a_pdf_page_makes_room_until_something_is_typed() {
     assert_eq!(room(&window), 0.0);
     window.press(Key::Y, Modifiers::COMMAND);
     assert_eq!(room(&window), 64.0);
-    window.click(pos2(left + page * 0.4, 500.0));
+    window.click(pos2(left + page * 0.4, 536.0));
     window.show(vec![Event::Text("a".into())]);
     window.press(Key::Enter, Modifiers::NONE);
     assert_eq!(room(&window), 64.0);
@@ -516,7 +516,7 @@ fn enter_on_a_pdf_page_makes_room_until_something_is_typed() {
 
     // On an empty line, more lines push the text below down.
     window.app.commit_text_edit();
-    window.click(pos2(left + page * 0.8, 500.0));
+    window.click(pos2(left + page * 0.8, 536.0));
     window.press(Key::ArrowDown, Modifiers::NONE);
     let pan = window.app.pan;
     window.show(vec![Event::Paste("1 one two three four".into())]);

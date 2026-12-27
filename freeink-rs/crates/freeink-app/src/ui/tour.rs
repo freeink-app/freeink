@@ -61,7 +61,7 @@ const STEPS: [(&[&str], &str, &str); 12] = [
     (
         &["Notes"],
         "All your notes",
-        "New notes, search and the list are here. The button at the top hides and shows it.",
+        "New notes, search and the list are here. The button at the top hides and shows it. Each note you open gets a tab above the page.",
     ),
     (
         &["Help"],

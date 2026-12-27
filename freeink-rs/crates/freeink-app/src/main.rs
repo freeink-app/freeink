@@ -27,6 +27,30 @@ use std::sync::Mutex;
 use std::time::Instant;
 
 impl eframe::App for FreeInkApp {
+    /// Ctrl+Tab goes to the next tab. egui would go to the next button with it.
+    fn raw_input_hook(&mut self, _ctx: &egui::Context, input: &mut egui::RawInput) {
+        let mut step = 0;
+        input.events.retain(|event| match event {
+            egui::Event::Key {
+                key: egui::Key::Tab,
+                pressed,
+                modifiers,
+                ..
+            } if modifiers.ctrl => {
+                step += match (pressed, modifiers.shift) {
+                    (false, _) => 0,
+                    (true, false) => 1,
+                    (true, true) => -1,
+                };
+                false
+            }
+            _ => true,
+        });
+        if step != 0 && !self.is_dialog_open() && self.drawing.is_none() {
+            self.next_tab(step);
+        }
+    }
+
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         let run = catch_unwind(AssertUnwindSafe(|| self.frame(ctx)));
         if let Err(crash) = run {
@@ -80,6 +104,7 @@ impl FreeInkApp {
             self.shortcuts(&ctx.input(|i| i.clone()), wants_kb);
         }
 
+        let dialog_open = dialog_open || self.is_home(); // neither has a page to paste on or print
         if self.paste_requested(ctx) && !dialog_open && !wants_kb {
             self.paste();
         }
@@ -102,7 +127,7 @@ impl FreeInkApp {
             }
         }
         // By now the first frame was shown, so this version works.
-        if !self.views.is_empty() {
+        if self.laid_out {
             if let Some(data_dir) = self.starting.take() {
                 updater::works(&data_dir);
             }
@@ -139,6 +164,25 @@ impl FreeInkApp {
             self.show_help = true;
             return;
         }
+        if i.modifiers.command && i.key_pressed(egui::Key::W) {
+            if i.modifiers.shift {
+                self.close_all_tabs();
+            } else if let Some(tab) = self.tab {
+                self.close_tab(tab);
+            }
+            return;
+        }
+        if i.modifiers.command && i.key_pressed(egui::Key::O) {
+            self.open_file_dialog();
+            return;
+        }
+        if i.modifiers.command && i.key_pressed(egui::Key::N) {
+            self.ask_for_new_note();
+            return;
+        }
+        if self.is_home() {
+            return;
+        }
         if i.modifiers.command && i.key_pressed(egui::Key::S) {
             if i.modifiers.shift {
                 self.save_as_freeink(true);
@@ -147,17 +191,8 @@ impl FreeInkApp {
             }
             return;
         }
-        if i.modifiers.command && i.key_pressed(egui::Key::O) {
-            self.open_file_dialog();
-            return;
-        }
         if i.modifiers.command && i.key_pressed(egui::Key::E) {
             self.open_export_modal();
-            return;
-        }
-        if i.modifiers.command && i.key_pressed(egui::Key::N) {
-            self.new_note_modal.title.clear();
-            self.new_note_modal.open = true;
             return;
         }
         if i.modifiers.command {
@@ -281,37 +316,18 @@ impl FreeInkApp {
     }
 
     fn draw_workspace(&mut self, ctx: &egui::Context) {
-        if self.views.is_empty() {
+        if !std::mem::replace(&mut self.laid_out, true) {
             self.sidebar_open = ctx.screen_rect().width() >= 1100.;
         }
         self.apply_theme(ctx);
         // The sidebar comes first: its edge is one line from the top of the window to the bottom.
         ui::sidebar::draw_sidebar(self, ctx);
         ui::topbar::draw_topbar(self, ctx);
-        let chosen = (self.color.clone(), self.width, self.font.clone());
-        ui::ribbon::draw_ribbon(self, ctx);
-        self.restyle.color |= self.color != chosen.0;
-        self.restyle.size |= self.width != chosen.1;
-        self.restyle.font |= self.font != chosen.2;
-        if !ctx.input(|i| i.pointer.any_down()) {
-            self.restyle_selection(); // one step in the history for a whole pull at a slider
+        if self.is_home() {
+            ui::tabs::draw_home(self, ctx);
+        } else {
+            self.draw_note(ctx);
         }
-        let ink = self.ink;
-        self.use_tool_ink();
-        if ink != self.ink {
-            ctx.request_repaint(); // the ribbon still shows the old color
-        }
-        if self.views.is_empty() {
-            self.set_zoom(
-                ((ctx.available_rect().width() - 44.)
-                    / self.page_size(self.current_page_idx).0 as f32)
-                    .min(1.),
-            );
-        }
-        if self.shown.0 != self.current_note().id {
-            self.note_shown(ctx); // opened in the sidebar just now
-        }
-        canvas::draw_canvas_and_status(self, ctx);
         ui::modals::draw_modals(self, ctx);
         ui::tour::draw_tour(self, ctx);
         // Show where the Tab key is.
@@ -337,6 +353,35 @@ impl FreeInkApp {
                 egui::Color32::WHITE,
             );
         }
+    }
+
+    /// The tools, the tabs and the page.
+    fn draw_note(&mut self, ctx: &egui::Context) {
+        let chosen = (self.color.clone(), self.width, self.font.clone());
+        ui::ribbon::draw_ribbon(self, ctx);
+        self.restyle.color |= self.color != chosen.0;
+        self.restyle.size |= self.width != chosen.1;
+        self.restyle.font |= self.font != chosen.2;
+        if !ctx.input(|i| i.pointer.any_down()) {
+            self.restyle_selection(); // one step in the history for a whole pull at a slider
+        }
+        ui::tabs::draw_tabs(self, ctx);
+        let ink = self.ink;
+        self.use_tool_ink();
+        if ink != self.ink {
+            ctx.request_repaint(); // the ribbon still shows the old color
+        }
+        if self.views.is_empty() {
+            self.set_zoom(
+                ((ctx.available_rect().width() - 44.)
+                    / self.page_size(self.current_page_idx).0 as f32)
+                    .min(1.),
+            );
+        }
+        if self.shown.0 != self.current_note().id {
+            self.note_shown(ctx); // opened in the sidebar just now
+        }
+        canvas::draw_canvas_and_status(self, ctx);
     }
 }
 
@@ -533,12 +578,13 @@ mod tests {
         ui::configure(&ctx, &app.resources);
         let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1420., 920.));
         let frame = |app: &mut FreeInkApp, events: Vec<Event>, modifiers| {
-            let input = egui::RawInput {
+            let mut input = egui::RawInput {
                 screen_rect: Some(screen),
                 events,
                 modifiers,
                 ..Default::default()
             };
+            eframe::App::raw_input_hook(app, &ctx, &mut input);
             let _ = ctx.run(input, |ctx| {
                 app.shortcuts(&ctx.input(|i| i.clone()), typing(ctx));
                 app.draw_workspace(ctx);
@@ -618,6 +664,25 @@ mod tests {
             frame(&mut app, vec![Event::PointerMoved(pos), click], none);
         }
         assert!(ctx.memory(|m| m.focused()).is_none());
+
+        // Tabs. Nothing on the start page can change the note below it.
+        app.create_note("second".into(), PageTemplate::Blank);
+        press(&mut app, Key::Tab, Modifiers::CTRL);
+        assert_eq!(app.tab, Some(0));
+        press(&mut app, Key::Tab, Modifiers::CTRL | Modifiers::SHIFT);
+        assert_eq!(app.tab, Some(1));
+        assert!(ctx.memory(|m| m.focused()).is_none());
+        press(&mut app, Key::W, Modifiers::COMMAND);
+        assert_eq!((app.tab, app.tabs.len()), (Some(0), 1));
+        press(&mut app, Key::W, Modifiers::COMMAND);
+        assert!(app.is_home());
+        press(&mut app, Key::W, Modifiers::COMMAND);
+        press(&mut app, Key::E, none);
+        press(&mut app, Key::E, Modifiers::COMMAND);
+        assert!(app.tool == ActiveTool::Pencil && !app.export_modal.open);
+        app.next_tab(1);
+        press(&mut app, Key::N, Modifiers::COMMAND);
+        assert!(app.new_note_modal.open);
     }
 
     #[test]

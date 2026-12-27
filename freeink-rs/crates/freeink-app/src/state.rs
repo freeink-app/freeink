@@ -35,6 +35,7 @@ mod room;
 pub use room::tests::open as open_exam;
 mod selection;
 mod settings;
+mod tabs;
 mod update;
 mod word;
 
@@ -115,6 +116,9 @@ pub struct FreeInkApp {
     pub store: Result<NotebookStore, String>,
     pub notes: Vec<Note>,
     pub current_note_idx: usize,
+    pub tabs: Vec<tabs::Tab>,
+    /// The tab of the open note. None shows the start page.
+    pub tab: Option<usize>,
     pub current_page_idx: usize,
     /// The Word file of the open note, if it is one.
     pub word: Option<WordDoc>,
@@ -227,6 +231,8 @@ pub struct FreeInkApp {
     pub should_close_for_update: bool,
     /// The open note, and whether a frame with it was shown.
     pub shown: (Option<String>, bool),
+    /// The window has been drawn once.
+    pub laid_out: bool,
 
     /// For `paste_requested`.
     pub command_at: Option<f64>,
@@ -377,6 +383,8 @@ impl FreeInkApp {
             store,
             notes,
             current_note_idx,
+            tabs: Vec::new(),
+            tab: None,
             current_page_idx: 0,
             word: None,
             linked_files,
@@ -482,6 +490,7 @@ impl FreeInkApp {
             starting: None,
             should_close_for_update: false,
             shown: Default::default(),
+            laid_out: false,
             command_at: None,
             v_pressed: false,
             show_hud: false,
@@ -506,7 +515,11 @@ impl FreeInkApp {
             app.persist_current_note();
         }
         let crashed = app.pass_over_crash(&mut current_note_idx);
+        let was_home = app.load_tabs();
         app.activate_note(current_note_idx);
+        if was_home {
+            app.go_home();
+        }
         app.take_over_word_copies();
         for file in startup_files {
             app.import_path(&file);

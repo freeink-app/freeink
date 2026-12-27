@@ -1,6 +1,6 @@
 //! Open files, and save notes as `.freeink` files.
 
-use freeink_core::{tr_fmt, Item, Note, Page, ValidatedBackup};
+use freeink_core::{tr_fmt, Item, Note, Page, PageTemplate, ValidatedBackup};
 use freeink_io::{
     import_docx_file, import_image_file, import_pdf_file, load_backup, load_freeink_file,
     save_library_backup, save_note_file, write_atomic, IoError,
@@ -409,7 +409,13 @@ impl FreeInkApp {
                 Err(e) => self.show_toast(e.to_string(), None, None),
             },
             "png" | "jpg" | "jpeg" | "webp" | "gif" => match import_image_file(path) {
-                Ok(img) => self.insert_image(img),
+                Ok(img) => {
+                    if self.is_home() {
+                        let name = path.file_stem().and_then(|s| s.to_str());
+                        self.create_note(name.unwrap_or_default().into(), PageTemplate::Blank);
+                    }
+                    self.insert_image(img);
+                }
                 Err(e) => self.show_toast(e.to_string(), None, None),
             },
             _ => self.show_toast(

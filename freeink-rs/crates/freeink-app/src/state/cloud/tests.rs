@@ -338,6 +338,26 @@ fn closed_notes_change_and_go_away() {
 }
 
 #[test]
+fn the_start_page_stays_while_the_note_below_it_changes() {
+    let Some((_server, [mut first, mut second])) = two_computers() else {
+        return;
+    };
+    second.app.close_all_tabs();
+    first.write("b");
+    first.look();
+    second.look();
+    assert!(second.app.is_home());
+    second.open("Chemistry");
+    assert_eq!(second.pages(), ["a b"]);
+
+    second.app.close_all_tabs();
+    first.app.delete_note(first.app.current_note_idx);
+    first.look();
+    second.look();
+    assert!(second.app.is_home() && !second.titles().contains(&"Chemistry"));
+}
+
+#[test]
 fn a_word_file_waits_while_it_is_open() {
     let Some((server, [mut first, mut second])) = two_computers() else {
         return;
@@ -383,7 +403,7 @@ fn a_word_file_waits_while_it_is_open() {
     // Another version comes while it is open.
     first.open(&title);
     write(&mut first, "new ");
-    first.open("Chemistry");
+    first.app.close_all_tabs(); // the start page hides it, that is as good as closed
     first.look();
     second.look();
     assert_eq!(text(&second), "new old");

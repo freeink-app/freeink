@@ -331,7 +331,7 @@ impl Monkey {
             }
             27 => {
                 let n = self.app.notes.len();
-                match self.random.next(4) {
+                match self.random.next(6) {
                     0 if n > 3 => {
                         let i = self.random.next(n);
                         self.log.push(format!("delete note {i} of {n}"));
@@ -340,6 +340,17 @@ impl Monkey {
                     1 => {
                         self.log.push("new note".into());
                         self.app.create_note("new".into(), PageTemplate::Dots);
+                    }
+                    2 => {
+                        self.log.push("next tab".into());
+                        self.app.next_tab([-1, 1][self.random.next(2)]);
+                    }
+                    3 => {
+                        self.log.push("close tabs".into());
+                        match self.random.next(4) {
+                            0 => self.press(Key::W, M::COMMAND | M::SHIFT),
+                            _ => self.press(Key::W, M::COMMAND),
+                        }
                     }
                     _ => {
                         let i = self.random.next(n);
@@ -418,6 +429,18 @@ impl Monkey {
         self.app.export_modal.open = false;
         self.app.backup.dialog_open = false;
         self.show(vec![], M::NONE);
+        if self.app.is_home() {
+            // There, a click could open a window of the system.
+            let before = content(self.app.library_note());
+            for key in [Key::V, Key::Delete, Key::Z] {
+                self.press(key, M::COMMAND);
+                self.press(key, M::NONE);
+            }
+            assert_eq!(content(self.app.library_note()), before);
+            let i = self.random.next(self.app.notes.len());
+            self.app.switch_note(i);
+            self.show(vec![], M::NONE);
+        }
     }
 
     fn open_pdf(&mut self) {

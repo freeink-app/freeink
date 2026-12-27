@@ -16,6 +16,7 @@ pub mod print;
 pub mod report;
 pub mod ribbon;
 pub mod sidebar;
+pub mod tabs;
 pub mod topbar;
 pub mod tour;
 pub mod update;

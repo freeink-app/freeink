@@ -250,7 +250,8 @@ impl FreeInkApp {
         if idx >= self.notes.len() || !self.leave_word() {
             return false;
         }
-        idx == self.current_note_idx || self.open_note(idx)
+        // Behind the start page, the open note has no tab.
+        idx == self.current_note_idx && !self.is_home() || self.open_note(idx)
     }
 
     /// A copy of a note with its pages and PDFs, which are not in memory while it is closed.
@@ -309,6 +310,7 @@ impl FreeInkApp {
 
     /// Shows a note that is in memory, and closes the others.
     pub(super) fn show_note(&mut self, idx: usize, word: Option<WordDoc>) {
+        self.remember_view();
         // No picture of the pages of a file may stay.
         let other_pages = self.word.is_some() || word.is_some();
         self.word = word;
@@ -330,6 +332,7 @@ impl FreeInkApp {
         if let (Ok(st), Some(id)) = (&self.store, &self.notes[idx].id) {
             let _ = st.set_meta("current_note_id", id);
         }
+        self.show_tab();
         self.rebuild_all_pages();
         for view in self.views.values_mut().filter(|_| other_pages) {
             *view = PageView::new(view.surface.scale);
@@ -383,6 +386,11 @@ impl FreeInkApp {
         Some((Some(id), self.notes[crashed].title.clone()))
     }
 
+    pub fn ask_for_new_note(&mut self) {
+        self.new_note_modal.title.clear();
+        self.new_note_modal.open = true;
+    }
+
     pub fn create_note(&mut self, title: String, template: PageTemplate) {
         if !self.leave_word() {
             return;
@@ -419,16 +427,28 @@ impl FreeInkApp {
 
     /// Takes a note out of the list that is not in the library any more.
     pub(super) fn forget_note(&mut self, idx: usize) {
+        let place = self.tab;
         if let Some(id) = self.notes.remove(idx).id {
             self.linked_files.remove(&id);
             self.unsaved.remove(&id);
+            self.drop_tab(&id);
         }
         if idx != self.current_note_idx {
             // Another note stays open where it was.
             self.current_note_idx -= usize::from(idx < self.current_note_idx);
             return;
         }
-        self.activate_note(0);
+        let is_last = self.notes.is_empty();
+        let next = place.and_then(|at| self.tabs.get(at).or(self.tabs.last()));
+        let next = next.and_then(|tab| {
+            self.notes
+                .iter()
+                .position(|n| n.id.as_ref() == Some(&tab.note))
+        });
+        self.activate_note(next.unwrap_or(0));
+        if next.is_none() && !is_last {
+            self.go_home();
+        }
         self.persist_current_note();
     }
 

@@ -258,7 +258,8 @@ impl FreeInkApp {
         };
         self.cloud.last_try = Some(Instant::now());
         self.cloud.unsent = None;
-        let word = self.word.as_ref().and(self.library_note().id.clone());
+        let word = self.word.as_ref().filter(|_| !self.is_home());
+        let word = word.and(self.library_note().id.clone());
         let waits = |(id, since): &(String, Instant)| {
             !closing && word.as_ref() == Some(id) && since.elapsed() < WORD_WAIT
         };
@@ -518,7 +519,11 @@ impl FreeInkApp {
         if let Ok(st) = &self.store {
             st.close_note(note);
         }
+        let was_home = self.is_home();
         self.activate_note(idx);
+        if was_home {
+            self.go_home();
+        }
         if self.library_note().id == id {
             self.current_page_idx = page.min(self.current_note().pages.len() - 1);
             self.pan = pan;

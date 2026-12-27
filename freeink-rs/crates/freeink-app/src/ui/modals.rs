@@ -95,6 +95,8 @@ const SHORTCUTS: &[(&str, Keys)] = &[
         &[
             ("Ctrl + N", "New note"),
             ("Ctrl + O", "Open .freeink / PDF / DOCX / Image"),
+            ("Ctrl + W / Ctrl + Shift + W", "Close tab / Close all tabs"),
+            ("Ctrl + Tab / Ctrl + Shift + Tab", "Next tab / Previous tab"),
             ("Ctrl + S", "Save"),
             ("Ctrl + Shift + S", "Save as .freeink"),
             ("Ctrl + E", "Export dialog"),
@@ -449,7 +451,11 @@ pub fn draw_modals(app: &mut FreeInkApp, ctx: &egui::Context) {
                             ui.label(RichText::new(app.t(group)).font(crate::ui::bold(14.)));
                             ui.end_row();
                             for (k, d) in *keys {
-                                let k = k.replace("Ctrl", crate::ui::topbar::MOD);
+                                // Cmd + Tab belongs to the Mac itself.
+                                let k = match k.contains("Tab") {
+                                    true => k.to_string(),
+                                    false => k.replace("Ctrl", crate::ui::topbar::MOD),
+                                };
                                 ui.colored_label(muted(ui), k);
                                 ui.label(app.t(d));
                                 ui.end_row();
