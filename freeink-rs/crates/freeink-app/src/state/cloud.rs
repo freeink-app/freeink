@@ -18,7 +18,7 @@ use super::FreeInkApp;
 use crate::cloud::history::Back;
 use crate::cloud::{self, Account, Changed, Entry, Job, News, Question, Working, Written};
 
-/// So long an open Word file waits: the whole file is sent after every change.
+/// So long an open Word file waits: all of its text is sent again after every change.
 const WORD_WAIT: Duration = Duration::from_secs(60 * 60);
 
 pub struct Cloud {

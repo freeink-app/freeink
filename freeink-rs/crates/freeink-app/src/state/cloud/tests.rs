@@ -320,10 +320,22 @@ fn closed_notes_change_and_go_away() {
 
 #[test]
 fn a_word_file_waits_while_it_is_open() {
-    let Some((_server, [mut first, mut second])) = two_computers() else {
+    let Some((server, [mut first, mut second])) = two_computers() else {
         return;
     };
     let file = crate::canvas::word_tests::word_file("<w:p><w:r><w:t>old</w:t></w:r></w:p>");
+    // It has a large picture.
+    let mut noise = 1u32;
+    let picture = (0..1_500_000).map(|_| {
+        noise = noise.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+        (noise >> 24) as u8
+    });
+    let zip = std::fs::File::options().read(true).write(true).open(&file);
+    let mut zip = zip::ZipWriter::new_append(zip.unwrap()).unwrap();
+    let options = zip::write::SimpleFileOptions::default();
+    zip.start_file("word/media/image1.png", options).unwrap();
+    std::io::Write::write_all(&mut zip, &picture.collect::<Vec<_>>()).unwrap();
+    zip.finish().unwrap();
     let title = file.file_stem().unwrap().to_str().unwrap().to_string();
     first.app.add_word(&file).unwrap();
     std::fs::remove_file(&file).unwrap();
@@ -373,6 +385,18 @@ fn a_word_file_waits_while_it_is_open() {
     assert_eq!(text(&second), "Anew old");
     second.open(&other);
     assert_eq!(text(&second), "Bnew old");
+    // Four versions, and the picture was sent once.
+    let mut sent = 0;
+    let mut folders = vec![server.folder.join("objects")];
+    while let Some(folder) = folders.pop() {
+        for file in std::fs::read_dir(folder).unwrap().map(|f| f.unwrap()) {
+            match file.metadata().unwrap() {
+                folder if folder.is_dir() => folders.push(file.path()),
+                object => sent += object.len(),
+            }
+        }
+    }
+    assert!((1_500_000..1_600_000).contains(&sent), "{sent}");
 }
 
 #[test]
