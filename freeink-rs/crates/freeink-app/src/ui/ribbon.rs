@@ -2,7 +2,7 @@ use crate::state::{ActiveTool, FreeInkApp, PALETTE};
 use crate::ui::tour::mark;
 use crate::ui::{bar, chevron, divider, field, motion};
 use egui::{vec2, Align2, Button, Color32, FontId, Pos2, Sense, Stroke, Ui};
-use freeink_core::{hsv_to_hex, parse_rgba8, tr, ShapeKind};
+use freeink_core::{hsv_to_hex, parse_rgba8, tr, Figure, Language, ShapeKind};
 
 pub fn draw_ribbon(app: &mut FreeInkApp, ctx: &egui::Context) {
     // The row for the text of a Word file is longer. All tools keep one height, or the page would
@@ -155,7 +155,7 @@ fn color_slider(ui: &mut Ui, value: &mut f32, max: f32, color: impl Fn(f32) -> C
 /// The tools. `quick` is for the button that floats over the page: only those to write with.
 pub fn tools(app: &mut FreeInkApp, ui: &mut Ui, labels: bool, quick: bool) {
     use ActiveTool::*;
-    let eraser = app.last_eraser;
+    let (eraser, lasso) = (app.last_eraser, app.last_lasso);
     let lang = app.lang;
     ui.spacing_mut().item_spacing.x = 4.;
     ui.visuals_mut().widgets.inactive.weak_bg_fill = Color32::TRANSPARENT;
@@ -168,7 +168,7 @@ pub fn tools(app: &mut FreeInkApp, ui: &mut Ui, labels: bool, quick: bool) {
         (Some(Pencil), "Pencil", "K"),
         (Some(Highlighter), "Highlighter", "H"),
         (Some(eraser), "Eraser", "E"),
-        (Some(Lasso), "Lasso", "L"),
+        (Some(lasso), "Lasso", "L"),
         (Some(Shape), "Shapes", "S"),
         (Some(Text), "Text", "T"),
         (Some(Hand), "Pan", "V"),
@@ -187,7 +187,8 @@ pub fn tools(app: &mut FreeInkApp, ui: &mut Ui, labels: bool, quick: bool) {
         } else {
             38.
         };
-        let selected = tool.map_or(app.ruler, |t| t == app.tool);
+        let is_used = |t: ActiveTool| t == app.tool || t.is_lasso() && app.tool.is_lasso();
+        let selected = tool.map_or(app.ruler, is_used);
         let mut button = Button::new("")
             .min_size(vec2(width, height))
             .corner_radius(9)
@@ -234,25 +235,26 @@ pub fn tools(app: &mut FreeInkApp, ui: &mut Ui, labels: bool, quick: bool) {
                 })
                 .response
             }
-            Some(Shape) => {
+            Some(Lasso | SquareLasso) if app.tool.is_lasso() => {
                 egui::menu::menu_custom_button(ui, button, |ui| {
                     crate::ui::roomy_menu(ui);
-                    for (kind, name) in [
-                        (ShapeKind::Line, "Line"),
-                        (ShapeKind::Arrow, "Arrow"),
-                        (ShapeKind::Rect, "Rectangle"),
-                        (ShapeKind::Ellipse, "Ellipse"),
-                        (ShapeKind::Triangle, "Triangle"),
-                    ] {
-                        if ui
-                            .selectable_label(app.shape_kind == kind, tr(lang, name))
-                            .clicked()
-                        {
-                            app.shape_kind = kind;
-                            app.tool = Shape;
-                            app.selection.clear();
+                    for (kind, name) in [(Lasso, "Free lasso"), (SquareLasso, "Square lasso")] {
+                        if ui.selectable_label(lasso == kind, tr(lang, name)).clicked() {
+                            app.last_lasso = kind;
+                            app.tool = kind;
                             ui.close_menu();
                         }
+                    }
+                })
+                .response
+            }
+            Some(Shape) => {
+                egui::menu::menu_custom_button(ui, button, |ui| {
+                    if let Some(figure) = figures(ui, app.figure, lang) {
+                        app.figure = figure;
+                        app.tool = Shape;
+                        app.selection.clear();
+                        ui.close_menu();
                     }
                 })
                 .response
@@ -262,7 +264,7 @@ pub fn tools(app: &mut FreeInkApp, ui: &mut Ui, labels: bool, quick: bool) {
                 if resp.clicked() {
                     if let Some(tool) = tool {
                         app.tool = tool;
-                        if tool != Lasso {
+                        if !tool.is_lasso() {
                             app.selection.clear();
                         }
                     } else {
@@ -296,7 +298,15 @@ pub fn tools(app: &mut FreeInkApp, ui: &mut Ui, labels: bool, quick: bool) {
                 color,
             );
         }
-        if matches!(tool, Some(Highlighter | Shape | ObjectEraser | PixelEraser)) {
+        let menus = [
+            Highlighter,
+            Shape,
+            ObjectEraser,
+            PixelEraser,
+            Lasso,
+            SquareLasso,
+        ];
+        if tool.is_some_and(|tool| menus.contains(&tool)) {
             let x = if labels {
                 center.x + 21.
             } else {
@@ -307,6 +317,7 @@ pub fn tools(app: &mut FreeInkApp, ui: &mut Ui, labels: bool, quick: bool) {
         let name = match tool {
             Some(ObjectEraser) => app.t("Object eraser"),
             Some(PixelEraser) => app.t("Pixel eraser"),
+            Some(SquareLasso) => app.t("Square lasso"),
             Some(Highlighter) if app.follow_text => app.t("Highlighter: along the text"),
             None => app.t("Ruler: draw straight lines"),
             _ => label,
@@ -316,6 +327,51 @@ pub fn tools(app: &mut FreeInkApp, ui: &mut Ui, labels: bool, quick: bool) {
         });
         resp.on_hover_text(format!("{name}   {shortcut}"));
     }
+}
+
+/// The shapes as pictures. Returns the one that was chosen.
+fn figures(ui: &mut Ui, current: Figure, lang: Language) -> Option<Figure> {
+    let mut chosen = None;
+    ui.spacing_mut().item_spacing = vec2(4., 4.);
+    for row in Figure::ALL.chunks(5) {
+        ui.horizontal(|ui| {
+            for &(figure, name) in row {
+                let name = tr(lang, name);
+                let button = Button::new("").min_size(vec2(46., 42.)).corner_radius(8);
+                let button = button.selected(figure == current).stroke(Stroke::NONE);
+                let button = ui.add(button);
+                button.widget_info(|| {
+                    let kind = egui::WidgetType::SelectableLabel;
+                    egui::WidgetInfo::selected(kind, true, figure == current, &name)
+                });
+                // Drawn large and shown small, or the head of an arrow would fill the picture.
+                const SMALLER: f32 = 0.42;
+                let (w, h) = (
+                    62.,
+                    if figure == Figure::Known(ShapeKind::Line) {
+                        40.
+                    } else {
+                        50.
+                    },
+                );
+                let line = figure.line((-w / 2., h / 2.), (w / 2., -h / 2.), 3.);
+                let line = match figure {
+                    Figure::Known(ShapeKind::Line | ShapeKind::Arrow) | Figure::DoubleArrow => line,
+                    _ => figure.line((-w / 2., -h / 2.), (w / 2., h / 2.), 3.),
+                };
+                let place = |(x, y): &(f64, f64)| {
+                    button.rect.center() + vec2(*x as f32, *y as f32) * SMALLER
+                };
+                let ink = Stroke::new(1.5_f32, ui.visuals().text_color());
+                let line = line.iter().map(place).collect();
+                ui.painter().add(egui::Shape::line(line, ink));
+                if button.on_hover_text(name).clicked() {
+                    chosen = Some(figure);
+                }
+            }
+        });
+    }
+    chosen
 }
 
 pub fn tool_icon(p: &egui::Painter, origin: Pos2, tool: Option<ActiveTool>, color: Color32) {
@@ -366,6 +422,24 @@ pub fn tool_icon(p: &egui::Painter, origin: Pos2, tool: Option<ActiveTool>, colo
             ));
             p.circle_stroke(origin + vec2(6., 16.), 2.5, stroke);
             line(&[[8, 17], [11, 21], [16, 21], [18, 19]]);
+        }
+        Some(SquareLasso) => {
+            for corner in [
+                [[3, 8], [3, 4], [7, 4]],
+                [[17, 4], [21, 4], [21, 8]],
+                [[21, 16], [21, 20], [17, 20]],
+                [[7, 20], [3, 20], [3, 16]],
+            ] {
+                line(&corner);
+            }
+            for side in [
+                [[10, 4], [14, 4]],
+                [[10, 20], [14, 20]],
+                [[3, 11], [3, 13]],
+                [[21, 11], [21, 13]],
+            ] {
+                line(&side);
+            }
         }
         Some(Shape) => {
             p.circle_stroke(origin + vec2(8., 8.), 5., stroke);
@@ -517,6 +591,39 @@ fn ink_controls(app: &mut FreeInkApp, ui: &mut Ui) {
             .clamp_existing_to_range(false);
         ui.add(field).on_hover_text(label);
         return;
+    }
+    let lines = matches!(
+        app.tool,
+        ActiveTool::Pen | ActiveTool::Pencil | ActiveTool::Shape
+    );
+    let lines = lines || app.tool.is_lasso() && !app.selection.is_empty();
+    if lines && app.word.is_none() {
+        let dashed = app.dashed;
+        let name = app.t("Dashed line");
+        let mut button = Button::new("")
+            .min_size(vec2(34., 34.))
+            .stroke(Stroke::NONE);
+        if !dashed {
+            button = button.fill(Color32::TRANSPARENT);
+        }
+        let button = ui.add(button.selected(dashed));
+        let color = match dashed {
+            true => ui.visuals().hyperlink_color,
+            false => ui.visuals().text_color(),
+        };
+        for x in [-9., -2.5, 4.] {
+            let from = button.rect.center() + vec2(x, 0.);
+            let line = Stroke::new(2_f32, color);
+            ui.painter().line_segment([from, from + vec2(5., 0.)], line);
+        }
+        button.widget_info(|| {
+            let kind = egui::WidgetType::Checkbox;
+            egui::WidgetInfo::selected(kind, true, dashed, &name)
+        });
+        if button.on_hover_text(format!("{name}   D")).clicked() {
+            app.toggle_dashes();
+        }
+        ui.add_space(4.);
     }
     let label = app.t("Width");
     if ui.available_width() > 218. {

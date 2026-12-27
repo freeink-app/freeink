@@ -6,7 +6,7 @@ use crate::state::{handles, new_id, ActiveTool, FreeInkApp, TextEditSession};
 use egui::text::LayoutJob;
 use egui::text_edit::TextEditState;
 use egui::{Color32, Event, Id, ImeEvent, Key, Margin, Pos2, Rect, TextEdit, Vec2};
-use freeink_core::{parse_rgba8, BoxRect, Item, PageTemplate, ResizeHandle, PAGE_W};
+use freeink_core::{parse_rgba8, BoxRect, Item, ResizeHandle, PAGE_W};
 use std::sync::Arc;
 
 /// Between the edge of the box and its letters.
@@ -222,11 +222,8 @@ impl FreeInkApp {
     /// A native egui field, so typing Vietnamese works as in other programs.
     pub(super) fn show_text_box(&mut self, ui: &mut egui::Ui, view: Rect, page: Rect) {
         let hint = self.t("Type your note…");
-        let paper = if self.current_page().template == PageTemplate::Dark {
-            Color32::from_rgb(36, 51, 64)
-        } else {
-            Color32::WHITE
-        };
+        let [r, g, b] = self.current_page().template.color();
+        let paper = Color32::from_rgb(r, g, b);
         let Some(sess) = &mut self.text_edit else {
             return;
         };

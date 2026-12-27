@@ -4,7 +4,7 @@ use super::*;
 use crate::canvas::monkey::Random;
 use crate::state::{tests::app, Edit};
 use egui::{pos2, vec2, Event, Key, Modifiers, PointerButton, RawInput};
-use freeink_core::Item;
+use freeink_core::{Figure, Item, ShapeKind};
 use freeink_word::{Place, Session, WordError};
 use std::io::Write;
 use std::path::PathBuf;
@@ -342,7 +342,7 @@ fn tools_change_the_ink_of_a_word_file() {
     assert_eq!(points(&desk).len(), 2);
     // A shape becomes ink.
     desk.app.tool = ActiveTool::Shape;
-    desk.app.shape_kind = ShapeKind::Rect;
+    desk.app.figure = Figure::Known(ShapeKind::Rect);
     desk.drag(&[(100., 500.), (150., 550.), (200., 600.)]);
     desk.settle();
     assert_eq!(points(&desk).len(), 3);

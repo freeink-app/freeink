@@ -2,19 +2,21 @@ use crate::state::{ActiveTool, FreeInkApp, PAGE_MARGIN};
 use crate::ui::tour::mark;
 use crate::ui::{arrow_button, bar, divider, menu_arrow, menu_title, sign_button, FOOT_HEIGHT};
 use egui::{Color32, Pos2, Rect, Sense, Stroke, Vec2};
-use freeink_core::{parse_rgba8, ResizeHandle, ShapeKind};
-use freeink_ink::{RawSample, StrokeStyle};
+use freeink_core::{line_ink, parse_rgba8, Item, ResizeHandle};
+use freeink_ink::{dashes, outline, InkTool, RawSample, SmoothingLevel, StrokeStyle};
 use freeink_input::{InputSource, PointerEvent, PointerPhase};
 use std::time::Instant;
 
 mod gesture;
 mod marking;
+mod ruler;
 mod selection;
 mod text_box;
 mod word_text;
 
 use gesture::pointer_events;
 pub use marking::Marking;
+pub use ruler::{Ruler, Side};
 use selection::SELECTED;
 pub use word_text::{word_text_id, WordText};
 
@@ -24,19 +26,14 @@ fn paper_menu(app: &mut FreeInkApp, ui: &mut egui::Ui) {
     let has_paper = app.current_page().pdf.is_none();
     let paper = |ui: &mut egui::Ui| {
         crate::ui::roomy_menu(ui);
-        for (tpl, name) in crate::ui::PAPERS {
-            if ui
-                .selectable_label(current_tpl == tpl, app.t(name))
-                .clicked()
-            {
-                if current_tpl != tpl {
-                    app.push_history();
-                    app.current_page_mut().template = tpl;
-                    app.mark_changed();
-                    app.rebuild_page();
-                }
-                ui.close_menu();
+        if let Some(paper) = crate::ui::papers(ui, app.lang, Some(current_tpl)) {
+            if current_tpl != paper {
+                app.push_history();
+                app.current_page_mut().template = paper;
+                app.mark_changed();
+                app.rebuild_page();
             }
+            ui.close_menu();
         }
         ui.separator();
         if ui.button(app.t("Apply to all pages")).clicked() {
@@ -174,7 +171,7 @@ fn draw_canvas(app: &mut FreeInkApp, ctx: &egui::Context, fit: bool) {
             }
 
             // The wheel scrolls. With Ctrl it zooms, and so do two fingers on a touchpad.
-            let (scroll, zoom, space, pointer) = ctx.input(|i| {
+            let (mut scroll, zoom, space, pointer) = ctx.input(|i| {
                 let ctrl = i.modifiers.ctrl || i.modifiers.command;
                 let palm = touches.is_some() && fingers.is_none();
                 (
@@ -184,6 +181,12 @@ fn draw_canvas(app: &mut FreeInkApp, ctx: &egui::Context, fit: bool) {
                     i.pointer.hover_pos(),
                 )
             });
+            // The wheel turns the ruler below the pointer.
+            let turns = zoom == 1. && fingers.is_none() && resp.contains_pointer();
+            let turns = turns && pointer.is_some_and(|pos| app.on_ruler(pos, avail));
+            if turns {
+                app.turn_ruler(std::mem::take(&mut scroll).y);
+            }
             let panning = (app.tool == ActiveTool::Hand || space) && app.drawing.is_none();
             let busy = scroll != Vec2::ZERO || zoom != 1. || ctx.input(|i| i.pointer.any_down());
             app.move_page_turn(ctx, busy || app.drawing.is_some());
@@ -262,11 +265,23 @@ fn draw_canvas(app: &mut FreeInkApp, ctx: &egui::Context, fit: bool) {
                     let typing = app.text_edit.as_ref();
                     let in_text = typing.is_some_and(|t| t.rect.contains(pos));
                     let moving = panning || fingers.is_some();
-                    if (moving && !sample.eraser_tip) || popup_open || !on_canvas || in_text {
+                    // The right button and the other end of the pen have tools of their own.
+                    let own = match sample.right_button {
+                        true => Some(app.right_tool),
+                        false => sample.eraser_tip.then_some(app.last_eraser),
+                    };
+                    let free = fingers.is_none() && !popup_open && on_canvas && !in_text;
+                    if free && app.on_ruler(pos, avail) {
+                        app.hold_ruler(pos, avail);
+                        app.drawing = Some(sample.source);
+                        sampled = true;
+                        continue;
+                    }
+                    if (moving && own.is_none()) || popup_open || !on_canvas || in_text {
                         continue;
                     }
                     let hold = |app: &mut FreeInkApp| {
-                        let text = app.tool == ActiveTool::Text && !sample.eraser_tip;
+                        let text = app.tool == ActiveTool::Text && own.is_none();
                         text && app.word.is_none() && app.hold_text(pos, on_page(app))
                     };
                     // The frame of the text being typed may lie on the next page.
@@ -280,15 +295,14 @@ fn draw_canvas(app: &mut FreeInkApp, ctx: &egui::Context, fit: bool) {
                         app.drawing = Some(sample.source);
                         continue;
                     }
-                    app.gesture_tool = if sample.eraser_tip {
-                        app.last_eraser
-                    } else {
-                        app.tool
-                    };
+                    app.gesture_tool = own.unwrap_or(app.tool);
                     if app.gesture_tool == ActiveTool::Text && app.word.is_none() {
                         continue;
                     }
                     app.commit_text_edit();
+                    let page = rect_of(app, app.current_page_idx).min;
+                    app.ruler_side = app.side_at(pos, avail, page);
+                    app.straight = ctx.input(|i| i.modifiers.shift);
                     app.drawing = Some(sample.source);
                 }
                 if app.drawing != Some(sample.source) {
@@ -300,6 +314,13 @@ fn draw_canvas(app: &mut FreeInkApp, ctx: &egui::Context, fit: bool) {
                 }
                 if sample.phase == PointerPhase::Hover {
                     app.finish_gesture(ctx); // the pen left without a release
+                    continue;
+                }
+                if app.drag_ruler(pos, avail) {
+                    sampled = true;
+                    if sample.phase == PointerPhase::Up {
+                        app.finish_gesture(ctx);
+                    }
                     continue;
                 }
                 if let Some(drag) = &mut app.drag {
@@ -327,6 +348,7 @@ fn draw_canvas(app: &mut FreeInkApp, ctx: &egui::Context, fit: bool) {
                     tool: app.live_tool,
                     width: app.width,
                     smoothing: app.smoothing,
+                    dashed: app.dashes() && app.live_tool != InkTool::Highlighter,
                     ..StrokeStyle::default()
                 };
                 let tpl = app.current_page().template;
@@ -350,7 +372,7 @@ fn draw_canvas(app: &mut FreeInkApp, ctx: &egui::Context, fit: bool) {
             });
             if resp.hovered() {
                 ctx.set_cursor_icon(match app.tool {
-                    _ if panning => egui::CursorIcon::Grab,
+                    _ if turns || panning => egui::CursorIcon::Grab,
                     ActiveTool::Text if hold.is_some() => {
                         use ResizeHandle::{Ne, Nw, Se, Sw, E, N, S, W};
                         match hold.as_ref().and_then(|(.., handle)| *handle) {
@@ -442,42 +464,33 @@ fn draw_canvas(app: &mut FreeInkApp, ctx: &egui::Context, fit: bool) {
                 let at = |x: f64, y: f64| {
                     page_rect.left_top() + Vec2::new(x as f32, y as f32) * app.zoom
                 };
-                let (a, b) = (at(x, y), at(x2, y2));
                 let [red, green, blue, _] = parse_rgba8(&app.color);
                 let color = Color32::from_rgb(red, green, blue);
                 let stroke = Stroke::new(app.width as f32 * app.zoom, color);
-                let frame = Rect::from_two_pos(a, b);
-                match app.shape_kind {
-                    ShapeKind::Rect => {
-                        painter.rect_stroke(frame, 0.0, stroke, egui::StrokeKind::Middle);
+                let line = app.figure.line((x, y), (x2, y2), app.width);
+                let mut parts = vec![line.iter().map(|&(x, y)| at(x, y)).collect()];
+                let ink = line_ink(None, &line, &app.color, app.width);
+                if let Item::Stroke { points, .. } = ink {
+                    if app.dashes() {
+                        let style = StrokeStyle {
+                            width: app.width,
+                            smoothing: SmoothingLevel::Off,
+                            ..StrokeStyle::default()
+                        };
+                        let dashes = dashes(&outline(&points, &style).points, &style);
+                        let dashes = dashes.iter();
+                        parts = dashes
+                            .map(|dash| dash.iter().map(|p| at(p.x, p.y)).collect())
+                            .collect();
                     }
-                    ShapeKind::Ellipse => {
-                        let edge = (0..90).map(|i| {
-                            let turn = i as f32 * std::f32::consts::TAU / 90.0;
-                            frame.center() + frame.size() / 2.0 * Vec2::angled(turn)
-                        });
-                        painter.add(egui::Shape::closed_line(edge.collect(), stroke));
-                    }
-                    ShapeKind::Triangle => {
-                        let corners = vec![at((x + x2) / 2.0, y), b, at(x, y2)];
-                        painter.add(egui::Shape::closed_line(corners, stroke));
-                    }
-                    ShapeKind::Line | ShapeKind::Arrow => {
-                        painter.line_segment([a, b], stroke);
-                        if app.shape_kind == ShapeKind::Arrow {
-                            let angle = (y2 - y).atan2(x2 - x);
-                            let r = (app.width * 5.0).max(12.0);
-                            let end = |turn: f64| {
-                                at(x2 - r * (angle + turn).cos(), y2 - r * (angle + turn).sin())
-                            };
-                            painter.add(egui::Shape::line(vec![end(-0.45), b, end(0.45)], stroke));
-                        }
-                    }
-                };
+                }
+                for part in parts {
+                    painter.add(egui::Shape::line(part, stroke));
+                }
             }
 
             let keeps_selection = match app.tool {
-                ActiveTool::Lasso | ActiveTool::Hand => true,
+                ActiveTool::Lasso | ActiveTool::SquareLasso | ActiveTool::Hand => true,
                 ActiveTool::Text => app.selected_text_item().is_some(),
                 _ => false,
             };
@@ -500,6 +513,8 @@ fn draw_canvas(app: &mut FreeInkApp, ctx: &egui::Context, fit: bool) {
                     painter.rect_stroke(frame, 0., line, outside);
                 }
             }
+
+            app.draw_ruler(ui, &painter.with_clip_rect(avail), avail);
 
             // Lasso preview
             if app.live_lasso.len() >= 2 {

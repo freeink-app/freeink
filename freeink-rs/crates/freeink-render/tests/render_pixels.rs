@@ -27,6 +27,7 @@ fn pixel_eraser_mask_cuts_middle_of_wide_stroke_and_shape() {
             RawSample::new(300.0, 100.0, 0.5),
         ],
         cut: [0.0; 2],
+        dashed: false,
         erasures: vec![ErasureMask {
             width: 8.0,
             points: vec![
@@ -106,6 +107,7 @@ fn wet_dry_surface_tracks_tight_dirty_rect_and_clears_on_commit() {
         smoothing: Some(SmoothingLevel::Natural),
         points: pts,
         cut: [0.0; 2],
+        dashed: false,
         erasures: Vec::new(),
     };
     let committed = surface
@@ -129,6 +131,7 @@ fn ink_looks_the_same_before_and_after_the_pen_lifts() {
             RawSample::new(200.0, y, 0.5),
         ],
         cut: [0.0; 2],
+        dashed: false,
         erasures: Vec::new(),
     };
     for template in [PageTemplate::Ruled, PageTemplate::Dark] {
@@ -284,6 +287,7 @@ fn parts_of_erased_ink_look_like_the_whole() {
             smoothing: Some(smoothing),
             points: points.collect(),
             cut: [0.0; 2],
+            dashed: false,
             erasures,
         }
     };
@@ -437,6 +441,7 @@ fn a_part_drawn_again_looks_like_the_whole_page_drawn_again() {
             .map(|i| RawSample::new(80.0 + 9.0 * f64::from(i), y + f64::from(i % 7), 0.5))
             .collect(),
         cut: [0.0; 2],
+        dashed: false,
         erasures: Vec::new(),
     };
     let arrow = Item::Shape {
@@ -570,6 +575,7 @@ fn many_strokes_at_once_look_like_one_after_the_other() {
                 })
                 .collect(),
             cut: [0.0; 2],
+            dashed: false,
             erasures: if i % 9 == 4 {
                 vec![mark.clone()]
             } else {
@@ -636,6 +642,7 @@ fn partial_rebuild_matches_full_rebuild_across_templates() {
                 RawSample::new(340.0, 260.0, 0.4),
             ],
             cut: [0.0; 2],
+            dashed: false,
             erasures: vec![freeink_core::ErasureMask {
                 width: 16.0,
                 points: vec![
@@ -658,6 +665,7 @@ fn partial_rebuild_matches_full_rebuild_across_templates() {
                 RawSample::new(300.0, 150.0, 0.5),
             ],
             cut: [0.0; 2],
+            dashed: false,
             erasures: Vec::new(),
         });
         let shape = std::sync::Arc::new(Item::Shape {

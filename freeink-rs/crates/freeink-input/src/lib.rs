@@ -40,6 +40,8 @@ pub struct PointerEvent {
     pub tilt_y: f64,
     pub twist: f64,
     pub eraser_tip: bool,
+    /// Of the mouse, or the button of the pen that stands for it.
+    pub right_button: bool,
     pub time_ms: f64,
 }
 
@@ -303,6 +305,7 @@ mod tests {
                 tilt_y: 0.0,
                 twist: 0.0,
                 eraser_tip: false,
+                right_button: false,
                 time_ms: i as f64 * 5.0,
             });
         }
@@ -385,6 +388,7 @@ mod tests {
             tilt_y: 0.0,
             twist: 0.0,
             eraser_tip: false,
+            right_button: false,
             time_ms: 100.0,
         };
         let touch = PointerEvent {
@@ -452,6 +456,7 @@ mod tests {
             tilt_y: 20.0,
             twist: 3600.0, // from an odd driver
             eraser_tip: false,
+            right_button: false,
             time_ms: 10.0,
         });
         buf.push(&PointerEvent {
@@ -465,6 +470,7 @@ mod tests {
             tilt_y: 0.0,
             twist: 0.0,
             eraser_tip: false,
+            right_button: false,
             time_ms: 20.0,
         });
         let saved = buf.finalize();
@@ -501,6 +507,7 @@ mod tests {
                 tilt_y: 0.0,
                 twist: 0.0,
                 eraser_tip: false,
+                right_button: false,
                 time_ms: s * 8.3,
             });
             let now = outline(&buf.wet_points(), &StrokeStyle::default()).points;
@@ -531,6 +538,7 @@ mod tests {
                     tilt_y: 10.0,
                     twist: 0.0,
                     eraser_tip: false,
+                    right_button: false,
                     time_ms: i as f64 * 8.0,
                 });
             }
@@ -556,6 +564,7 @@ mod tests {
             tilt_y: 0.0,
             twist: 0.0,
             eraser_tip: false,
+            right_button: false,
             time_ms: 0.0,
         });
         buf.push(&PointerEvent {
@@ -569,6 +578,7 @@ mod tests {
             tilt_y: 0.0,
             twist: 0.0,
             eraser_tip: false,
+            right_button: false,
             time_ms: 8.0,
         });
         assert!(buf.points[1].p < buf.points[0].p);

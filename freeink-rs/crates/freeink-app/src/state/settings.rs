@@ -7,7 +7,7 @@ use std::ops::RangeInclusive;
 
 use crate::ui::float::FloatTools;
 
-use super::{ActiveTool, FreeInkApp, PALETTE};
+use super::{ActiveTool, Folder, FreeInkApp, PALETTE};
 
 /// Choices remembered between runs.
 #[derive(Clone, PartialEq, Serialize, Deserialize)]
@@ -22,6 +22,8 @@ pub struct Settings {
     font: String,
     eraser_width: f64,
     pixel_eraser: bool,
+    square_lasso: bool,
+    right_tool: ActiveTool,
     follow_text: bool,
     smoothing: SmoothingLevel,
     pressure: bool,
@@ -29,6 +31,7 @@ pub struct Settings {
     dark: Option<bool>,
     float: FloatTools,
     tools_hidden: bool,
+    folders: Vec<Folder>,
     print_margin: Option<u16>,
 }
 
@@ -44,12 +47,15 @@ impl Default for Settings {
             font: String::new(),
             eraser_width: 20.0,
             pixel_eraser: false,
+            square_lasso: false,
+            right_tool: ActiveTool::PixelEraser,
             follow_text: true,
             smoothing: SmoothingLevel::Natural,
             pressure: true,
             dark: None,
             float: FloatTools::default(),
             tools_hidden: false,
+            folders: Vec::new(),
             print_margin: None,
         }
     }
@@ -101,6 +107,15 @@ impl FreeInkApp {
         self.restyle.size = true;
     }
 
+    /// Also for the lines that are selected. A Word file has no dashes.
+    pub fn toggle_dashes(&mut self) {
+        if self.word.is_some() {
+            return;
+        }
+        self.dashed = !self.dashed;
+        self.restyle.dashes = true;
+    }
+
     fn settings(&self) -> Settings {
         let mut inks = self.inks.clone();
         inks[self.ink] = (self.color.clone(), self.width);
@@ -115,12 +130,15 @@ impl FreeInkApp {
             font: self.font.clone(),
             eraser_width: self.eraser_width,
             pixel_eraser: self.last_eraser == ActiveTool::PixelEraser,
+            square_lasso: self.last_lasso == ActiveTool::SquareLasso,
+            right_tool: self.right_tool,
             follow_text: self.follow_text,
             smoothing: self.smoothing,
             pressure: self.pressure,
             dark: self.dark,
             float: self.float.clone(),
             tools_hidden: self.tools_hidden,
+            folders: self.folders.clone(),
             print_margin: self.print_margin,
         }
     }
@@ -151,12 +169,18 @@ impl FreeInkApp {
         if s.pixel_eraser {
             self.last_eraser = ActiveTool::PixelEraser;
         }
+        if s.square_lasso {
+            self.last_lasso = ActiveTool::SquareLasso;
+        }
+        self.right_tool = s.right_tool;
         self.follow_text = s.follow_text;
         self.smoothing = s.smoothing;
         self.pressure = s.pressure;
         self.dark = s.dark;
         self.float = s.float;
         self.tools_hidden = s.tools_hidden;
+        self.folders = s.folders;
+        self.find_folders();
         self.print_margin = s.print_margin;
         self.saved_settings = self.settings();
     }
@@ -249,6 +273,8 @@ mod tests {
         app.float.at = (0.25, 0.);
         app.print_margin = Some(12);
         app.last_eraser = ActiveTool::PixelEraser;
+        app.last_lasso = ActiveTool::SquareLasso;
+        app.right_tool = ActiveTool::ObjectEraser;
         app.save_settings();
         let app = FreeInkApp::with_store(app.store.map_err(IoError::Invalid), Vec::new());
         assert_eq!((app.lang, app.width), (Language::Vi, 7.0));
@@ -257,6 +283,8 @@ mod tests {
         assert!(!app.follow_text && !app.pressure && app.last_eraser == ActiveTool::PixelEraser);
         assert_eq!((app.dark, app.float.at), (Some(false), (0.25, 0.)));
         assert_eq!(app.print_margin, Some(12));
+        let tools = (app.last_lasso, app.right_tool);
+        assert_eq!(tools, (ActiveTool::SquareLasso, ActiveTool::ObjectEraser));
 
         // Unreadable settings fall back to the defaults.
         app.store

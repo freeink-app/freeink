@@ -1,5 +1,6 @@
 use freeink_ink::{
-    detect_corners, outline, smooth_points, width_at, RawSample, SmoothingLevel, StrokeStyle,
+    dashes, detect_corners, outline, smooth_points, width_at, RawSample, SmoothingLevel,
+    StrokeStyle,
 };
 use serde_json::Value;
 use std::fs;
@@ -148,4 +149,35 @@ fn ink_already_drawn_does_not_change_while_a_dot_is_filled_in() {
         let before = detect_corners(&dot[..drawn]);
         assert_eq!(before[..200], corners[..200]);
     }
+}
+
+#[test]
+fn dashes_stay_in_place_when_a_line_is_cut_and_begin_anew_at_corners() {
+    let style = |from: f64| StrokeStyle {
+        width: 3.0,
+        smoothing: SmoothingLevel::Off,
+        cut: [from, 0.0],
+        dashed: true,
+        ..StrokeStyle::default()
+    };
+    let line = |ends: &[(f64, f64)], from: f64| -> Vec<[f64; 2]> {
+        let points = ends.iter().map(|&(x, y)| RawSample::new(x, y, 0.5));
+        let line = outline(&points.collect::<Vec<_>>(), &style(from)).points;
+        let dashes = dashes(&line, &style(from));
+        let ends = dashes.iter().map(|d| [d[0].x, d[d.len() - 1].x]);
+        ends.collect()
+    };
+    let whole = line(&[(0.0, 0.0), (195.0, 0.0)], 0.0);
+    assert_eq!(whole.len(), 10);
+    for (i, dash) in whole.iter().enumerate() {
+        approx_eq(dash[0], i as f64 * 20.0, 0.01, "start");
+        approx_eq(dash[1], i as f64 * 20.0 + 10.0, 0.01, "end");
+    }
+    let rest = line(&[(105.0, 0.0), (195.0, 0.0)], 105.0);
+    approx_eq(rest[0][0], 105.0, 0.01, "the second half of a dash");
+    approx_eq(rest[0][1], 110.0, 0.01, "the second half of a dash");
+    assert_eq!(rest.len(), whole.len() - 5);
+    // Out and back: the corner has a dash on both sides.
+    let bent = line(&[(0.0, 0.0), (33.0, 0.0), (33.0, 40.0)], 0.0);
+    assert!(bent.iter().any(|dash| dash[0] == 33.0), "{bent:?}");
 }

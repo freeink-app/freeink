@@ -19,7 +19,8 @@ enum Action {
     CloseAll,
 }
 
-fn name(app: &FreeInkApp, note: &Note) -> String {
+/// The title of a note, or what to show without one.
+pub fn title_of(app: &FreeInkApp, note: &Note) -> String {
     match note.title.trim() {
         "" => app.t("Untitled note"),
         title => title.into(),
@@ -29,7 +30,7 @@ fn name(app: &FreeInkApp, note: &Note) -> String {
 pub fn draw_tabs(app: &mut FreeInkApp, ctx: &egui::Context) {
     let title = |id: &str| {
         let note = app.notes.iter().find(|n| n.id.as_deref() == Some(id));
-        note.map(|note| name(app, note)).unwrap_or_default()
+        note.map(|note| title_of(app, note)).unwrap_or_default()
     };
     let titles: Vec<_> = app.tabs.iter().map(|tab| title(&tab.note)).collect();
     let mut action = None;
@@ -295,7 +296,7 @@ fn start_page(app: &mut FreeInkApp, ui: &mut egui::Ui, columns: usize) -> Option
 }
 
 fn card(app: &FreeInkApp, ui: &mut egui::Ui, note: &Note) -> bool {
-    let title = name(app, note);
+    let title = title_of(app, note);
     let (rect, card) = ui.allocate_exact_size(CARD, Sense::click());
     card.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, true, &title));
     let visuals = ui.visuals().clone();

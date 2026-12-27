@@ -213,6 +213,78 @@ pub(crate) fn apply_taper(spline: &mut [SplinePoint], style: &StrokeStyle, raw_c
     }
 }
 
+/// The dashes of a line. They begin anew at each corner, so that it is always there.
+pub fn dashes(line: &[SplinePoint], style: &StrokeStyle) -> Vec<Vec<SplinePoint>> {
+    // The round ends make a dash longer and the gap after it shorter by the width of the line.
+    let long = style.width * 2.0 + 4.0;
+    let whole = (style.width * 6.0).max(14.0);
+    let way = |a: &SplinePoint, b: &SplinePoint| dist(b.x - a.x, b.y - a.y);
+    let mut all = Vec::new();
+    // shortcut: a part that was cut off after a corner counts from the start of the stroke, which
+    // moves its dashes a little; when that disturbs, keep the way since the corner.
+    let mut at = style.cut[0] % (long * 2.0);
+    let mut start = 0;
+    while start < line.len() {
+        let corner = (start + 1..line.len()).find(|&i| line[i].corner);
+        let end = corner.unwrap_or(line.len() - 1);
+        let piece = &line[start..=end];
+        let length: f64 = piece.windows(2).map(|w| way(&w[0], &w[1])).sum();
+        if length <= whole {
+            all.push(piece.to_vec());
+        } else {
+            let mut dash = if at < long {
+                vec![piece[0]]
+            } else {
+                Vec::new()
+            };
+            for w in piece.windows(2) {
+                let (len, mut done) = (way(&w[0], &w[1]), 0.0);
+                loop {
+                    let left = if at < long {
+                        long - at
+                    } else {
+                        long * 2.0 - at
+                    };
+                    if done + left > len {
+                        break;
+                    }
+                    done += left;
+                    let u = done / len;
+                    let mix = |a: f64, b: f64| a + (b - a) * u;
+                    let edge = SplinePoint {
+                        x: mix(w[0].x, w[1].x),
+                        y: mix(w[0].y, w[1].y),
+                        r: mix(w[0].r, w[1].r),
+                        corner: false,
+                        at: mix(w[0].at, w[1].at),
+                    };
+                    dash.push(edge);
+                    if at < long {
+                        all.push(std::mem::take(&mut dash));
+                        at = long;
+                    } else {
+                        at = 0.0;
+                    }
+                }
+                at += len - done;
+                if at < long {
+                    dash.push(w[1]);
+                }
+            }
+            if !dash.is_empty() {
+                all.push(dash);
+            }
+        }
+        at = 0.0;
+        start = if corner.is_some() && end + 1 < line.len() {
+            end
+        } else {
+            line.len()
+        };
+    }
+    all
+}
+
 fn make_ribbon(run: &[SplinePoint]) -> Ribbon {
     let mut clean: Vec<SplinePoint> = Vec::with_capacity(run.len());
     clean.push(run[0]);

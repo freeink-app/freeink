@@ -1,7 +1,7 @@
 //! What is selected on a page: its frame, and moving and resizing it.
 
 use eframe::egui::TextureHandle;
-use freeink_core::{move_item, resize_box, stretch_item, BoxRect, Item, ResizeHandle};
+use freeink_core::{move_item, resize_box, set_dashed, stretch_item, BoxRect, Item, ResizeHandle};
 use std::collections::HashSet;
 use std::sync::Arc;
 
@@ -15,6 +15,7 @@ pub struct Restyle {
     /// The size of letters or the width of lines.
     pub size: bool,
     pub font: bool,
+    pub dashes: bool,
 }
 
 /// The selection being moved or resized. The page changes once, when the drag ends; until
@@ -329,6 +330,9 @@ impl FreeInkApp {
                 if resize {
                     *width = self.width;
                 }
+            }
+            if restyle.dashes {
+                set_dashed(Arc::make_mut(it), self.dashed);
             }
             if let Item::Text { font, .. } = Arc::make_mut(it) {
                 if restyle.font {

@@ -1,4 +1,4 @@
-use crate::state::{doc_stem, FreeInkApp};
+use crate::state::{doc_stem, ActiveTool, FreeInkApp};
 use crate::ui::tour::mark;
 use crate::ui::update::{update_button, update_entry};
 use crate::ui::{
@@ -235,6 +235,17 @@ fn options_menu(app: &mut FreeInkApp, ui: &mut egui::Ui) {
             (SmoothingLevel::Smooth, app.t("Smooth")),
         ];
         choices(ui, &mut app.smoothing, levels);
+        setting(ui, app.t("While the right button is held"));
+        let erasers = [
+            (ActiveTool::PixelEraser, app.t("Pixel eraser")),
+            (ActiveTool::ObjectEraser, app.t("Object eraser")),
+        ];
+        choices(ui, &mut app.right_tool, erasers);
+        let lassos = [
+            (ActiveTool::Lasso, app.t("Free lasso")),
+            (ActiveTool::SquareLasso, app.t("Square lasso")),
+        ];
+        choices(ui, &mut app.right_tool, lassos);
         ui.add_space(4.);
         let toggle = |ui: &mut egui::Ui, on: &mut bool, text| {
             ui.horizontal(|ui| {

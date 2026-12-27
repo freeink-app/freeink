@@ -1,6 +1,6 @@
 //! Copy, cut and paste: ink and everything else on a page, and pictures of other programs.
 
-use freeink_core::{parse_rgba8, Item, PageTemplate};
+use freeink_core::Item;
 use freeink_io::import_image_rgba;
 use freeink_render::{pixels, render_items, render_page};
 use std::sync::Arc;
@@ -79,11 +79,8 @@ impl FreeInkApp {
         let bounds = self.bounds_of(items)?;
         let template = self.current_page().template;
         let size = self.page_size(self.current_page_idx);
-        let paper = match template {
-            PageTemplate::Dark => "#243340",
-            _ => "#ffffff",
-        };
-        let paper = parse_rgba8(paper);
+        let [r, g, b] = template.color();
+        let paper = [r, g, b, 0xff];
         let page = render_items(items, template, size, SHARPNESS, &mut self.resources)?;
         let dot = |v: f64, limit: u32| (v * f64::from(SHARPNESS)).clamp(0.0, limit.into()) as u32;
         let (x, y) = (dot(bounds.x, page.width()), dot(bounds.y, page.height()));
@@ -201,7 +198,7 @@ impl FreeInkApp {
 mod tests {
     use super::*;
     use crate::state::tests::{app, has_text};
-    use freeink_core::{Note, Page, ShapeKind};
+    use freeink_core::{Note, Page, PageTemplate, ShapeKind};
 
     #[test]
     fn copies_land_in_view_on_any_page_and_look_right_elsewhere() {

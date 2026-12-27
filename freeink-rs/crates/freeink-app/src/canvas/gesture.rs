@@ -1,7 +1,7 @@
 //! What the pen, the mouse and fingers do to the page.
 
 use crate::state::{new_id, ActiveTool, Drag, FreeInkApp};
-use freeink_core::{point_in_polygon, Item};
+use freeink_core::{line_ink, point_in_polygon, set_dashed, Figure, Item};
 use freeink_ink::{InkTool, RawSample};
 use freeink_input::{InputSource, LiveStrokeBuffer, PenQueue, PointerEvent, PointerPhase};
 use std::sync::Arc;
@@ -29,19 +29,23 @@ pub(super) fn pointer_events(ctx: &egui::Context, pen: &PenQueue) -> Vec<Pointer
             .events
             .iter()
             .filter_map(|e| {
+                use egui::PointerButton::{Primary, Secondary};
+                let mut right = false;
                 let (phase, pos) = match *e {
                     egui::Event::PointerMoved(pos) => (PointerPhase::Move, pos),
                     egui::Event::PointerButton {
                         pos,
-                        button: egui::PointerButton::Primary,
-                        pressed: true,
+                        button: button @ (Primary | Secondary),
+                        pressed,
                         ..
-                    } => (PointerPhase::Down, pos),
-                    egui::Event::PointerButton {
-                        pos,
-                        button: egui::PointerButton::Primary,
-                        ..
-                    } => (PointerPhase::Up, pos),
+                    } => {
+                        right = button == Secondary;
+                        let phase = match pressed {
+                            true => PointerPhase::Down,
+                            false => PointerPhase::Up,
+                        };
+                        (phase, pos)
+                    }
                     // The system took the finger away, as Windows does with a palm. After a
                     // normal lift this comes too, when the gesture has ended.
                     egui::Event::PointerGone if source == InputSource::Touch => {
@@ -60,6 +64,7 @@ pub(super) fn pointer_events(ctx: &egui::Context, pen: &PenQueue) -> Vec<Pointer
                     tilt_y: 0.0,
                     twist: 0.0,
                     eraser_tip: false,
+                    right_button: right,
                     time_ms: 0.0,
                 })
             })
@@ -79,17 +84,15 @@ pub(super) fn pointer_events(ctx: &egui::Context, pen: &PenQueue) -> Vec<Pointer
 impl FreeInkApp {
     /// Feed one pointer sample, in page coordinates, to the active tool.
     pub(crate) fn tool_sample(&mut self, sample: PointerEvent) {
-        let PointerEvent {
-            phase,
-            x: px,
-            y: py,
-            ..
-        } = sample;
+        let PointerEvent { phase, x, y, .. } = sample;
         let (width, height) = self.page_size(self.current_page_idx);
+        let side = self.ruler_side;
+        let (px, py) = side.map_or((x, y), |side| side.nearest((x, y), (width, height)));
         let p = (px.clamp(0.0, width), py.clamp(0.0, height));
         let down = phase == PointerPhase::Down;
-        use ActiveTool::{Lasso, ObjectEraser, PixelEraser};
-        if down && matches!(self.gesture_tool, Lasso | ObjectEraser | PixelEraser) {
+        use ActiveTool::{Lasso, ObjectEraser, PixelEraser, SquareLasso};
+        let edits = |tool| matches!(tool, Lasso | SquareLasso | ObjectEraser | PixelEraser);
+        if down && edits(self.gesture_tool) {
             self.write_drawn_ink();
         }
         match self.gesture_tool {
@@ -97,15 +100,17 @@ impl FreeInkApp {
                 let marks = self.gesture_tool == ActiveTool::Highlighter;
                 if self.marking.is_some() {
                     self.mark_to((px, py));
-                } else if down && marks && p == (px, py) && self.start_marking(p) {
+                } else if down && marks && side.is_none() && p == (px, py) && self.start_marking(p)
+                {
                     // It marks the text.
                 } else if down && p == (px, py) {
+                    let straight = side.is_some() || self.straight;
                     self.live_tool = match self.gesture_tool {
                         ActiveTool::Pencil => InkTool::Pencil,
                         ActiveTool::Highlighter => InkTool::Highlighter,
                         _ => InkTool::Pen,
                     };
-                    let stroke = LiveStrokeBuffer::start(self.live_tool, self.pressure, self.ruler);
+                    let stroke = LiveStrokeBuffer::start(self.live_tool, self.pressure, straight);
                     self.live_stroke = Some(stroke);
                 }
                 if let Some(buf) = &mut self.live_stroke {
@@ -150,14 +155,14 @@ impl FreeInkApp {
                     *end = p;
                 }
             }
-            ActiveTool::Lasso if down && self.drag.is_none() => {
+            ActiveTool::Lasso | ActiveTool::SquareLasso if down && self.drag.is_none() => {
                 let reach = 12.0 / f64::from(self.zoom);
                 if !self.start_drag((px, py), reach) {
                     self.selection.clear();
                     self.live_lasso = vec![p];
                 }
             }
-            ActiveTool::Lasso => {
+            ActiveTool::Lasso | ActiveTool::SquareLasso => {
                 if let Some(drag) = &mut self.drag {
                     drag.to = (px, py);
                     // A small jitter while tapping is not a move.
@@ -167,7 +172,12 @@ impl FreeInkApp {
                         self.rebuild_page();
                     }
                 } else if !self.live_lasso.is_empty() {
-                    self.live_lasso.push(p);
+                    if self.gesture_tool == ActiveTool::SquareLasso {
+                        let (x, y) = self.live_lasso[0];
+                        self.live_lasso = vec![(x, y), (p.0, y), p, (x, p.1), (x, y)];
+                    } else {
+                        self.live_lasso.push(p);
+                    }
                 }
             }
             ActiveTool::Text | ActiveTool::Hand => {}
@@ -185,8 +195,14 @@ impl FreeInkApp {
         self.live_shape = None;
         self.marking = None;
         self.live_lasso.clear();
+        self.drop_ruler();
         self.drag = None;
         self.rebuild_page();
+    }
+
+    /// Whether new lines are dashed. Ink of a Word file cannot be.
+    pub fn dashes(&self) -> bool {
+        self.dashed && self.word.is_none()
     }
 
     /// Put what was just drawn on the page.
@@ -211,6 +227,7 @@ impl FreeInkApp {
     /// The pointer was lifted: turn the live gesture into page content.
     pub(crate) fn finish_gesture(&mut self, ctx: &egui::Context) {
         self.drawing = None;
+        self.drop_ruler();
         if let Some(before) = self.before_erasing.take() {
             match self.word {
                 Some(_) => self.mark_changed(),
@@ -230,6 +247,7 @@ impl FreeInkApp {
                     smoothing: Some(self.smoothing),
                     points: pts,
                     cut: [0.0; 2],
+                    dashed: self.dashes() && self.live_tool != InkTool::Highlighter,
                     erasures: Vec::new(),
                 };
                 self.add_drawn(ctx, vec![item]);
@@ -241,20 +259,25 @@ impl FreeInkApp {
         }
         if let Some(((x, y), (x2, y2))) = self.live_shape.take() {
             if (x2 - x).hypot(y2 - y) > 4.0 {
-                let shape_kind = self.shape_kind;
-                let width = self.width;
-                let color = self.color.clone();
-                let item = Item::Shape {
-                    id: Some(new_id()),
-                    shape: shape_kind,
-                    x,
-                    y,
-                    x2,
-                    y2,
-                    width,
-                    color,
-                    erasures: Vec::new(),
+                let id = Some(new_id());
+                let mut item = match self.figure {
+                    Figure::Known(shape) => Item::Shape {
+                        id,
+                        shape,
+                        x,
+                        y,
+                        x2,
+                        y2,
+                        width: self.width,
+                        color: self.color.clone(),
+                        erasures: Vec::new(),
+                    },
+                    figure => {
+                        let line = figure.line((x, y), (x2, y2), self.width);
+                        line_ink(id, &line, &self.color, self.width)
+                    }
                 };
+                set_dashed(&mut item, self.dashes());
                 self.add_drawn(ctx, vec![item]);
             }
         }
@@ -319,6 +342,10 @@ impl FreeInkApp {
             };
             let picked = picked.iter().filter_map(|it| it.id());
             self.selection = picked.map(String::from).collect();
+            // From the right button: what was caught can be moved now.
+            if !self.selection.is_empty() && !self.tool.is_lasso() {
+                self.tool = self.gesture_tool;
+            }
         }
     }
 }

@@ -36,7 +36,7 @@ const STEPS: [(&[&str], &str, &str); 12] = [
     (
         &["Shapes"],
         "Shapes and straight lines",
-        "Lines, arrows, rectangles, ellipses and triangles. The ruler at the end of this row makes every pen draw straight.",
+        "Click Shapes for 15 of them, as pictures. The ruler at the end of this row lies on the page: drag it, turn it by its ends, and draw along its sides.",
     ),
     (
         &["Text"],

@@ -494,6 +494,7 @@ impl NotebookStore {
             modified: note.modified,
             pages: Vec::new(),
             word: note.word.clone(),
+            folder: note.folder.clone(),
             closed: None,
         })?;
         let linked = linked_path.and_then(|p| p.to_str());

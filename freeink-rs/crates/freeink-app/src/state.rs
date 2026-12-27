@@ -2,8 +2,8 @@
 
 use eframe::egui::{TextureHandle, Vec2};
 use freeink_core::{
-    hex_to_hsv, tr, tr_fmt, tr_message, HistorySnapshot, HistoryStack, Language, Note, Page,
-    PageTemplate, ShapeKind,
+    hex_to_hsv, tr, tr_fmt, tr_message, Figure, HistorySnapshot, HistoryStack, Language, Note,
+    Page, PageTemplate, ShapeKind,
 };
 use freeink_ink::{InkTool, RawSample, SmoothingLevel};
 use freeink_input::{InputSource, LiveStrokeBuffer, PalmRejector, PenQueue, PointerEvent};
@@ -25,6 +25,7 @@ pub use cloud::{history::HistoryWindow, View};
 mod export;
 mod files;
 mod first_notes;
+mod folders;
 mod items;
 mod notes;
 mod old_notes;
@@ -42,6 +43,7 @@ mod word;
 
 pub use export::{ExportModalState, ExportTab, FreeInkScope, ImageScope, PdfScope};
 pub use first_notes::copy_first_notes;
+pub use folders::{Folder, Naming};
 pub use items::TextEditSession;
 pub use old_notes::OLD_LIBRARY;
 pub use pages::{PageTurn, PageView, PAGE_MARGIN};
@@ -53,7 +55,7 @@ pub const PALETTE: &[&str] = &[
     "#262e3a", "#db464c", "#f0a829", "#49b976", "#397cda", "#9359cb", "#ec78ad", "#ffffff",
 ];
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum ActiveTool {
     Pen,
     Pencil,
@@ -61,9 +63,25 @@ pub enum ActiveTool {
     ObjectEraser,
     PixelEraser,
     Lasso,
+    SquareLasso,
     Shape,
     Text,
     Hand,
+}
+
+impl ActiveTool {
+    pub fn is_lasso(self) -> bool {
+        matches!(self, Self::Lasso | Self::SquareLasso)
+    }
+}
+
+/// The tool of a key that is down, and the one to go back to.
+#[derive(Debug, Clone, Copy)]
+pub struct HeldTool {
+    pub key: egui::Key,
+    pub tool: ActiveTool,
+    pub before: ActiveTool,
+    pub since: f64,
 }
 
 #[derive(Debug, Clone)]
@@ -100,7 +118,7 @@ pub struct NewNoteModalState {
 
 pub struct RenameModalState {
     pub open: bool,
-    pub note_id: String,
+    pub naming: Naming,
     pub title: String,
 }
 
@@ -116,6 +134,7 @@ pub struct FreeInkApp {
     /// `Err` holds why the database cannot be used; nothing is saved then.
     pub store: Result<NotebookStore, String>,
     pub notes: Vec<Note>,
+    pub folders: Vec<Folder>,
     pub current_note_idx: usize,
     pub tabs: Vec<tabs::Tab>,
     /// The tab of the open note. None shows the start page.
@@ -138,7 +157,14 @@ pub struct FreeInkApp {
 
     pub tool: ActiveTool,
     pub last_eraser: ActiveTool,
-    pub shape_kind: ShapeKind,
+    pub last_lasso: ActiveTool,
+    /// What the right button does while it is held down.
+    pub right_tool: ActiveTool,
+    /// A tool for as long as its key is held down.
+    pub held_tool: Option<HeldTool>,
+    pub figure: Figure,
+    /// New lines of the pen, the pencil and the shapes are dashed.
+    pub dashed: bool,
     /// The highlighter marks whole words where there is text.
     pub follow_text: bool,
     /// Color and width of the tool in use. For text, the width is the letter size.
@@ -161,6 +187,11 @@ pub struct FreeInkApp {
     pub tools_hidden: bool,
     pub saved_settings: Settings,
     pub ruler: bool,
+    /// The Shift key makes the line in progress straight.
+    pub straight: bool,
+    pub ruler_place: crate::canvas::Ruler,
+    /// The side of the ruler that the line in progress follows.
+    pub ruler_side: Option<crate::canvas::Side>,
     pub zoom: f32,
     /// Pages are redrawn at the new size once zooming pauses.
     pub zoomed_at: Instant,
@@ -403,6 +434,7 @@ impl FreeInkApp {
         let mut app = Self {
             store,
             notes,
+            folders: Vec::new(),
             current_note_idx,
             tabs: Vec::new(),
             tab: None,
@@ -417,8 +449,12 @@ impl FreeInkApp {
             view_size: Vec2::ZERO,
             tool: ActiveTool::Pen,
             last_eraser: ActiveTool::ObjectEraser,
+            last_lasso: ActiveTool::Lasso,
+            right_tool: ActiveTool::PixelEraser,
+            held_tool: None,
             follow_text: true,
-            shape_kind: ShapeKind::Line,
+            figure: Figure::Known(ShapeKind::Line),
+            dashed: false,
             color: default_color.clone(),
             width: 3.0,
             inks: Default::default(),
@@ -433,6 +469,9 @@ impl FreeInkApp {
             tools_hidden: false,
             saved_settings: Settings::default(),
             ruler: false,
+            straight: false,
+            ruler_place: Default::default(),
+            ruler_side: None,
             zoom: 1.0,
             zoomed_at: now,
             page_turn: None,
@@ -489,7 +528,7 @@ impl FreeInkApp {
             password_modal: PasswordModal::default(),
             rename_modal: RenameModalState {
                 open: false,
-                note_id: String::new(),
+                naming: Naming::Nothing,
                 title: String::new(),
             },
             show_help: false,

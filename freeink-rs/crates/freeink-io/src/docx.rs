@@ -159,6 +159,7 @@ pub fn import_docx_file(path: &Path, engine: &mut TextEngine) -> Result<(Note, u
         modified: now_ms,
         pages: pages.full,
         word: None,
+        folder: None,
         closed: None,
     };
     Ok((note, missing))

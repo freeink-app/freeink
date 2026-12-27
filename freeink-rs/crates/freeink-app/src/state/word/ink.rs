@@ -5,7 +5,7 @@ use crate::canvas::WordText;
 use crate::state::pages::PageView;
 use crate::state::{is_selected, new_id, FreeInkApp};
 use eframe::egui;
-use freeink_core::{cut_ink, shape_stroke, Item, Page, PageTemplate};
+use freeink_core::{cut_ink, set_dashed, shape_stroke, Item, Page, PageTemplate};
 use freeink_word::{Place, WordError, NO_TEXT};
 use std::collections::{HashMap, HashSet};
 use std::ops::Range;
@@ -207,6 +207,10 @@ impl FreeInkApp {
         let word = self.word.as_ref();
         if word.is_some_and(|w| w.ink_due.is_some() && !w.is_changed(page)) {
             self.write_drawn_ink(); // on another page
+        }
+        let mut item = item;
+        if matches!(&*item, Item::Stroke { dashed: true, .. }) {
+            set_dashed(Arc::make_mut(&mut item), false); // the file could not keep it
         }
         if let Some(word) = &mut self.word {
             word.note.pages[page].items.push(item);

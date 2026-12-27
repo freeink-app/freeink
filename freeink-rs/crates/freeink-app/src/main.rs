@@ -19,7 +19,7 @@ mod updater;
 #[cfg(windows)]
 mod window_windows;
 
-use state::{ActiveTool, FreeInkApp};
+use state::{ActiveTool, FreeInkApp, HeldTool};
 use std::io::Write;
 use std::panic::{catch_unwind, resume_unwind, AssertUnwindSafe};
 use std::path::{Path, PathBuf};
@@ -99,6 +99,7 @@ impl FreeInkApp {
 
         let dialog_open = self.is_dialog_open();
         let wants_kb = typing(ctx);
+        self.release_tool(ctx);
         if !dialog_open && self.drawing.is_none() {
             // A copy: opening a file dialog here must not hold on to egui's input.
             self.shortcuts(&ctx.input(|i| i.clone()), wants_kb);
@@ -256,20 +257,20 @@ impl FreeInkApp {
         } else if i.key_pressed(egui::Key::E) {
             if i.modifiers.shift {
                 self.last_eraser = ActiveTool::PixelEraser;
-                self.tool = ActiveTool::PixelEraser;
-            } else {
-                self.tool = self.last_eraser;
             }
+            self.hold_tool(i, egui::Key::E, self.last_eraser);
         } else if i.key_pressed(egui::Key::L) {
-            self.tool = ActiveTool::Lasso;
+            self.hold_tool(i, egui::Key::L, self.last_lasso);
         } else if i.key_pressed(egui::Key::S) {
             self.tool = ActiveTool::Shape;
         } else if i.key_pressed(egui::Key::T) {
             self.tool = ActiveTool::Text;
         } else if i.key_pressed(egui::Key::V) {
-            self.tool = ActiveTool::Hand;
+            self.hold_tool(i, egui::Key::V, ActiveTool::Hand);
         } else if i.key_pressed(egui::Key::R) {
             self.ruler = !self.ruler;
+        } else if i.key_pressed(egui::Key::D) {
+            self.toggle_dashes();
         } else if i.key_pressed(egui::Key::G) {
             self.toggle_overview();
         } else if i.key_pressed(egui::Key::Escape) {
@@ -279,6 +280,38 @@ impl FreeInkApp {
                 self.selection.clear();
             }
             self.color_picker.open = false;
+        }
+    }
+
+    /// Takes a tool. If its key stays down, that is only until it is let go.
+    fn hold_tool(&mut self, i: &egui::InputState, key: egui::Key, tool: ActiveTool) {
+        // The key repeats while it is down.
+        if self.held_tool.is_none_or(|held| held.key != key) {
+            self.held_tool = Some(HeldTool {
+                key,
+                tool,
+                before: self.tool,
+                since: i.time,
+            });
+        }
+        self.tool = tool;
+    }
+
+    /// Goes back to the tool before when a key was held down and is let go, but not in a line.
+    fn release_tool(&mut self, ctx: &egui::Context) {
+        const TAP: f64 = 0.3;
+        let Some(held) = self.held_tool.filter(|_| self.drawing.is_none()) else {
+            return;
+        };
+        let (down, time) = ctx.input(|i| (i.key_down(held.key), i.time));
+        if down {
+            return;
+        }
+        self.held_tool = None;
+        // What the lasso caught can still be moved.
+        let caught = held.tool.is_lasso() && !self.selection.is_empty();
+        if time - held.since > TAP && self.tool == held.tool && !caught {
+            self.tool = held.before;
         }
     }
 

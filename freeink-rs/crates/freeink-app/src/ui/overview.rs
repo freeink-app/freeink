@@ -3,7 +3,7 @@
 
 use crate::state::FreeInkApp;
 use crate::ui::{
-    bar, bold, draw_lines, menu_arrow, menu_title, muted, primary, roomy_menu, BLUE, PAPERS,
+    bar, bold, draw_lines, menu_arrow, menu_title, muted, papers, primary, roomy_menu, BLUE,
 };
 use egui::{
     pos2, vec2, Align, Align2, Button, Color32, CursorIcon, Id, Layout, Pos2, Rect, RichText,
@@ -68,11 +68,9 @@ fn actions(app: &mut FreeInkApp, ui: &mut egui::Ui, count: usize) {
     let paper = Button::new(menu_title(app.t("Paper"))).stroke(Stroke::NONE);
     let menu = egui::menu::menu_custom_button(ui, paper, |ui| {
         roomy_menu(ui);
-        for (paper, name) in PAPERS {
-            if ui.button(app.t(name)).clicked() {
-                app.set_chosen_paper(paper);
-                ui.close_menu();
-            }
+        if let Some(paper) = papers(ui, app.lang, None) {
+            app.set_chosen_paper(paper);
+            ui.close_menu();
         }
     });
     menu_arrow(ui, &menu.response);

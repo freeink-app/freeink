@@ -167,22 +167,43 @@ fn steps(points: &[RawSample], style: &StrokeStyle, marks: &[Mark]) -> Vec<Step>
     out
 }
 
-/// The outline of a shape as pen samples. Its ends are doubled back: there a line stays round.
-fn shape_points(item: &Item) -> Option<Vec<RawSample>> {
-    let mut line = shape_line(item)?;
-    let n = line.len();
-    if line[0] != line[n - 1] {
-        let inside = |(ax, ay): (f64, f64), (bx, by): (f64, f64)| {
-            let len = (bx - ax).hypot(by - ay).max(1e-9);
-            let d = len.min(2.0) / len;
-            (ax + (bx - ax) * d, ay + (by - ay) * d)
-        };
-        let (start, end) = (inside(line[0], line[1]), inside(line[n - 1], line[n - 2]));
-        line.insert(0, start);
-        line.push(end);
+/// A line of connected points as pen samples. The pen goes back a little at the ends, or ink that
+/// was cut would be straight there, and to both sides of wide corners, which ink takes for curves.
+fn pen_line(line: &[(f64, f64)]) -> Vec<RawSample> {
+    let back = |(ax, ay): (f64, f64), (bx, by): (f64, f64)| {
+        let len = (bx - ax).hypot(by - ay).max(1e-9);
+        let d = len.min(2.0) / len;
+        (ax + (bx - ax) * d, ay + (by - ay) * d)
+    };
+    let last = line.len() - 1;
+    let mut points = vec![back(line[0], line[1]), line[0]];
+    for i in 1..last {
+        let (a, b, c) = (line[i - 1], line[i], line[i + 1]);
+        let turn = (c.1 - b.1).atan2(c.0 - b.0) - (b.1 - a.1).atan2(b.0 - a.0);
+        points.push(b);
+        if (0.3..0.97).contains(&turn.cos()) {
+            points.extend([back(b, a), b, back(b, c), b]);
+        }
     }
-    let points = line.into_iter().map(|(x, y)| RawSample::new(x, y, 0.5));
-    Some(points.collect())
+    points.extend([line[last], back(line[last], line[last - 1])]);
+    let points = points.into_iter();
+    points.map(|(x, y)| RawSample::new(x, y, 0.5)).collect()
+}
+
+/// A line of connected points, at least two, as ink that keeps its corners and its width.
+pub fn line_ink(id: Option<String>, line: &[(f64, f64)], color: &str, width: f64) -> Item {
+    Item::Stroke {
+        id,
+        ink_version: 2,
+        tool: InkTool::Pen,
+        color: color.into(),
+        width,
+        smoothing: Some(SmoothingLevel::Off),
+        points: pen_line(line),
+        cut: SHAPE_ENDS,
+        dashed: false,
+        erasures: Vec::new(),
+    }
 }
 
 /// A shape as ink, for files that know only that.
@@ -190,17 +211,20 @@ pub fn shape_stroke(item: &Item) -> Option<Item> {
     let Item::Shape { width, color, .. } = item else {
         return None;
     };
-    Some(Item::Stroke {
-        id: item.id().map(Into::into),
-        ink_version: 2,
-        tool: InkTool::Pen,
-        color: color.clone(),
-        width: *width,
-        smoothing: Some(SmoothingLevel::Off),
-        points: shape_points(item)?,
-        cut: SHAPE_ENDS,
-        erasures: Vec::new(),
-    })
+    let id = item.id().map(Into::into);
+    Some(line_ink(id, &shape_line(item)?, color, *width))
+}
+
+/// Makes a line dashed, or whole again. The highlighter has no dashes, and only ink can be saved
+/// with them.
+pub fn set_dashed(item: &mut Item, to: bool) {
+    if let Some(mut ink) = shape_stroke(item).filter(|_| to) {
+        *ink.erasures_mut() = item.erasures().to_vec();
+        *item = ink;
+    }
+    if let Item::Stroke { dashed, tool, .. } = item {
+        *dashed = to && *tool != InkTool::Highlighter;
+    }
 }
 
 /// The parts that eraser marks left of a line, or `None` when it is still in one piece.
@@ -225,7 +249,8 @@ fn split(item: &Item, hidden: f64, mut next_id: impl FnMut() -> String) -> Optio
     if item.erasures().is_empty() {
         return None;
     }
-    let shape = shape_points(item);
+    let line = shape_line(item);
+    let shape = line.as_deref().map(pen_line);
     let (samples, ink, style) = match (item, &shape) {
         (
             Item::Stroke {
@@ -235,6 +260,7 @@ fn split(item: &Item, hidden: f64, mut next_id: impl FnMut() -> String) -> Optio
                 smoothing,
                 points,
                 cut,
+                dashed,
                 ..
             },
             _,
@@ -244,6 +270,7 @@ fn split(item: &Item, hidden: f64, mut next_id: impl FnMut() -> String) -> Optio
                 width: *width,
                 smoothing: smoothing.unwrap_or_default(),
                 cut: *cut,
+                dashed: *dashed,
             };
             (points, color, style)
         }
@@ -253,6 +280,7 @@ fn split(item: &Item, hidden: f64, mut next_id: impl FnMut() -> String) -> Optio
                 width: *width,
                 smoothing: SmoothingLevel::Off,
                 cut: SHAPE_ENDS,
+                dashed: false,
             };
             (points, color, style)
         }
@@ -301,8 +329,8 @@ fn split(item: &Item, hidden: f64, mut next_id: impl FnMut() -> String) -> Optio
         (points, [steps[start].s, steps[last].s - steps[end].s])
     };
     let mut parts: Vec<_> = runs.iter().map(part).collect();
-    if shape.is_some() {
-        let closed = samples.len() > 2 && samples.first() == samples.last();
+    if let Some(line) = &line {
+        let closed = line.first() == line.last();
         let (first, end) = (shown.first(), shown.last());
         // A frame has no ends: the parts on both sides of its first corner are one.
         if closed && parts.len() > 1 && first?.0 == 0 && end?.1 == last {
@@ -331,6 +359,7 @@ fn split(item: &Item, hidden: f64, mut next_id: impl FnMut() -> String) -> Optio
             smoothing: Some(SmoothingLevel::Off), // the points are the smooth line already
             points,
             cut,
+            dashed: style.dashed,
             erasures,
         }
     });

@@ -364,6 +364,7 @@ fn parts_of_a_line_on_two_pages_have_their_own_ids() {
         smoothing: None,
         points: points.collect(),
         cut: [0.0; 2],
+        dashed: false,
         erasures: Vec::new(),
     };
     app.current_page_mut().items = vec![line.into()];

@@ -8,6 +8,7 @@ use freeink_render::fontdb;
 pub mod backup;
 pub mod cloud;
 pub mod float;
+pub mod folders;
 pub mod fonts;
 pub mod help;
 pub mod history;
@@ -447,64 +448,81 @@ pub fn muted(ui: &Ui) -> Color32 {
     }
 }
 
-pub const PAPERS: [(PageTemplate, &str); 6] = [
+pub const PAPERS: [(PageTemplate, &str); 12] = [
     (PageTemplate::Ruled, "Ruled paper"),
+    (PageTemplate::Narrow, "Narrow lines"),
+    (PageTemplate::School, "School squares"),
     (PageTemplate::Blank, "Blank paper"),
     (PageTemplate::Graph, "Graph paper"),
+    (PageTemplate::Squares, "Small squares"),
     (PageTemplate::Dots, "Dot grid"),
-    (PageTemplate::Dark, "Blackboard"),
+    (PageTemplate::Isometric, "Triangle grid"),
+    (PageTemplate::Cornell, "Cornell notes"),
     (PageTemplate::Music, "Music staff"),
+    (PageTemplate::Dark, "Blackboard"),
+    (PageTemplate::DarkSquares, "Dark squares"),
 ];
 
+/// The top left part of the paper.
 pub fn paper_preview(ui: &Ui, rect: egui::Rect, template: PageTemplate) {
-    let p = ui.painter();
-    let fill = if template == PageTemplate::Dark {
-        Color32::from_rgb(36, 51, 64)
-    } else {
-        Color32::WHITE
-    };
-    p.rect(
-        rect,
-        3.,
-        fill,
-        Stroke::new(1_f32, Color32::from_rgb(183, 199, 222)),
-        egui::StrokeKind::Outside,
-    );
-    let line = Stroke::new(1_f32, Color32::from_rgb(183, 207, 239));
-    let r = rect.shrink(2.);
-    for i in 1..=5 {
-        let t = i as f32 / 6.;
-        let y = r.top() + r.height() * t;
-        let x = r.left() + r.width() * t;
-        match template {
-            PageTemplate::Blank | PageTemplate::Dark => break,
-            PageTemplate::Dots => {
-                for j in 1..=5 {
-                    p.circle_filled(
-                        egui::pos2(r.left() + r.width() * j as f32 / 6., y),
-                        1.,
-                        line.color,
-                    );
-                }
-            }
-            PageTemplate::Music => {
-                p.hline(r.x_range(), r.center().y + (i - 3) as f32 * 2.5, line);
-            }
-            _ => {
-                p.hline(r.x_range(), y, line);
-                if template == PageTemplate::Graph {
-                    p.vline(x, r.y_range(), line);
-                }
+    const SMALLER: f32 = 0.13;
+    let color = |[r, g, b]: [u8; 3]| Color32::from_rgb(r, g, b);
+    let edge = Stroke::new(1_f32, Color32::from_rgb(183, 199, 222));
+    let outside = egui::StrokeKind::Outside;
+    ui.painter()
+        .rect(rect, 3., color(template.color()), edge, outside);
+    let p = ui.painter().with_clip_rect(rect.intersect(ui.clip_rect()));
+    let place = |x: f64, y: f64| rect.min + vec2(x as f32, y as f32) * SMALLER;
+    for ink in template.ink(freeink_core::PAGE_H) {
+        // So small, light lines are hard to see.
+        let color = match template.is_dark() {
+            true => color(ink.color),
+            false => color(ink.color.map(|c| c - (0xff - c) / 2)),
+        };
+        for [x, y, x2, y2] in ink.lines {
+            p.line_segment([place(x, y), place(x2, y2)], Stroke::new(0.8_f32, color));
+        }
+        for (x, y) in ink.dots {
+            let dot = place(x, y);
+            if rect.contains(dot) {
+                p.circle_filled(dot, 0.8, color);
             }
         }
     }
-    if template == PageTemplate::Ruled {
-        p.vline(
-            r.left() + r.width() * 0.18,
-            r.y_range(),
-            Stroke::new(1_f32, Color32::from_rgb(246, 168, 178)),
-        );
+}
+
+/// All kinds of paper as pictures with their names. Returns the one that was chosen.
+pub fn papers(ui: &mut Ui, lang: Language, current: Option<PageTemplate>) -> Option<PageTemplate> {
+    let mut chosen = None;
+    ui.spacing_mut().item_spacing = vec2(6., 6.);
+    for row in PAPERS.chunks(4) {
+        ui.horizontal(|ui| {
+            for &(paper, name) in row {
+                let name = tr(lang, name);
+                let selected = current == Some(paper);
+                let button = Button::new("").selected(selected).corner_radius(9);
+                let button = ui.add(button.min_size(vec2(104., 82.)));
+                button.widget_info(|| {
+                    let kind = egui::WidgetType::SelectableLabel;
+                    egui::WidgetInfo::selected(kind, true, selected, &name)
+                });
+                let center = button.rect.center();
+                let picture = egui::Rect::from_center_size(center - vec2(0., 10.), vec2(42., 46.));
+                paper_preview(ui, picture, paper);
+                ui.painter().text(
+                    center + vec2(0., 27.),
+                    egui::Align2::CENTER_CENTER,
+                    name,
+                    FontId::proportional(12.5),
+                    ui.visuals().text_color(),
+                );
+                if button.clicked() {
+                    chosen = Some(paper);
+                }
+            }
+        });
     }
+    chosen
 }
 
 #[cfg(test)]

@@ -377,6 +377,7 @@ fn stroke(points: Vec<RawSample>, brush: Brush, cut: [f64; 2]) -> Item {
         smoothing: None,
         points,
         cut,
+        dashed: false,
         erasures: Vec::new(),
     }
 }
@@ -548,6 +549,7 @@ mod tests {
                 })
                 .collect(),
             cut: [0.0; 2],
+            dashed: false,
             erasures: Vec::new(),
         };
         let strokes = vec![
