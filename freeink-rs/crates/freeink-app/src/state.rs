@@ -331,7 +331,10 @@ pub fn doc_stem(title: &str) -> String {
 
 impl FreeInkApp {
     pub fn new(cc: &eframe::CreationContext<'_>, startup_files: Vec<PathBuf>) -> Self {
-        let library = NotebookStore::default_path().and_then(|path| open_library(&path));
+        let library = NotebookStore::default_path().and_then(|path| {
+            crate::cloud::catch_up(&path);
+            open_library(&path)
+        });
         let mut app = Self::with_library(library, startup_files);
         let ctx = cc.egui_ctx.clone();
         app.resources.pdfs.wake = Some(Arc::new(move || ctx.request_repaint()));

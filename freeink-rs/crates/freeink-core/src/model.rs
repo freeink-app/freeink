@@ -376,8 +376,9 @@ pub struct Note {
     pub pages: Vec<Page>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub word: Option<WordFile>,
-    /// The name of its folder in the sidebar.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    /// The name of its folder in the sidebar. Without one, `null` tells the cloud that this program
+    /// knows folders.
+    #[serde(default)]
     pub folder: Option<String>,
     /// How many pages a closed note has, and the paper of the first.
     #[serde(skip)]

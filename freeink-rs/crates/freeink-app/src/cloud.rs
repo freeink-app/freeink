@@ -212,6 +212,7 @@ pub struct Changed {
     pub created: i64,
     pub modified: i64,
     pub word: Option<String>,
+    pub folder: Option<String>,
     /// All pages in their order. `None` is as before.
     pub pages: Vec<(String, Option<Page>)>,
 }
@@ -243,6 +244,7 @@ fn changed(change: &Change) -> Option<Changed> {
         created: manifest["created"].as_f64()? as i64,
         modified: change.modified,
         word: manifest["word"].as_str().map(String::from),
+        folder: manifest["folder"].as_str().map(String::from),
         pages: (manifest["pages"].as_array()?.iter().map(page)).collect::<Option<_>>()?,
     })
 }
@@ -436,6 +438,16 @@ pub fn enter(entry: &Entry, library: &Path) -> Result<(Account, Option<String>),
     }
     account.save(library).map_err(failed)?;
     Ok((account, code))
+}
+
+/// Call this before the library is read. A version without folders may have used it last.
+pub fn catch_up(library: &Path) {
+    if Account::load(library).is_none() {
+        return;
+    }
+    if let Ok(conn) = NotebookStore::connect(library) {
+        let _ = freeink_library::catch_up(&conn); // the next start tries again
+    }
 }
 
 fn forget_position(library: &Path) -> Result<(), Error> {
