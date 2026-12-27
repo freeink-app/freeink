@@ -33,7 +33,10 @@ function native(work,version){
   fs.writeFileSync(crate+'/src/state/bench.rs',suited(fs.readFileSync(here+'native.rs','utf8'),version));
   // The app itself, but it scrolls and writes on its own and counts its frames.
   const text=fs.readFileSync(main,'utf8'),app='impl eframe::App for FreeInkApp {\n';
-  if(!text.includes('mod live;'))fs.writeFileSync(main,text.replace(app,app+'    fn raw_input_hook(&mut self, ctx: &egui::Context, input: &mut egui::RawInput) {\n        live::drive(ctx, input);\n    }\n\n').replace('\nmod state;','\nmod live;\nmod state;'));
+  const hook='    fn raw_input_hook(&mut self, ctx: &egui::Context, input: &mut egui::RawInput) {\n',drive='        live::drive(ctx, input);\n';
+  const its=hook.replace(' ctx:',' _ctx:'); // the app has one of its own since 1.21
+  const driven=text.includes(its)?text.replace(its,hook+drive):text.replace(app,app+hook+drive+'    }\n\n');
+  if(!text.includes('mod live;'))fs.writeFileSync(main,driven.replace('\nmod state;','\nmod live;\nmod state;'));
   fs.copyFileSync(here+'live.rs',crate+'/src/live.rs');
   const env={CARGO_TARGET_DIR:work+'/target'},common=['--release','-p','freeink-app','--message-format','json'];
   fs.copyFileSync(build(crate,['test','--no-run',...common],env),folder+'/measure');
