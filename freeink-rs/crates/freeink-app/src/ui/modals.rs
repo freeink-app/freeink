@@ -97,6 +97,7 @@ const SHORTCUTS: &[(&str, Keys)] = &[
         "Files",
         &[
             ("Ctrl + N", "New note"),
+            ("Ctrl + F / Enter", "Find a note / Open the first one"),
             ("Ctrl + O", "Open .freeink / PDF / DOCX / Image"),
             ("Ctrl + W / Ctrl + Shift + W", "Close tab / Close all tabs"),
             ("Ctrl + Tab / Ctrl + Shift + Tab", "Next tab / Previous tab"),

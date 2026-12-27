@@ -7,6 +7,8 @@
 - **Scrolling fast stays smooth on pages full of ink.** On a page with 1,600 strokes, two frames of three came too late, and the longest took 45 ms. Now none is late, and the longest takes 10 ms. While you scroll very fast, the ink of a full page may appear in steps.
 - **One click takes the eraser or the shapes.** Click again to choose the kind.
 - **The keys 1 to 8 take the colors** of the toolbar, from left to right. If you pick a color with the eraser or the hand, you have your pen back at once.
+- **Ctrl + F finds a note.** Type a part of its name, and Enter opens the first one.
+- **A new note starts with the paper you chose last**, also after a restart.
 - **Icons in the ••• menu and in the settings**, and a line between the settings.
 - The colors and the width no longer run out of a window of medium size. The name of a tool that you hold with E, L or V stays beside the pointer while you draw.
 
@@ -67,6 +69,8 @@ Your computer may warn you the first time: [this is what to click](https://freei
 - **Lướt nhanh vẫn mượt trên trang dày nét.** Trên trang 1.600 nét, trước đây cứ ba khung hình thì hai khung bị trễ, lâu nhất 45 ms. Giờ không khung nào trễ, lâu nhất 10 ms. Khi lướt rất nhanh, nét của trang dày có thể hiện ra dần.
 - **Bấm một lần là lấy được tẩy hoặc hình dạng.** Bấm lần nữa để chọn kiểu.
 - **Phím 1 đến 8 đổi màu**, theo thứ tự từ trái sang phải trên thanh công cụ. Nếu bạn chọn màu lúc đang cầm tẩy hoặc bàn tay, bút cũ trở lại ngay.
+- **Ctrl + F để tìm ghi chú.** Gõ một phần tên, nhấn Enter là mở ghi chú đầu tiên.
+- **Ghi chú mới dùng sẵn loại giấy bạn chọn lần trước**, cả sau khi tắt app.
 - **Có icon trong menu ••• và cửa sổ cài đặt**, và có đường kẻ giữa các mục cài đặt.
 - Màu và độ dày không còn bị cắt khi cửa sổ rộng vừa. Tên công cụ khi giữ E, L hoặc V nằm yên cạnh con trỏ lúc bạn vẽ.
 

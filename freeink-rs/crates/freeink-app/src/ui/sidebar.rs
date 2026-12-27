@@ -199,12 +199,17 @@ fn notes(app: &mut FreeInkApp, ui: &mut egui::Ui) {
         app.ask_for_new_note();
     }
     let hint = hint(ui, app.t("Search notes…"));
-    field(
+    let search = field(
         ui,
         egui::TextEdit::singleline(&mut app.search_query)
             .hint_text(hint)
             .desired_width(f32::INFINITY),
     );
+    if std::mem::take(&mut app.to_search) {
+        search.request_focus();
+    }
+    let enter = search.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+    search.on_hover_text(format!("{}+F", crate::ui::topbar::MOD));
     ui.add_space(8.);
     ui.horizontal(|ui| {
         ui.label(
@@ -238,6 +243,12 @@ fn notes(app: &mut FreeInkApp, ui: &mut egui::Ui) {
     };
     let mut action = None;
     let mut folder_action = None;
+    if enter && !q.is_empty() {
+        // The first one that was found, and then all notes are in the list again.
+        if let Some(Entry::Note(i, _)) = entries(app, &q).first() {
+            action = Some(SidebarAction::Switch(*i));
+        }
+    }
     // A finger scrolls the list, everything else drags a note. egui takes a pen for a finger.
     let now = ui.input(|i| i.time) * 1000.;
     let finger = ui.input(|i| i.any_touches()) && app.palm.accepts_touch(now);
@@ -393,7 +404,9 @@ fn notes(app: &mut FreeInkApp, ui: &mut egui::Ui) {
     if let Some(act) = action {
         match act {
             SidebarAction::Switch(i) => {
-                app.switch_note(i);
+                if app.switch_note(i) && enter {
+                    app.search_query.clear();
+                }
             }
             SidebarAction::Export(i) => {
                 if app.switch_note(i) {

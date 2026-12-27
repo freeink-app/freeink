@@ -197,6 +197,13 @@ impl FreeInkApp {
             self.open_file_dialog();
             return;
         }
+        // With Ctrl, too, it is full screen on a Mac.
+        let only_command = !(i.modifiers.mac_cmd && i.modifiers.ctrl);
+        if i.modifiers.command && only_command && i.key_pressed(egui::Key::F) {
+            self.commit_text_edit();
+            (self.sidebar_open, self.to_search) = (true, true);
+            return;
+        }
         if i.modifiers.command && i.key_pressed(egui::Key::N) {
             self.ask_for_new_note();
             return;
@@ -752,7 +759,15 @@ mod tests {
         press(&mut app, Key::E, none);
         press(&mut app, Key::E, Modifiers::COMMAND);
         assert!(app.tool == ActiveTool::Pencil && !app.export_modal.open);
-        app.next_tab(1);
+        // Find a note by its name, and Enter opens it.
+        app.sidebar_open = false;
+        press(&mut app, Key::F, Modifiers::COMMAND);
+        (0..15).for_each(|_| frame(&mut app, vec![], none));
+        frame(&mut app, vec![Event::Text("SEC".into())], none);
+        assert_eq!(app.search_query, "SEC");
+        press(&mut app, Key::Enter, none);
+        assert_eq!(app.current_note().title, "second");
+        assert!(!app.is_home() && app.search_query.is_empty() && !typing(&ctx));
         press(&mut app, Key::N, Modifiers::COMMAND);
         assert!(app.new_note_modal.open);
     }

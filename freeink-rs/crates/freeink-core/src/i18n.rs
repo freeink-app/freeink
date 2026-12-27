@@ -50,6 +50,7 @@ pub fn tr(lang: Language, key: &str) -> String {
         "Dark squares" => "Bảng đen kẻ ô",
         "Solid line" => "Nét liền",
         "Colors" => "Màu",
+        "Find a note / Open the first one" => "Tìm ghi chú / Mở ghi chú đầu tiên",
         "Dashed line" => "Nét đứt",
         "Free lasso" => "Khoanh tự do",
         "Square lasso" => "Khoanh vuông",

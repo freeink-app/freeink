@@ -1,6 +1,6 @@
 //! What the app remembers between runs: language, theme, and the ink of each tool.
 
-use freeink_core::{hex_to_hsv, hsv_to_hex, Language};
+use freeink_core::{hex_to_hsv, hsv_to_hex, Language, PageTemplate};
 use freeink_ink::SmoothingLevel;
 use serde::{Deserialize, Serialize};
 use std::ops::RangeInclusive;
@@ -33,6 +33,8 @@ pub struct Settings {
     tools_hidden: bool,
     folders: Vec<Folder>,
     print_margin: Option<u16>,
+    /// The paper of the last new note.
+    paper: PageTemplate,
 }
 
 impl Default for Settings {
@@ -57,6 +59,7 @@ impl Default for Settings {
             tools_hidden: false,
             folders: Vec::new(),
             print_margin: None,
+            paper: PageTemplate::Ruled,
         }
     }
 }
@@ -140,6 +143,7 @@ impl FreeInkApp {
             tools_hidden: self.tools_hidden,
             folders: self.folders.clone(),
             print_margin: self.print_margin,
+            paper: self.new_note_modal.template,
         }
     }
 
@@ -182,6 +186,7 @@ impl FreeInkApp {
         self.folders = s.folders;
         self.find_folders();
         self.print_margin = s.print_margin;
+        self.new_note_modal.template = s.paper;
         self.saved_settings = self.settings();
     }
 
@@ -298,6 +303,7 @@ mod tests {
         app.dark = Some(false);
         app.float.at = (0.25, 0.);
         app.print_margin = Some(12);
+        app.new_note_modal.template = PageTemplate::School;
         app.last_eraser = ActiveTool::PixelEraser;
         app.last_lasso = ActiveTool::SquareLasso;
         app.right_tool = ActiveTool::ObjectEraser;
@@ -309,6 +315,7 @@ mod tests {
         assert!(!app.follow_text && !app.pressure && app.last_eraser == ActiveTool::PixelEraser);
         assert_eq!((app.dark, app.float.at), (Some(false), (0.25, 0.)));
         assert_eq!(app.print_margin, Some(12));
+        assert_eq!(app.new_note_modal.template, PageTemplate::School);
         let tools = (app.last_lasso, app.right_tool);
         assert_eq!(tools, (ActiveTool::SquareLasso, ActiveTool::ObjectEraser));
 
