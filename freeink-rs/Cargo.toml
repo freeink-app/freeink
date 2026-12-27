@@ -11,7 +11,7 @@ members = [
 ]
 
 [workspace.package]
-version = "1.28.0"
+version = "1.29.0"
 edition = "2021"
 license = "MIT"
 
@@ -80,8 +80,8 @@ freeink-io = { path = "crates/freeink-io" }
 freeink-word = { path = "crates/freeink-word" }
 
 # FreeInk Cloud. The protocol, the encryption and the merging are the same for all its clients.
-freeink-sync = { git = "https://github.com/freeink-app/freeink-cloud", rev = "9b8d82084243872184769a8d0f5e2a30ec5df0ba" }
-freeink-library = { git = "https://github.com/freeink-app/freeink-cloud", rev = "9b8d82084243872184769a8d0f5e2a30ec5df0ba" }
+freeink-sync = { git = "https://github.com/freeink-app/freeink-cloud", rev = "68ffc43912eb687e6276237860f2b4a832e5d864" }
+freeink-library = { git = "https://github.com/freeink-app/freeink-cloud", rev = "68ffc43912eb687e6276237860f2b4a832e5d864" }
 
 # Full debug information took over 40 GB. Backtraces still name the lines of this app.
 [profile.dev]

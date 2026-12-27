@@ -1,8 +1,14 @@
-# FreeInk 1.28.0
+# FreeInk 1.29.0
 
 [Tiếng Việt](#tiếng-việt) · [All versions](https://freeink.huythedev.com/changelog.html) · [How to update](https://freeink.huythedev.com/upgrade.html)
 
-## More room to write, and all settings in one window
+## Your folders are the same on every computer
+
+With FreeInk Cloud, a note now lies in the same folder everywhere. Move it, rename the folder or remove it, and your other computers follow. Folders that you made before come along by themselves after the update. If two computers move the same note, the later one gets the folder of the first. An empty folder stays on its computer until a note lies in it.
+
+**Update all your computers.** Up to 1.28, FreeInk does not show the folders of other computers.
+
+## New in 1.28
 
 - **The toolbar can move into the bar at the top.** Click the button at the right end of the row of tabs: pens, colors and width now lie beside the name of the note, and the page gets the room. In a smaller window the colors open from the round button beside the tools.
 - **Full screen.** Press F11, or click the four corners beside that button. Only the page and the tools stay. Press F11 again to leave. On the Mac, Control + Command + F works, too.
@@ -26,23 +32,21 @@
 - **15 shapes, shown as pictures**, such as axes, a cube, a right triangle, a diamond and a star.
 - **12 kinds of paper**, such as school squares, narrow lines, Cornell notes and a triangle grid.
 
-Folders stay on this computer for now: FreeInk Cloud does not sync them yet.
-
-**Update all your computers.** Older versions show dashed lines as whole lines. They cannot open a note from FreeInk Cloud that has one of the new kinds of paper until you update them.
+Older versions show dashed lines as whole lines. They cannot open a note from FreeInk Cloud that has one of the new kinds of paper until you update them.
 
 New since 1.25.0: a drawing tablet writes with pressure on the Mac, and long lines in Word files keep their color.
 
-Good to know: FreeInk 1.10.0 and older show texts in the usual font. Highlights look the same there. If you come from 1.7.0 or older, install 1.28.0 on every computer you use: versions before 1.8.0 show Word notes as blank pages, and PDF pages without the added room.
+Good to know: FreeInk 1.10.0 and older show texts in the usual font. Highlights look the same there. If you come from 1.7.0 or older, install 1.29.0 on every computer you use: versions before 1.8.0 show Word notes as blank pages, and PDF pages without the added room.
 
 ## Which download?
 
 | Your setup | What to do |
 | --- | --- |
-| New on Windows 10/11 x64 | Install `FreeInk-1.28.0-setup.exe`. |
-| Windows, without installing | Open `FreeInk-1.28.0-rust-windows-x64.exe` directly. |
+| New on Windows 10/11 x64 | Install `FreeInk-1.29.0-setup.exe`. |
+| Windows, without installing | Open `FreeInk-1.29.0-rust-windows-x64.exe` directly. |
 | FreeInk 1.0.1 or older on Windows | Choose **Updates → Download update → Restart to update** in the old app to copy your notes. |
-| FreeInk 1.0.1 or older from an MSI | [Back up your notes](https://freeink.huythedev.com/upgrade.html#manual), install `FreeInk-1.28.0-setup.exe` and open your backup. |
-| Apple silicon Mac | Open `FreeInk-1.28.0-rust-macos-arm64.dmg` and drag FreeInk to Applications. Notes from 1.0.1 or older: [back them up](https://freeink.huythedev.com/upgrade.html#manual) first. |
+| FreeInk 1.0.1 or older from an MSI | [Back up your notes](https://freeink.huythedev.com/upgrade.html#manual), install `FreeInk-1.29.0-setup.exe` and open your backup. |
+| Apple silicon Mac | Open `FreeInk-1.29.0-rust-macos-arm64.dmg` and drag FreeInk to Applications. Notes from 1.0.1 or older: [back them up](https://freeink.huythedev.com/upgrade.html#manual) first. |
 | Intel Mac | Use the [1.0.1 universal build](https://github.com/freeink-app/freeink/releases/tag/v1.0.1). |
 | Native 1.0.2 or newer | Check **••• → Updates** or wait for the automatic update. |
 
@@ -50,7 +54,13 @@ Your computer may warn you the first time: [this is what to click](https://freei
 
 ## Tiếng Việt
 
-**Rộng chỗ viết hơn, và cài đặt nằm trong một cửa sổ**
+**Thư mục giống nhau trên mọi máy**
+
+Khi dùng FreeInk Cloud, ghi chú giờ nằm trong cùng một thư mục ở mọi máy. Bạn chuyển ghi chú, đổi tên hoặc bỏ thư mục thì các máy khác làm theo. Thư mục bạn tạo từ trước cũng tự lên sau khi cập nhật. Nếu hai máy cùng chuyển một ghi chú, thư mục của máy gửi trước được giữ. Thư mục trống thì chỉ có trên máy đó, cho đến khi có ghi chú bên trong.
+
+**Hãy cập nhật mọi máy của bạn.** FreeInk từ 1.28 trở về trước không hiện thư mục của máy khác.
+
+**Mới trong 1.28**
 
 - **Thanh công cụ gọn vào hàng trên cùng.** Bấm nút ở cuối bên phải hàng thẻ: bút, màu và độ dày chuyển lên cạnh tên ghi chú, trang giấy rộng thêm. Cửa sổ nhỏ thì bấm nút tròn cạnh các công cụ để mở phần màu.
 - **Toàn màn hình.** Bấm F11, hoặc bấm hình bốn góc cạnh nút đó. Chỉ còn trang giấy và công cụ. Bấm F11 lần nữa để thoát. Trên Mac dùng được cả Control + Command + F.
@@ -74,13 +84,11 @@ Your computer may warn you the first time: [this is what to click](https://freei
 - **15 hình có ảnh minh họa**, như hệ trục tọa độ, hình hộp, tam giác vuông, hình thoi và ngôi sao.
 - **12 loại giấy**, như ô ly, kẻ ngang hẹp, giấy Cornell và lưới tam giác.
 
-Thư mục hiện chỉ nằm trên máy này: FreeInk Cloud chưa đồng bộ thư mục.
-
-**Hãy cập nhật mọi máy của bạn.** Bản cũ hiện nét đứt thành nét liền, và chưa mở được ghi chú từ FreeInk Cloud có loại giấy mới cho đến khi được cập nhật.
+Bản cũ hiện nét đứt thành nét liền, và chưa mở được ghi chú từ FreeInk Cloud có loại giấy mới cho đến khi được cập nhật.
 
 Mới từ 1.25.0: bảng vẽ có lực nhấn trên Mac, và nét dài trong tệp Word giữ nguyên màu.
 
-Cần biết: FreeInk 1.10.0 trở về trước hiện chữ bằng phông thường. Phần đánh dấu thì vẫn hiện đúng. Nếu bạn đang dùng 1.7.0 trở về trước, hãy cài 1.28.0 trên mọi máy bạn dùng: các bản trước 1.8.0 hiện ghi chú Word thành trang trắng, và hiện trang PDF mà không có chỗ trống đã thêm.
+Cần biết: FreeInk 1.10.0 trở về trước hiện chữ bằng phông thường. Phần đánh dấu thì vẫn hiện đúng. Nếu bạn đang dùng 1.7.0 trở về trước, hãy cài 1.29.0 trên mọi máy bạn dùng: các bản trước 1.8.0 hiện ghi chú Word thành trang trắng, và hiện trang PDF mà không có chỗ trống đã thêm.
 
 [Tải FreeInk](https://freeink.huythedev.com/?lang=vi#download) · [Cách cập nhật](https://freeink.huythedev.com/upgrade.html?lang=vi) · [Hướng dẫn sử dụng](https://freeink.huythedev.com/guide.html?lang=vi)
 
