@@ -9,3 +9,15 @@ updates:
     open-pull-requests-limit: 0
     ignore:
       - dependency-name: "*"
+  # Once a month, all at once, and only versions that Cargo.toml allows. CI tests them.
+  - package-ecosystem: cargo
+    directory: /freeink-rs
+    schedule:
+      interval: monthly
+    versioning-strategy: lockfile-only
+    allow:
+      - dependency-type: all
+    groups:
+      crates:
+        patterns:
+          - "*"

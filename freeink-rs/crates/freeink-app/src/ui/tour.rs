@@ -283,6 +283,7 @@ mod tests {
             let mut app = app();
             app.lang = lang;
             let wide = walk(&mut app, vec2(1420., 920.));
+            app.tools_hidden = true; // the tour shows them all the same
             app.views.clear(); // as at the start: a small window begins without the sidebar
             let small = walk(&mut app, vec2(760., 440.));
             assert_ne!(wide, small);

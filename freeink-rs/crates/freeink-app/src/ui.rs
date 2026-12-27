@@ -607,6 +607,26 @@ mod tests {
                 panel("sidebar_foot").top(),
                 panel("freeink_statusbar").top()
             );
+            // The tools can be hidden, and the page gets their place.
+            let height = app.view_size.y;
+            let tabs = panel("freeink_tabs");
+            for hidden in [true, false] {
+                press(
+                    &mut app,
+                    panel("freeink_tabs").right_center() - vec2(25., 0.),
+                );
+                for _ in 0..15 {
+                    frame(&mut app, vec![]);
+                }
+                assert_eq!(app.tools_hidden, hidden);
+                let top = if hidden {
+                    panel("freeink_topbar").bottom()
+                } else {
+                    tabs.top()
+                };
+                assert_eq!(panel("freeink_tabs").top(), top);
+                assert_eq!(app.view_size.y, height + tabs.top() - top);
+            }
             click(&mut app, "New note");
             assert!(app.new_note_modal.open);
             frame(&mut app, vec![]);

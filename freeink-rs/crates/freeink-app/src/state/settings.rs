@@ -28,6 +28,7 @@ pub struct Settings {
     /// None follows the system.
     dark: Option<bool>,
     float: FloatTools,
+    tools_hidden: bool,
     print_margin: Option<u16>,
 }
 
@@ -48,6 +49,7 @@ impl Default for Settings {
             pressure: true,
             dark: None,
             float: FloatTools::default(),
+            tools_hidden: false,
             print_margin: None,
         }
     }
@@ -118,6 +120,7 @@ impl FreeInkApp {
             pressure: self.pressure,
             dark: self.dark,
             float: self.float.clone(),
+            tools_hidden: self.tools_hidden,
             print_margin: self.print_margin,
         }
     }
@@ -153,6 +156,7 @@ impl FreeInkApp {
         self.pressure = s.pressure;
         self.dark = s.dark;
         self.float = s.float;
+        self.tools_hidden = s.tools_hidden;
         self.print_margin = s.print_margin;
         self.saved_settings = self.settings();
     }

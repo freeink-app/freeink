@@ -33,6 +33,8 @@ pub fn tr(lang: Language, key: &str) -> String {
         "My notes" => "Ghi chú của tôi",
         "New note" => "Ghi chú mới",
         "Open notes" => "Ghi chú đang mở",
+        "Hide the toolbar" => "Thu gọn thanh công cụ",
+        "Show the toolbar" => "Hiện thanh công cụ",
         "Close tab" => "Đóng thẻ",
         "Close other tabs" => "Đóng các thẻ khác",
         "Close all tabs" => "Đóng tất cả thẻ",

@@ -158,6 +158,7 @@ pub struct FreeInkApp {
     pub dark: Option<bool>,
     /// The button that floats over the page.
     pub float: crate::ui::float::FloatTools,
+    pub tools_hidden: bool,
     pub saved_settings: Settings,
     pub ruler: bool,
     pub zoom: f32,
@@ -429,6 +430,7 @@ impl FreeInkApp {
             pressure: true,
             dark: None,
             float: Default::default(),
+            tools_hidden: false,
             saved_settings: Settings::default(),
             ruler: false,
             zoom: 1.0,

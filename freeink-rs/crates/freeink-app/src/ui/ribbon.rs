@@ -18,10 +18,22 @@ pub fn draw_ribbon(app: &mut FreeInkApp, ctx: &egui::Context) {
     } else {
         60.
     };
+    // The tour shows the tools in any case.
+    let open = !app.tools_hidden || app.tour.is_some();
+    let ease = egui::emath::easing::cubic_out;
+    let shown = ctx.animate_bool_with_easing(egui::Id::new("tools_shown"), open, ease);
+    if shown == 0. {
+        return;
+    }
     egui::TopBottomPanel::top("freeink_ribbon")
-        .exact_height(height)
+        .exact_height(height * shown)
         .frame(bar(ctx))
         .show(ctx, |ui| {
+            // It slides behind the bar above.
+            let mut place = ui.max_rect();
+            place.min.y -= height * (1. - shown);
+            ui.expand_to_include_rect(ui.max_rect());
+            let ui = &mut ui.new_child(egui::UiBuilder::new().max_rect(place));
             if stacked {
                 ui.add_space(8.);
                 ui.spacing_mut().item_spacing.y = 6.;
