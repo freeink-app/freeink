@@ -7,7 +7,6 @@ use crate::resources::RenderResources;
 use crate::surface::{stroke_rect, DirtyRect};
 use freeink_core::{
     item_bounds, parse_rgba8, ErasureMask, Face, Item, Page, PageTemplate, ShapeKind, PAGE_H,
-    PAGE_W,
 };
 use freeink_ink::{outline, InkTool, RawSample, Ribbon, StrokeStyle};
 use std::f64::consts::PI;
@@ -118,95 +117,34 @@ pub(crate) fn build_ribbon_path(ribbon: &Ribbon) -> Option<Path> {
 }
 
 pub fn draw_paper_template(pixmap: &mut Pixmap, template: PageTemplate, scale: f32) {
-    let bg = if template == PageTemplate::Dark {
-        Color::from_rgba8(0x24, 0x33, 0x40, 0xff)
-    } else {
-        Color::WHITE
-    };
-    pixmap.fill(bg);
+    let [r, g, b] = template.color();
+    pixmap.fill(Color::from_rgba8(r, g, b, 0xff));
     // Longer for a printer with a longer paper.
-    let height = (pixmap.height() as f32 / scale).max(PAGE_H as f32);
-    let tf = Transform::from_scale(scale, scale);
+    let height = f64::from(pixmap.height() as f32 / scale).max(PAGE_H);
+    let place = Transform::from_scale(scale, scale);
     let stroke = Stroke {
         width: 1.0,
         ..Stroke::default()
     };
-    let mut line_paint = Paint::default();
-    line_paint.set_color_rgba8(0xd8, 0xe6, 0xf7, 0xff);
-    line_paint.anti_alias = true;
-
-    match template {
-        PageTemplate::Blank | PageTemplate::Dark => {}
-        PageTemplate::Ruled => {
-            let mut pb = PathBuilder::new();
-            let mut y = 31.5_f32;
-            while y < height {
-                pb.move_to(0.0, y);
-                pb.line_to(PAGE_W as f32, y);
-                y += 32.0;
-            }
-            if let Some(p) = pb.finish() {
-                pixmap.stroke_path(&p, &line_paint, &stroke, tf, None);
-            }
-            let mut margin_pb = PathBuilder::new();
-            margin_pb.move_to(72.0, 0.0);
-            margin_pb.line_to(72.0, height);
-            let mut margin_paint = Paint::default();
-            margin_paint.set_color_rgba8(0xff, 0xce, 0xd0, 0xff);
-            if let Some(p) = margin_pb.finish() {
-                pixmap.stroke_path(&p, &margin_paint, &stroke, tf, None);
-            }
+    for ink in template.ink(height) {
+        let mut paint = Paint::default();
+        let [r, g, b] = ink.color;
+        paint.set_color_rgba8(r, g, b, 0xff);
+        let mut lines = PathBuilder::new();
+        for line in ink.lines {
+            let [x, y, x2, y2] = line.map(|v| v as f32);
+            lines.move_to(x, y);
+            lines.line_to(x2, y2);
         }
-        PageTemplate::Graph => {
-            let mut pb = PathBuilder::new();
-            let mut x = 0.5_f32;
-            while x < PAGE_W as f32 {
-                pb.move_to(x, 0.0);
-                pb.line_to(x, height);
-                x += 32.0;
-            }
-            let mut y = 0.5_f32;
-            while y < height {
-                pb.move_to(0.0, y);
-                pb.line_to(PAGE_W as f32, y);
-                y += 32.0;
-            }
-            if let Some(p) = pb.finish() {
-                pixmap.stroke_path(&p, &line_paint, &stroke, tf, None);
-            }
+        if let Some(lines) = lines.finish() {
+            pixmap.stroke_path(&lines, &paint, &stroke, place, None);
         }
-        PageTemplate::Dots => {
-            let mut dot_paint = Paint::default();
-            dot_paint.set_color_rgba8(0xb8, 0xcd, 0xe5, 0xff);
-            dot_paint.anti_alias = true;
-            let mut pb = PathBuilder::new();
-            let mut y = 12.0_f32;
-            while y < height {
-                let mut x = 12.0_f32;
-                while x < PAGE_W as f32 {
-                    pb.push_circle(x, y, 1.15);
-                    x += 24.0;
-                }
-                y += 24.0;
-            }
-            if let Some(p) = pb.finish() {
-                pixmap.fill_path(&p, &dot_paint, FillRule::Winding, tf, None);
-            }
+        let mut dots = PathBuilder::new();
+        for (x, y) in ink.dots {
+            dots.push_circle(x as f32, y as f32, 1.15);
         }
-        PageTemplate::Music => {
-            let mut pb = PathBuilder::new();
-            let mut y0 = 19.5_f32;
-            while y0 < height {
-                for t in 0..5 {
-                    let y = y0 + t as f32 * 12.0;
-                    pb.move_to(0.0, y);
-                    pb.line_to(PAGE_W as f32, y);
-                }
-                y0 += 168.0;
-            }
-            if let Some(p) = pb.finish() {
-                pixmap.stroke_path(&p, &line_paint, &stroke, tf, None);
-            }
+        if let Some(dots) = dots.finish() {
+            pixmap.fill_path(&dots, &paint, FillRule::Winding, place, None);
         }
     }
 }
@@ -287,6 +225,7 @@ pub(crate) fn stroke_style(item: &Item) -> Option<Ink<'_>> {
         smoothing,
         points,
         cut,
+        dashed,
         ..
     } = item
     else {
@@ -297,6 +236,7 @@ pub(crate) fn stroke_style(item: &Item) -> Option<Ink<'_>> {
         width: *width,
         smoothing: smoothing.unwrap_or_default(),
         cut: *cut,
+        dashed: *dashed,
     };
     Some((points, style, color))
 }
@@ -397,7 +337,7 @@ impl StrokeShape {
 }
 
 pub(crate) fn stroke_blend(tool: InkTool, template: PageTemplate) -> BlendMode {
-    if tool == InkTool::Highlighter && template != PageTemplate::Dark {
+    if tool == InkTool::Highlighter && !template.is_dark() {
         BlendMode::Multiply
     } else {
         BlendMode::SourceOver

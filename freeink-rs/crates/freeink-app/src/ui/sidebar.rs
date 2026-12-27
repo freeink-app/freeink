@@ -1,4 +1,6 @@
-use crate::state::{new_id, now_ms, FreeInkApp};
+use crate::state::{new_id, now_ms, FreeInkApp, Naming};
+use crate::ui::folders::{drop_note, folder_icon, folder_row, move_menu, FolderAction};
+use crate::ui::tabs::title_of;
 use crate::ui::{
     bar, bold, field, hint, icon_button, muted, paper_preview, primary, FOOT_HEIGHT, HEAD_HEIGHT,
 };
@@ -141,6 +143,56 @@ fn plain(text: &str) -> String {
         .collect()
 }
 
+/// A line of the list.
+enum Entry {
+    /// With how many notes it has.
+    Folder(usize, usize),
+    /// Whether it is shown inside of its folder.
+    Note(usize, bool),
+}
+
+/// First the folders with their notes, then the other notes. A search looks through all notes.
+fn entries(app: &FreeInkApp, search: &str) -> Vec<Entry> {
+    let notes = || app.notes.iter().enumerate();
+    if !search.is_empty() {
+        let found = notes().filter(|(_, note)| plain(&note.title).contains(search));
+        return found.map(|(i, _)| Entry::Note(i, false)).collect();
+    }
+    let mut all = Vec::new();
+    for (idx, folder) in app.folders.iter().enumerate() {
+        let inside = notes().filter(|(_, note)| note.folder.as_ref() == Some(&folder.name));
+        all.push(Entry::Folder(idx, inside.clone().count()));
+        if !folder.closed {
+            all.extend(inside.map(|(i, _)| Entry::Note(i, true)));
+        }
+    }
+    let others = notes().filter(|(_, note)| note.folder.is_none());
+    all.extend(others.map(|(i, _)| Entry::Note(i, false)));
+    all
+}
+
+/// The ••• button at the right end of a row.
+pub fn row_menu(
+    app: &FreeInkApp,
+    ui: &mut egui::Ui,
+    row: egui::Rect,
+    contents: impl FnOnce(&mut egui::Ui),
+) {
+    let place = row.right_center() - vec2(18., 0.);
+    let place = egui::Rect::from_center_size(place, vec2(32., 32.));
+    let inside = egui::UiBuilder::new().max_rect(place);
+    let inside = inside.layout(Layout::centered_and_justified(egui::Direction::TopDown));
+    ui.scope_builder(inside, |ui| {
+        ui.spacing_mut().button_padding.x = 4.;
+        let button = egui::Button::new(RichText::new("•••").color(muted(ui)))
+            .fill(Color32::TRANSPARENT)
+            .stroke(egui::Stroke::NONE)
+            .min_size(place.size());
+        let menu = egui::menu::menu_custom_button(ui, button, contents);
+        menu.response.on_hover_text(app.t("Options"));
+    });
+}
+
 fn notes(app: &mut FreeInkApp, ui: &mut egui::Ui) {
     let new = primary(format!("+   {}", app.t("New note")));
     if ui.add_sized([ui.available_width(), 40.], new).clicked() {
@@ -161,6 +213,15 @@ fn notes(app: &mut FreeInkApp, ui: &mut egui::Ui) {
                 .color(muted(ui)),
         );
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+            let new = icon_button(ui, true, app.t("New folder"), |p, c, stroke| {
+                folder_icon(p, c, stroke.color);
+                for way in [vec2(3., 0.), vec2(0., 3.)] {
+                    p.line_segment([c + vec2(0., 2.) - way, c + vec2(0., 2.) + way], stroke);
+                }
+            });
+            if new.clicked() {
+                app.ask_for_name(Naming::NewFolder(None), String::new());
+            }
             ui.label(
                 RichText::new(app.notes.len().to_string())
                     .size(13.)
@@ -168,6 +229,7 @@ fn notes(app: &mut FreeInkApp, ui: &mut egui::Ui) {
             );
         });
     });
+    app.find_folders();
     let query = app.search_query.trim();
     let q = if query.is_empty() {
         String::new()
@@ -175,32 +237,49 @@ fn notes(app: &mut FreeInkApp, ui: &mut egui::Ui) {
         plain(query)
     };
     let mut action = None;
+    let mut folder_action = None;
+    // A finger scrolls the list, everything else drags a note. egui takes a pen for a finger.
+    let now = ui.input(|i| i.time) * 1000.;
+    let finger = ui.input(|i| i.any_touches()) && app.palm.accepts_touch(now);
+    let sense = match finger {
+        true => egui::Sense::click(),
+        false => egui::Sense::click_and_drag(),
+    };
+    let list = ui.available_rect_before_wrap();
     egui::ScrollArea::vertical()
         .auto_shrink([false, false])
         .show(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 4.;
-            let mut found = false;
-            for (i, note) in app.notes.iter().enumerate() {
-                if !q.is_empty() && !plain(&note.title).contains(&q) {
-                    continue;
-                }
-                found = true;
+            let mut places = Vec::new();
+            for entry in entries(app, &q) {
+                let (i, inside) = match entry {
+                    Entry::Folder(idx, count) => {
+                        let row = folder_row(app, ui, idx, count, &mut folder_action);
+                        places.push((row, Some(app.folders[idx].name.as_str())));
+                        continue;
+                    }
+                    Entry::Note(i, inside) => (i, inside),
+                };
+                let note = &app.notes[i];
                 let selected = i == app.current_note_idx && !app.is_home();
                 let (count, paper) = note.summary();
                 ui.push_id(&note.id, |ui| {
-                    let (row, response) = ui
-                        .allocate_exact_size(vec2(ui.available_width(), 58.), egui::Sense::click());
+                    let (mut row, response) =
+                        ui.allocate_exact_size(vec2(ui.available_width(), 58.), sense);
+                    places.push((row, note.folder.as_deref().filter(|_| inside)));
+                    if inside {
+                        row.min.x += 14.;
+                    }
+                    if let Some(id) = &note.id {
+                        response.dnd_set_drag_payload(id.clone());
+                    }
                     if response.gained_focus() {
                         response.scroll_to_me(None);
                     }
                     if !ui.is_rect_visible(row) {
                         return;
                     }
-                    let title: std::borrow::Cow<'_, str> = if note.title.trim().is_empty() {
-                        app.t("Untitled note").into()
-                    } else {
-                        (&note.title).into()
-                    };
+                    let title = title_of(app, note);
                     response.widget_info(|| {
                         egui::WidgetInfo::selected(
                             egui::WidgetType::SelectableLabel,
@@ -235,12 +314,10 @@ fn notes(app: &mut FreeInkApp, ui: &mut egui::Ui) {
                     ui.scope_builder(egui::UiBuilder::new().max_rect(text_rect), |ui| {
                         ui.spacing_mut().item_spacing.y = 4.;
                         ui.add(
-                            egui::Label::new(
-                                RichText::new(title.as_ref()).color(color).font(bold(14.)),
-                            )
-                            .truncate()
-                            .selectable(false)
-                            .sense(egui::Sense::hover()),
+                            egui::Label::new(RichText::new(&title).color(color).font(bold(14.)))
+                                .truncate()
+                                .selectable(false)
+                                .sense(egui::Sense::hover()),
                         );
                         let pages = size(app, note, count);
                         ui.add(
@@ -260,6 +337,7 @@ fn notes(app: &mut FreeInkApp, ui: &mut egui::Ui) {
                                 ui.close_menu();
                             }
                         }
+                        move_menu(app, ui, note, &mut folder_action);
                         if app.cloud.is_on() && ui.button(app.t("Earlier versions…")).clicked() {
                             action = Some(SidebarAction::History(i));
                             ui.close_menu();
@@ -287,31 +365,10 @@ fn notes(app: &mut FreeInkApp, ui: &mut egui::Ui) {
                         );
                     };
                     response.context_menu(&mut actions);
-                    let menu_rect = egui::Rect::from_center_size(
-                        row.right_center() - vec2(18., 0.),
-                        vec2(32., 32.),
-                    );
-                    ui.scope_builder(
-                        egui::UiBuilder::new()
-                            .max_rect(menu_rect)
-                            .layout(Layout::centered_and_justified(egui::Direction::TopDown)),
-                        |ui| {
-                            ui.spacing_mut().button_padding.x = 4.;
-                            egui::menu::menu_custom_button(
-                                ui,
-                                egui::Button::new(RichText::new("•••").color(muted(ui)))
-                                    .fill(Color32::TRANSPARENT)
-                                    .stroke(egui::Stroke::NONE)
-                                    .min_size(menu_rect.size()),
-                                &mut actions,
-                            )
-                            .response
-                            .on_hover_text(app.t("Options"));
-                        },
-                    );
+                    row_menu(app, ui, row, actions);
                     if response
                         .on_hover_cursor(egui::CursorIcon::PointingHand)
-                        .on_hover_text(title.as_ref())
+                        .on_hover_text(&title)
                         .clicked()
                         && !selected
                     {
@@ -319,10 +376,20 @@ fn notes(app: &mut FreeInkApp, ui: &mut egui::Ui) {
                     }
                 });
             }
-            if !found {
+            if places.is_empty() {
                 ui.colored_label(muted(ui), app.t("No matching notes"));
             }
+            if q.is_empty() {
+                drop_note(app, ui, list, &places, &mut folder_action);
+            }
         });
+    match folder_action {
+        Some(FolderAction::Toggle(idx)) => app.folders[idx].closed ^= true,
+        Some(FolderAction::Name(naming, name)) => app.ask_for_name(naming, name),
+        Some(FolderAction::Remove(name)) => app.remove_folder(&name),
+        Some(FolderAction::Move(note, folder)) => app.move_to_folder(&note, folder.as_deref()),
+        None => {}
+    }
     if let Some(act) = action {
         match act {
             SidebarAction::Switch(i) => {
@@ -356,9 +423,7 @@ fn notes(app: &mut FreeInkApp, ui: &mut egui::Ui) {
             }
             SidebarAction::Rename(i) => {
                 if let Some(id) = app.notes[i].id.clone() {
-                    app.rename_modal.note_id = id;
-                    app.rename_modal.title = app.notes[i].title.clone();
-                    app.rename_modal.open = true;
+                    app.ask_for_name(Naming::Note(id), app.notes[i].title.clone());
                 }
             }
             SidebarAction::History(i) => app.open_history(i),

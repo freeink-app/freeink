@@ -396,6 +396,7 @@ mod tests {
                 smoothing: None,
                 points: points.collect(),
                 cut: [0.0; 2],
+                dashed: false,
                 erasures: Vec::new(),
             }
         };
@@ -446,6 +447,7 @@ mod tests {
             tilt_y: 0.0,
             twist: 0.0,
             eraser_tip: false,
+            right_button: false,
             time_ms: 0.0,
         };
         app.gesture_tool = ActiveTool::ObjectEraser;
@@ -509,6 +511,7 @@ mod tests {
             color: true,
             size: true,
             font: true,
+            dashes: false,
         };
         app.restyle_selection();
         let red =

@@ -46,6 +46,7 @@ fn stroke(x: f64, points: usize) -> std::sync::Arc<Item> {
         smoothing: None,
         points: points.collect(),
         cut: [0.0; 2],
+        dashed: false,
         erasures: Vec::new(),
     }
     .into()

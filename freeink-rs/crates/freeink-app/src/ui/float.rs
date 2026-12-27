@@ -138,7 +138,11 @@ fn round_button(app: &FreeInkApp, ui: &egui::Ui, rect: Rect, hovered: bool) {
     ribbon::tool_icon(p, center - vec2(12., 13.), Some(app.tool), color);
     let inks = !matches!(
         app.tool,
-        ActiveTool::ObjectEraser | ActiveTool::PixelEraser | ActiveTool::Lasso | ActiveTool::Hand
+        ActiveTool::ObjectEraser
+            | ActiveTool::PixelEraser
+            | ActiveTool::Lasso
+            | ActiveTool::SquareLasso
+            | ActiveTool::Hand
     );
     if inks {
         let [r, g, b, _] = parse_rgba8(&app.color);

@@ -18,6 +18,7 @@ fn vector_pdf_exports_multiply_smask_and_background_toggle() {
                 RawSample::new(200.0, 130.0, 0.7),
             ],
             cut: [0.0; 2],
+            dashed: false,
             erasures: vec![ErasureMask {
                 width: 8.0,
                 points: vec![MaskPoint { x: 100.0, y: 110.0 }],
@@ -38,6 +39,7 @@ fn vector_pdf_exports_multiply_smask_and_background_toggle() {
                 RawSample::new(200.0, 150.0, 0.5),
             ],
             cut: [0.0; 2],
+            dashed: false,
             erasures: Vec::new(),
         }
         .into(),
@@ -171,6 +173,7 @@ fn ink_on_an_imported_pdf_is_exported_in_place_over_the_original() {
                 smoothing: None,
                 points,
                 cut: [0.0; 2],
+                dashed: false,
                 erasures: Vec::new(),
             }
             .into(),
@@ -461,6 +464,7 @@ fn everything_drawn_on_a_turned_pdf_page_looks_the_same_after_export() {
             smoothing: None,
             points: points.collect(),
             cut: [0.0; 2],
+            dashed: false,
             erasures: vec![mask.clone()],
         }
         .into(),

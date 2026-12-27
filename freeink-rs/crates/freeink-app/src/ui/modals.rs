@@ -1,7 +1,5 @@
-use crate::state::{ExportTab, FreeInkApp, FreeInkScope, ImageScope, PdfScope};
-use crate::ui::{
-    checkbox, choices, field, hint, motion, muted, paper_preview, primary, secondary, PAPERS,
-};
+use crate::state::{ExportTab, FreeInkApp, FreeInkScope, ImageScope, Naming, PdfScope};
+use crate::ui::{checkbox, choices, field, hint, motion, muted, papers, primary, secondary};
 use crate::updater::UpdateStage;
 use egui::{Color32, RichText};
 use freeink_core::tr;
@@ -58,8 +56,10 @@ const SHORTCUTS: &[(&str, Keys)] = &[
         &[
             ("P / K / H", "Pen / Pencil / Highlighter"),
             ("E / Shift+E", "Eraser / Pixel eraser"),
+            ("Hold E / L / V", "Only while the key is down"),
             ("L / S / T / V", "Lasso / Shapes / Text / Pan"),
             ("G", "Show all pages"),
+            ("D", "Dashed line"),
             ("R", "Ruler: draw straight lines"),
             ("[ / ]", "Thinner / Thicker"),
         ],
@@ -291,7 +291,7 @@ fn draw_export(app: &mut FreeInkApp, ctx: &egui::Context) {
 fn draw_new_note(app: &mut FreeInkApp, ctx: &egui::Context) {
     let lang = app.lang;
     if app.new_note_modal.open {
-        let close = dialog(ctx, app.t("New note"), 406., |ui| {
+        let close = dialog(ctx, app.t("New note"), 434., |ui| {
             let enter = title_input(
                 ui,
                 &mut app.new_note_modal.title,
@@ -300,51 +300,10 @@ fn draw_new_note(app: &mut FreeInkApp, ctx: &egui::Context) {
             );
             ui.add_space(10.);
             ui.label(RichText::new(app.t("Paper")).font(crate::ui::bold(14.)));
-            egui::Grid::new("paper_choices")
-                .num_columns(3)
-                .spacing([8., 8.])
-                .show(ui, |ui| {
-                    for (i, (tpl, name)) in PAPERS.into_iter().enumerate() {
-                        let label = tr(lang, name);
-                        let selected = app.new_note_modal.template == tpl;
-                        let resp = ui.add(
-                            egui::Button::new("")
-                                .selected(selected)
-                                .corner_radius(9)
-                                .min_size(egui::vec2(130., 88.)),
-                        );
-                        resp.widget_info(|| {
-                            egui::WidgetInfo::selected(
-                                egui::WidgetType::SelectableLabel,
-                                true,
-                                selected,
-                                &label,
-                            )
-                        });
-                        let center = resp.rect.center();
-                        paper_preview(
-                            ui,
-                            egui::Rect::from_center_size(
-                                center - egui::vec2(0., 11.),
-                                egui::vec2(40., 46.),
-                            ),
-                            tpl,
-                        );
-                        ui.painter().text(
-                            center + egui::vec2(0., 26.),
-                            egui::Align2::CENTER_CENTER,
-                            label,
-                            egui::FontId::proportional(13.),
-                            ui.visuals().text_color(),
-                        );
-                        if resp.clicked() {
-                            app.new_note_modal.template = tpl;
-                        }
-                        if i % 3 == 2 {
-                            ui.end_row();
-                        }
-                    }
-                });
+            let paper = app.new_note_modal.template;
+            if let Some(paper) = papers(ui, lang, Some(paper)) {
+                app.new_note_modal.template = paper;
+            }
             ui.add_space(18.);
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 if ui.add(primary(app.t("Create note"))).clicked() || enter {
@@ -373,49 +332,32 @@ fn draw_new_note(app: &mut FreeInkApp, ctx: &egui::Context) {
 }
 
 fn draw_rename(app: &mut FreeInkApp, ctx: &egui::Context) {
-    let lang = app.lang;
-    if app.rename_modal.open {
-        let close = dialog(ctx, app.t("Rename"), 340., |ui| {
-            let enter = title_input(
-                ui,
-                &mut app.rename_modal.title,
-                tr(lang, "Untitled note"),
-                false,
-            );
-            ui.add_space(18.);
-            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                if ui
-                    .add_enabled(
-                        !app.rename_modal.title.trim().is_empty(),
-                        primary(app.t("Rename")),
-                    )
-                    .clicked()
-                    || enter
-                {
-                    let target_id = app.rename_modal.note_id.clone();
-                    let new_title = app.rename_modal.title.trim().to_string();
-                    if !new_title.is_empty() {
-                        if let Some(n) = app
-                            .notes
-                            .iter_mut()
-                            .find(|n| n.id.as_deref() == Some(target_id.as_str()))
-                        {
-                            n.title = new_title;
-                            app.touch_note(&target_id);
-                            app.save_pending();
-                        }
-                    }
-                    app.rename_modal.open = false;
-                }
-                if ui.add(secondary(app.t("Cancel"))).clicked() {
-                    app.rename_modal.open = false;
-                }
-            });
-        });
-        if close {
-            app.rename_modal.open = false;
-        }
+    if !app.rename_modal.open {
+        return;
     }
+    let (title, hint, done) = match app.rename_modal.naming {
+        Naming::NewFolder(_) => ("New folder", "Name of the folder", "Create"),
+        Naming::Folder(_) => ("Rename", "Name of the folder", "Rename"),
+        _ => ("Rename", "Untitled note", "Rename"),
+    };
+    let hint = app.t(hint);
+    let mut open = true;
+    let close = dialog(ctx, app.t(title), 340., |ui| {
+        let enter = title_input(ui, &mut app.rename_modal.title, hint, false);
+        ui.add_space(18.);
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+            let named = !app.rename_modal.title.trim().is_empty();
+            let done = ui.add_enabled(named, primary(app.t(done)));
+            if done.clicked() || enter && named {
+                app.give_name();
+                open = false;
+            }
+            if ui.add(secondary(app.t("Cancel"))).clicked() {
+                open = false;
+            }
+        });
+    });
+    app.rename_modal.open = open && !close;
 }
 
 fn draw_password(app: &mut FreeInkApp, ctx: &egui::Context) {

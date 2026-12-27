@@ -174,6 +174,7 @@ impl FreeInkApp {
                 smoothing: Some(self.smoothing),
                 points: vec![end(area.x), end(area.x + area.w.max(1.0))],
                 cut: [1.0; 2], // straight ends, that do not reach over the next word
+                dashed: false,
                 erasures: Vec::new(),
             }
         };
@@ -227,6 +228,7 @@ mod tests {
                 tilt_y: 0.0,
                 twist: 0.0,
                 eraser_tip: false,
+                right_button: false,
                 time_ms: i as f64 * 8.0,
             });
         }

@@ -42,6 +42,14 @@ pub enum PageTemplate {
     Dots,
     Dark,
     Music,
+    // Versions before 1.26 take these for blank paper in a file, and cannot open the note in the
+    // cloud before they are updated.
+    Narrow,
+    Squares,
+    School,
+    Isometric,
+    Cornell,
+    DarkSquares,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
@@ -119,6 +127,9 @@ pub enum Item {
         /// See `StrokeStyle::cut`.
         #[serde(default, skip_serializing_if = "is_whole")]
         cut: [f64; 2],
+        /// Versions before 1.26 draw a whole line instead.
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        dashed: bool,
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         erasures: Vec<ErasureMask>,
     },
@@ -365,6 +376,9 @@ pub struct Note {
     pub pages: Vec<Page>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub word: Option<WordFile>,
+    /// The name of its folder in the sidebar.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub folder: Option<String>,
     /// How many pages a closed note has, and the paper of the first.
     #[serde(skip)]
     pub closed: Option<(usize, PageTemplate)>,
@@ -386,6 +400,7 @@ impl Note {
             modified: now_ms,
             pages: vec![Page::new(template)],
             word: None,
+            folder: None,
             closed: None,
         }
     }
@@ -462,6 +477,7 @@ impl Note {
                     RawSample::new(430.0, 185.0, 0.36),
                 ],
                 cut: [0.0; 2],
+                dashed: false,
                 erasures: Vec::new(),
             }
             .into(),

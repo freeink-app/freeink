@@ -15,6 +15,7 @@ mod smooth;
 pub use ribbon::width_at;
 pub use smooth::{append_sample, detect_corners, smooth_points};
 
+pub use ribbon::dashes;
 use ribbon::{apply_taper, build_ribbons, subdivide_spline};
 use smooth::{geometry_points, simplify_knots};
 
@@ -150,6 +151,9 @@ pub struct StrokeStyle {
     /// straight, and it gets thin only as far as the whole stroke did there.
     #[serde(default)]
     pub cut: [f64; 2],
+    /// Short pieces between two corners stay whole, such as those of the head of an arrow.
+    #[serde(default)]
+    pub dashed: bool,
 }
 
 const fn default_width() -> f64 {
@@ -163,6 +167,7 @@ impl Default for StrokeStyle {
             width: 3.0,
             smoothing: SmoothingLevel::Natural,
             cut: [0.0; 2],
+            dashed: false,
         }
     }
 }
@@ -244,6 +249,14 @@ pub fn outline(raw: &[RawSample], style: &StrokeStyle) -> StrokeOutline {
     }
     let mut spline = knot_spline(&knots, &corners, style);
     apply_taper(&mut spline, style, raw_count);
+    if style.dashed {
+        let ribbons = dashes(&spline, style);
+        let ribbons = ribbons.iter().flat_map(|dash| build_ribbons(dash));
+        return StrokeOutline {
+            ribbons: ribbons.collect(),
+            points: spline,
+        };
+    }
     let mut ribbons = build_ribbons(&spline);
     // Without an angle between its sides, an end is straight.
     if let Some(Ribbon::Strip {

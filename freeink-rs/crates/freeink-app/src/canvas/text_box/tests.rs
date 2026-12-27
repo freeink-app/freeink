@@ -4,7 +4,7 @@ use super::*;
 use crate::state::tests::{app, has_text};
 use crate::state::LinkedFile;
 use egui::{pos2, vec2, Key, Modifiers, PointerButton, RawInput};
-use freeink_core::{Note, Page};
+use freeink_core::{Note, Page, PageTemplate};
 use std::time::Instant;
 
 struct Window {

@@ -168,7 +168,10 @@ pub fn save_note_file(path: &Path, note: &Note) -> Result<(), IoError> {
         version: 2,
         exported: iso_timestamp(),
         pdfs: files_as_text(std::slice::from_ref(note)),
-        note: note.clone(),
+        note: Note {
+            folder: None, // of this library, not of whoever opens the file
+            ..note.clone()
+        },
     };
     write_file(path, &envelope)
 }

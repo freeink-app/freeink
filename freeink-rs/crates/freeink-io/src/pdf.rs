@@ -8,7 +8,7 @@ use crate::pdf_import::add_original_pages;
 use crate::IoError;
 use base64::{engine::general_purpose::STANDARD as BASE64, Engine};
 use flate2::{write::ZlibEncoder, Compression};
-use freeink_core::{ErasureMask, Face, Item, Page, PageTemplate};
+use freeink_core::{ErasureMask, Face, Item, Page};
 use freeink_ink::{InkTool, StrokeStyle};
 use freeink_render::TextEngine;
 use rayon::prelude::*;
@@ -258,6 +258,7 @@ fn ink_stream(item: &Item) -> String {
         smoothing,
         points,
         cut,
+        dashed,
         ..
     } = item
     else {
@@ -268,6 +269,7 @@ fn ink_stream(item: &Item) -> String {
         width: *width,
         smoothing: smoothing.unwrap_or_default(),
         cut: *cut,
+        dashed: *dashed,
     };
     pressure_stroke_stream(points, style, color)
 }
@@ -338,8 +340,7 @@ pub fn create_vector_pdf(
                     xrefs.push((name.clone(), id));
                     let gs = match tool {
                         InkTool::Highlighter
-                            if !(page.template == PageTemplate::Dark
-                                && options.include_background) =>
+                            if !(page.template.is_dark() && options.include_background) =>
                         {
                             "GS28M"
                         }

@@ -274,14 +274,10 @@ pub fn validate_page(json: &str) -> Result<Page, RuntimeError> {
     let raw_items = raw_page
         .items
         .ok_or_else(|| RuntimeError::Invalid("Invalid note page".into()))?;
-    let template = match raw_page.template.as_ref().and_then(Value::as_str) {
-        Some("ruled") => PageTemplate::Ruled,
-        Some("graph") => PageTemplate::Graph,
-        Some("dots") => PageTemplate::Dots,
-        Some("dark") => PageTemplate::Dark,
-        Some("music") => PageTemplate::Music,
-        _ => PageTemplate::Blank,
-    };
+    // One from a newer version is blank.
+    let template = raw_page.template.as_ref();
+    let template = template.and_then(|paper| PageTemplate::deserialize(paper).ok());
+    let template = template.unwrap_or(PageTemplate::Blank);
     let mut items = Vec::with_capacity(raw_items.len());
     for RawItem {
         points,
@@ -330,6 +326,7 @@ pub fn validate_page(json: &str) -> Result<Page, RuntimeError> {
                     smoothing,
                     points,
                     cut: read_cut(raw_item)?,
+                    dashed: raw_item.get("dashed").and_then(Value::as_bool) == Some(true),
                     erasures: Vec::new(),
                 }
             }
@@ -497,6 +494,7 @@ struct RawFile<'a> {
     #[serde(borrow)]
     pages: Option<Vec<&'a RawValue>>,
     word: Option<WordFile>,
+    folder: Option<Value>,
 }
 
 fn parse<'a, T: Deserialize<'a>>(json: &'a str) -> Result<T, RuntimeError> {
@@ -521,6 +519,8 @@ fn read_note(raw: RawFile, pdfs: &NoteFiles) -> Result<Note, RuntimeError> {
             .map(|page| validate_page(page.get()))
             .collect::<Result<_, _>>()?,
         word: raw.word,
+        folder: (raw.folder.as_ref().and_then(Value::as_str))
+            .map(|name| name.chars().take(LIMITS.title).collect()),
         closed: None,
     };
     note.set_files(pdfs);

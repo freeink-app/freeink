@@ -250,6 +250,7 @@ fn pen_pressure_eraser_and_palm() {
                 tilt_y: -10.,
                 twist: 0.,
                 eraser_tip,
+                right_button: false,
                 time_ms: 0.,
             });
             let phase = match phase {
@@ -455,6 +456,7 @@ fn two_fingers_move_and_zoom_the_page_and_a_palm_does_not() {
         tilt_y: 0.,
         twist: 0.,
         eraser_tip: false,
+        right_button: false,
         time_ms: 0.,
     };
     frame(&mut app, 0.016, both(Start, (800., 500.), (900., 500.)));
@@ -746,4 +748,143 @@ fn a_finger_taken_away_by_the_system_draws_nothing_and_closing_keeps_the_stroke(
     assert!(app.may_close(&ctx));
     let saved = app.store.as_ref().unwrap().load_all().unwrap().notes;
     assert_eq!(saved[0].0.pages[0].items.len(), before + 2);
+}
+
+#[test]
+fn held_keys_the_right_button_and_the_ruler() {
+    use egui::{vec2, Event, Key, PointerButton, Pos2, RawInput, Rect};
+    let mut app = app();
+    app.add_note(Note::new("n".into(), "n", PageTemplate::Blank, 1));
+    let ctx = egui::Context::default();
+    crate::ui::configure(&ctx, &app.resources);
+    let mut time = 0.;
+    let mut frame = |app: &mut FreeInkApp, seconds: f64, events| {
+        time += seconds;
+        let size = vec2(1420., 920.);
+        let input = RawInput {
+            screen_rect: Some(Rect::from_min_size(Pos2::ZERO, size)),
+            time: Some(time),
+            events,
+            ..Default::default()
+        };
+        let _ = ctx.run(input, |ctx| app.frame(ctx));
+    };
+    let key = |key, pressed| Event::Key {
+        key,
+        physical_key: None,
+        pressed,
+        repeat: false,
+        modifiers: Default::default(),
+    };
+    let button = |pos, button, pressed| Event::PointerButton {
+        pos,
+        button,
+        pressed,
+        modifiers: Default::default(),
+    };
+    (0..3).for_each(|_| frame(&mut app, 0.02, vec![]));
+
+    // A key that is held gives its tool only for that time, a short press for good.
+    for (k, tool) in [
+        (Key::E, ActiveTool::ObjectEraser),
+        (Key::V, ActiveTool::Hand),
+        (Key::L, ActiveTool::Lasso),
+    ] {
+        for (seconds, after) in [(0.5, ActiveTool::Pen), (0.1, tool)] {
+            app.tool = ActiveTool::Pen;
+            frame(&mut app, 0.02, vec![key(k, true)]);
+            frame(&mut app, seconds, vec![]);
+            assert_eq!(app.tool, tool);
+            frame(&mut app, 0.02, vec![key(k, false)]);
+            assert_eq!(app.tool, after, "{k:?} for {seconds}");
+        }
+    }
+    app.tool = ActiveTool::Pen;
+
+    let middle = Pos2::new(840., 500.);
+    let mut drag = |app: &mut FreeInkApp, which, way: &[(f32, f32)]| {
+        let way: Vec<Pos2> = way.iter().map(|&(x, y)| middle + vec2(x, y)).collect();
+        let (first, last) = (way[0], way[way.len() - 1]);
+        let start = vec![Event::PointerMoved(first), button(first, which, true)];
+        frame(app, 0.02, start);
+        for &pos in &way[1..] {
+            frame(app, 0.02, vec![Event::PointerMoved(pos)]);
+        }
+        frame(app, 0.02, vec![button(last, which, false)]);
+        frame(app, 0.02, vec![]);
+    };
+    let (left, right) = (PointerButton::Primary, PointerButton::Secondary);
+    let count = |app: &FreeInkApp| app.current_page().items.len();
+    drag(
+        &mut app,
+        left,
+        &[(-100., -200.), (0., -190.), (100., -200.)],
+    );
+    assert_eq!(count(&app), 1);
+
+    // The square lasso of the right button selects, and then moves what it caught.
+    app.right_tool = ActiveTool::SquareLasso;
+    drag(
+        &mut app,
+        right,
+        &[(-150., -240.), (0., -230.), (150., -150.)],
+    );
+    assert_eq!(
+        (app.selection.len(), app.tool),
+        (1, ActiveTool::SquareLasso)
+    );
+    let before = app.bounds(&app.current_page().items[0]);
+    drag(&mut app, left, &[(0., -195.), (0., -170.), (0., -145.)]);
+    let after = app.bounds(&app.current_page().items[0]);
+    assert!(after.y > before.y + 30., "{before:?} {after:?}");
+    // An eraser goes away with the button.
+    app.tool = ActiveTool::Pen;
+    app.right_tool = ActiveTool::ObjectEraser;
+    drag(&mut app, right, &[(0., -240.), (0., -150.), (0., -100.)]);
+    assert_eq!((count(&app), app.tool), (0, ActiveTool::Pen));
+
+    // A line that starts at a side of the ruler follows it, others are free.
+    app.ruler = true;
+    let wavy = |y: f32| [(-80., y), (-20., y + 30.), (60., y - 25.), (90., y + 9.)];
+    let spread = |app: &FreeInkApp| {
+        let items = &app.current_page().items;
+        let Item::Stroke { points, width, .. } = &**items.last().unwrap() else {
+            panic!("no ink");
+        };
+        let y = || points.iter().map(|p| p.y);
+        assert_eq!(*width, app.width);
+        y().fold(f64::MIN, f64::max) - y().fold(f64::MAX, f64::min)
+    };
+    // The canvas ends above the status bar.
+    let canvas_top = 920. - crate::ui::FOOT_HEIGHT - app.view_size.y;
+    let to_middle = canvas_top + app.view_size.y / 2. - middle.y;
+    let side = to_middle + 40.;
+    drag(&mut app, left, &wavy(side));
+    assert!(spread(&app) < 0.01, "{}", spread(&app));
+    drag(&mut app, left, &wavy(side + 90.));
+    assert!(spread(&app) > 20.);
+    assert_eq!(count(&app), 2);
+
+    // It is moved by its middle and turned by its ends, and draws nothing then.
+    let to = |y: f32| (60., to_middle + y);
+    drag(&mut app, left, &[to(0.), to(-50.), to(-100.)]);
+    assert_eq!(count(&app), 2);
+    drag(&mut app, left, &wavy(side - 100.));
+    assert!(count(&app) == 3 && spread(&app) < 0.01);
+    let end = 380. * app.zoom.min(1.);
+    drag(
+        &mut app,
+        left,
+        &[
+            (end, to_middle - 100.),
+            (end, to_middle),
+            (end, to_middle + 60.),
+        ],
+    );
+    assert_eq!(count(&app), 3);
+    assert!(
+        app.ruler_place.degrees() > 90,
+        "{}",
+        app.ruler_place.degrees()
+    );
 }

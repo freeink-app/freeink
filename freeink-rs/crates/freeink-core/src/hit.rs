@@ -1,3 +1,4 @@
+use crate::figure::Figure;
 use crate::image_tools::BoxRect;
 use crate::model::{Item, Page, ShapeKind};
 use crate::runtime::{stroke_bounds, translate_erasures};
@@ -133,33 +134,7 @@ pub(crate) fn shape_line(item: &Item) -> Option<Vec<(f64, f64)>> {
     else {
         return None;
     };
-    let (x, y, x2, y2) = (*x, *y, *x2, *y2);
-    Some(match shape {
-        ShapeKind::Line => vec![(x, y), (x2, y2)],
-        ShapeKind::Arrow => {
-            let angle = (y2 - y).atan2(x2 - x);
-            let r = (width * 5.0).max(12.0);
-            let side = |turn: f64| {
-                let (sin, cos) = (angle + turn).sin_cos();
-                (x2 - r * cos, y2 - r * sin)
-            };
-            vec![(x, y), (x2, y2), side(-0.45), (x2, y2), side(0.45)]
-        }
-        ShapeKind::Rect => vec![(x, y), (x2, y), (x2, y2), (x, y2), (x, y)],
-        ShapeKind::Triangle => {
-            let top = ((x + x2) / 2.0, y);
-            vec![top, (x2, y2), (x, y2), top]
-        }
-        ShapeKind::Ellipse => (0..=96)
-            .map(|i| {
-                let (sin, cos) = (f64::from(i) * std::f64::consts::PI / 48.0).sin_cos();
-                (
-                    (x + x2) / 2.0 + (x2 - x) / 2.0 * cos,
-                    (y + y2) / 2.0 + (y2 - y) / 2.0 * sin,
-                )
-            })
-            .collect(),
-    })
+    Some(Figure::Known(*shape).line((*x, *y), (*x2, *y2), *width))
 }
 
 /// How far the ink of a stroke or shape reaches from its middle, at most.
@@ -368,6 +343,7 @@ mod tests {
                 RawSample::new(100.0, 50.0, 0.5),
             ],
             cut: [0.0; 2],
+            dashed: false,
             erasures: vec![ErasureMask {
                 width: 20.0,
                 points: vec![MaskPoint { x: 50.0, y: 50.0 }],
@@ -425,6 +401,7 @@ mod tests {
             smoothing: None,
             points: vec![RawSample::new(10.0, 20.0, 0.5)],
             cut: [0.0; 2],
+            dashed: false,
             erasures: Vec::new(),
         };
         assert_eq!(ink_distance(&dot, 10.0, 20.0), Some(0.0));
@@ -442,6 +419,7 @@ mod tests {
                 RawSample::new(100.0, 0.0, 0.5),
             ],
             cut: [0.0; 2],
+            dashed: false,
             erasures: Vec::new(),
         };
         assert!((ink_distance(&stroke, 50.0, 10.0).unwrap() - (10.0 - 4.4)).abs() < 1e-9);

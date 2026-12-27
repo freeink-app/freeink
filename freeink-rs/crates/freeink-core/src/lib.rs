@@ -1,15 +1,18 @@
 pub mod color;
+mod figure;
 pub mod history;
 pub mod hit;
 mod i18n;
 mod image_tools;
 pub mod model;
+mod paper;
 pub mod room;
 pub mod runtime;
 pub mod split;
 pub mod words;
 
 pub use color::{hex_to_hsv, hsv_to_hex, normalize_hex, parse_rgba8, Hsv};
+pub use figure::Figure;
 pub use history::{HistorySnapshot, HistoryStack};
 pub use hit::{
     duplicate_page, hit_item, ink_distance, item_bounds, move_item, point_in_polygon, Face,
@@ -28,4 +31,4 @@ pub use runtime::{
     check_files, erase_items, fitted_image, parse_backup, parse_page_range, stroke_bounds,
     validate_page, RuntimeError, ValidatedBackup,
 };
-pub use split::{cut_ink, shape_stroke, split_ink};
+pub use split::{cut_ink, line_ink, set_dashed, shape_stroke, split_ink};

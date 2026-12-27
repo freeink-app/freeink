@@ -19,7 +19,8 @@ enum Action {
     CloseAll,
 }
 
-fn name(app: &FreeInkApp, note: &Note) -> String {
+/// The title of a note, or what to show without one.
+pub fn title_of(app: &FreeInkApp, note: &Note) -> String {
     match note.title.trim() {
         "" => app.t("Untitled note"),
         title => title.into(),
@@ -29,7 +30,7 @@ fn name(app: &FreeInkApp, note: &Note) -> String {
 pub fn draw_tabs(app: &mut FreeInkApp, ctx: &egui::Context) {
     let title = |id: &str| {
         let note = app.notes.iter().find(|n| n.id.as_deref() == Some(id));
-        note.map(|note| name(app, note)).unwrap_or_default()
+        note.map(|note| title_of(app, note)).unwrap_or_default()
     };
     let titles: Vec<_> = app.tabs.iter().map(|tab| title(&tab.note)).collect();
     let mut action = None;
@@ -40,6 +41,9 @@ pub fn draw_tabs(app: &mut FreeInkApp, ctx: &egui::Context) {
         .show(ctx, |ui| {
             ui.spacing_mut().item_spacing.x = GAP;
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                if app.overview.is_none() {
+                    tools_button(app, ui);
+                }
                 if titles.len() > 1 {
                     list(app, ui, &titles, &mut action);
                 }
@@ -61,6 +65,24 @@ pub fn draw_tabs(app: &mut FreeInkApp, ctx: &egui::Context) {
         None => return,
     }
     ctx.request_repaint();
+}
+
+/// Hides the bar with the tools above, or shows it again.
+fn tools_button(app: &mut FreeInkApp, ui: &mut egui::Ui) {
+    let (name, side) = match app.tools_hidden {
+        true => ("Show the toolbar", 1.),
+        false => ("Hide the toolbar", -1.),
+    };
+    let button = icon_button(ui, true, app.t(name), |p, c, stroke| {
+        let icon = Rect::from_center_size(c, vec2(18., 16.));
+        p.rect_stroke(icon, 3., stroke, egui::StrokeKind::Middle);
+        p.hline(icon.x_range(), icon.top() + 5., stroke);
+        let arrow = [[-3., -1.5 * side], [0., 1.5 * side], [3., -1.5 * side]];
+        draw_lines(p, c + vec2(0., 2.5), stroke, &[&arrow]);
+    });
+    if button.clicked() {
+        app.tools_hidden = !app.tools_hidden;
+    }
 }
 
 /// The tabs share the width. Many of them scroll, also with the wheel.
@@ -274,7 +296,7 @@ fn start_page(app: &mut FreeInkApp, ui: &mut egui::Ui, columns: usize) -> Option
 }
 
 fn card(app: &FreeInkApp, ui: &mut egui::Ui, note: &Note) -> bool {
-    let title = name(app, note);
+    let title = title_of(app, note);
     let (rect, card) = ui.allocate_exact_size(CARD, Sense::click());
     card.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, true, &title));
     let visuals = ui.visuals().clone();

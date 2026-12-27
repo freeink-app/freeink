@@ -36,7 +36,7 @@ const STEPS: [(&[&str], &str, &str); 12] = [
     (
         &["Shapes"],
         "Shapes and straight lines",
-        "Lines, arrows, rectangles, ellipses and triangles. The ruler at the end of this row makes every pen draw straight.",
+        "Click Shapes for 15 of them, as pictures. The ruler at the end of this row lies on the page: drag it, turn it by its ends, and draw along its sides.",
     ),
     (
         &["Text"],
@@ -283,6 +283,7 @@ mod tests {
             let mut app = app();
             app.lang = lang;
             let wide = walk(&mut app, vec2(1420., 920.));
+            app.tools_hidden = true; // the tour shows them all the same
             app.views.clear(); // as at the start: a small window begins without the sidebar
             let small = walk(&mut app, vec2(760., 440.));
             assert_ne!(wide, small);

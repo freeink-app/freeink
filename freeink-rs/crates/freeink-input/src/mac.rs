@@ -13,9 +13,9 @@ use std::ptr::NonNull;
 /// What the pen does in this event, at a place in window pixels. Nothing for a mouse.
 fn pen_event(event: &NSEvent, at: NSPoint, eraser_tip: bool) -> Option<PointerEvent> {
     let phase = match event.r#type() {
-        NSEventType::LeftMouseDown => PointerPhase::Down,
-        NSEventType::LeftMouseDragged => PointerPhase::Move,
-        NSEventType::LeftMouseUp => PointerPhase::Up,
+        NSEventType::LeftMouseDown | NSEventType::RightMouseDown => PointerPhase::Down,
+        NSEventType::LeftMouseDragged | NSEventType::RightMouseDragged => PointerPhase::Move,
+        NSEventType::LeftMouseUp | NSEventType::RightMouseUp => PointerPhase::Up,
         NSEventType::MouseMoved => PointerPhase::Hover,
         _ => return None,
     };
@@ -34,6 +34,7 @@ fn pen_event(event: &NSEvent, at: NSPoint, eraser_tip: bool) -> Option<PointerEv
         tilt_y: tilt.y * -90.0, // it counts upwards here
         twist: event.rotation().into(),
         eraser_tip,
+        right_button: event.r#type() == NSEventType::RightMouseDown,
         time_ms: 0.0, // the app stamps samples with its own frame clock
     })
 }
@@ -85,6 +86,9 @@ pub unsafe fn install_pen_monitor(view: NonNull<std::ffi::c_void>, queue: PenQue
     let kinds = NSEventMask::LeftMouseDown
         | NSEventMask::LeftMouseDragged
         | NSEventMask::LeftMouseUp
+        | NSEventMask::RightMouseDown
+        | NSEventMask::RightMouseDragged
+        | NSEventMask::RightMouseUp
         | NSEventMask::MouseMoved
         | NSEventMask::TabletProximity;
     // It watches for as long as the app runs.
