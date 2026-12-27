@@ -1,0 +1,11 @@
+version: 2
+updates:
+  # Only the installer for users of the old app comes from here, and changing it means testing their
+  # update again. So there are alerts, but no pull requests. Other folders need no entry.
+  - package-ecosystem: npm
+    directory: /legacy-electron
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 0
+    ignore:
+      - dependency-name: "*"

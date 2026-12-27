@@ -124,3 +124,24 @@ jobs:
           name: print-window
           path: print-window
           retention-days: 7
+
+  # A version on main that nobody has yet is published as soon as everything above has passed.
+  release:
+    name: Publish a new version
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [check-and-test, print-window]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - run: |
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' freeink-rs/Cargo.toml)
+          if gh release view "v$version" --json url --jq .url; then
+            echo "$version is out already"
+          else
+            gh workflow run rust-release.yml --ref main -f version="$version" -f publish=true -f bridge=false
+          fi

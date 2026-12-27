@@ -8,9 +8,13 @@ Use [Publish FreeInk Release](https://github.com/freeink-app/freeink/actions/wor
 2. Update `[workspace.package]` in [Cargo.toml](../freeink-rs/Cargo.toml) and its lockfile. Keep the workflow’s version default in sync. The workflow builds only this version, with exactly the libraries of the lockfile.
 3. Update [RELEASE-NOTES.md](RELEASE-NOTES.md) in English and Vietnamese. Include changes since the previous release, update instructions, file names and known limitations. This file becomes the GitHub release body.
 4. Run `cargo audit` in `freeink-rs` and look at every library with a known hole. The actions in the [workflows](../.github/workflows/) are pinned to a commit, so that nobody else can change them. Move them to newer ones from time to time.
-5. Run the [developer checks](DEVELOPING.md#build-and-test) and review [signing status](CODE-SIGNING.md). Commit the release changes to the branch you intend to publish.
+5. Run the [developer checks](DEVELOPING.md#build-and-test) and review [signing status](CODE-SIGNING.md). Commit the release changes to a branch and open a pull request to `main`.
 
 ## Test and publish
+
+`main` takes only commits that have passed all jobs of [Rust CI](../.github/workflows/rust-ci.yml) in a pull request. After the merge they run once more on `main`. If the version in `Cargo.toml` has no release yet, the last job starts the workflow below, which publishes it. So **merging a new version publishes it**, and a merge with the old number publishes nothing.
+
+Start the workflow by hand for a test, or if something in `legacy-electron` has changed. Do that before the merge, with **bridge** on.
 
 Open **Run workflow**, select the branch and enter the version without a leading `v`. Clear **Publish** for a test run. The form enables publishing by default.
 
