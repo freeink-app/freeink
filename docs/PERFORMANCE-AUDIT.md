@@ -35,10 +35,10 @@ When a change breaks `native.rs`, put the new way behind `@since` and keep the o
 | [Pages full of ink](../freeink-rs/crates/freeink-render/src/bands.rs) | Cut the rows with ink into bands for all processor cores, and draw all strokes in a row at once. Pencil, highlighter and erased ink get a layer of their own size before. The cores take the next piece when they are done, because some are three times as fast as others. | One core for the whole page, or equal shares, which wait for the slowest core |
 | [Pages out of view](../freeink-rs/crates/freeink-app/src/canvas.rs) | One spare page per frame, for 4 ms, and none in a frame that had to draw a page in view. | Opening a note draws its second page, too, before the first one shows |
 | [Notes in memory](../freeink-rs/crates/freeink-io/src/storage.rs) | A page is read while the next one comes from the disk, and its text is dropped at once. A point of ink takes 40 bytes and its list no spare room. | The text of a whole notebook in memory, or a larger `RawSample`: a full notebook of 200 pages has two million |
-| [Large files](../freeink-rs/crates/freeink-io/src/) | Ink for a PDF, and the pages of a `.freeink` file, are written and checked on all cores. | A long export on one core |
+| [Large files](../freeink-rs/crates/freeink-io/src/) | Ink for a PDF, and the pages of a `.freeink` file, are written and checked on all cores. Linked file checks and update checks read 64 KiB at a time. | A long export on one core, or keeping the ink of closed notes in memory after a backup |
 | [Frames](../freeink-rs/crates/freeink-app/src/main.rs) | Only one frame waits for the screen. On a Mac this keeps 60 frames per second, and shows ink up to 16 ms sooner than two. | A longer queue, or a frame that takes longer than the screen needs |
 | [Zoom](../freeink-rs/crates/freeink-app/src/state/pages.rs) | Reuse a valid page texture during zoom. After 150 ms, redraw at the new display scale within the GPU texture limit. | Rebuilding every page for every wheel event, or leaving text blurry after zoom settles |
-| [Ink and undo](../freeink-rs/crates/freeink-app/src/state/notes.rs) | Share unchanged items between history snapshots. Render the live gesture separately from finished content. | Strokes shifting on pen lift, or undo history copying every point on the page |
+| [Ink and undo](../freeink-rs/crates/freeink-app/src/state/notes.rs) | Share unchanged pages and items between history snapshots. After a cloud edit, match pages by ID and update only the changed pages in each step. Render the live gesture separately from finished content. | Strokes shifting on pen lift, or undo history copying every point on the page |
 | [Local saves](../freeink-rs/crates/freeink-io/src/storage.rs) | Store changed pages in SQLite, one row for each. Pages behind a new or deleted one only get a new number. The text of changed pages is made on all cores, 16 pages at a time. Schedule a save about a second after editing pauses, defer it during a stroke and retry failed saves. | Lost edits on note changes, false success messages, writes during a stroke, or the text of a whole notebook in memory |
 | [PDF](../freeink-rs/crates/freeink-io/src/pdf_import.rs) | Retain source pages for export and store PDF data separately from note JSON. | A rotated page exporting with misplaced ink, duplicate source data or flattened text |
 | [Printing](../freeink-rs/crates/freeink-app/src/print.rs) | A worker sends the pages, and another one asks the printers. A disconnected worker clears the active job. A Word file is laid out for the printer in a worker, too. | An interrupted Windows job permanently disabling Print |
@@ -52,6 +52,9 @@ cargo test --workspace
 cargo test -p freeink-app long_notes_scroll_through_every_page
 cargo test -p freeink-app edits_are_saved_after_a_pause_and_undo_shares_items
 cargo test -p freeink-app linked_file_changes_are_remembered_after_restart
+cargo test -p freeink-app only_the_open_note_is_in_memory
+cargo test -p freeink-app page_changes_keep_the_view_and_require_a_complete_note
+cargo test -p freeink-io links_and_text_move_with_their_part
 cargo test -p freeink-app a_print_job_that_crashed_does_not_block_the_next
 cargo test -p freeink-io --test io
 cargo test -p freeink-render --test render_pixels
