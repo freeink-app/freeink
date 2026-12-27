@@ -430,6 +430,8 @@ pub mod tests {
             let texts = |lang, size| texts(lang, size, "FreeInk Cloud", |app| open(app, state));
             for lang in [Language::En, Language::Vi] {
                 let button = match state {
+                    0 | 2 => "Sign in",
+                    1 => "Create account",
                     3 => "I have written it down",
                     5..=7 => "Cancel",
                     _ => "Close",
@@ -543,6 +545,14 @@ pub mod tests {
         click_text(&mut app, desktop, "New account");
         assert!(app.cloud.entry.way == Way::Create);
         app.cloud.entry.password = "abcd".into();
+        // The button leads to what is still missing.
+        let focus = || ctx.memory(|m| m.focused());
+        click_text(&mut app, desktop, "Create account");
+        assert_eq!(focus(), Some(auth::field_id("user")));
+        app.cloud.entry.user = "an".into();
+        click_text(&mut app, desktop, "Create account");
+        assert_eq!(focus(), Some(auth::field_id("password")));
+        assert!(!app.cloud.is_asking());
         let shown = visible_texts(&mut app, desktop);
         assert!(shown.contains("Invitation, if you have one"));
         assert!(shown.contains("4 of 10 letters"));

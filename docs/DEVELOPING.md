@@ -31,7 +31,7 @@ CI checks Windows, macOS and Linux. Public native downloads target Windows x64 a
 | Crate | Responsibility |
 | --- | --- |
 | [freeink-app](../freeink-rs/crates/freeink-app/src/) | The program: windows, tools, saving, printing, file associations and updates |
-| [freeink-input](../freeink-rs/crates/freeink-input/src/) | Pointer events, pen history, pressure and palm handling |
+| [freeink-input](../freeink-rs/crates/freeink-input/src/) | Pointer events, pressure and palm handling. winit knows no pen: `win32.rs` reads its samples from the window messages of Windows, and `mac.rs` from the mouse events of macOS |
 | [freeink-ink](../freeink-rs/crates/freeink-ink/src/) | The shape of a stroke: `smooth.rs` steadies the points, `ribbon.rs` gives them width and ends |
 | [freeink-core](../freeink-rs/crates/freeink-core/src/) | Notes, history, selection geometry, stroke splitting, validation and EN/VI strings |
 | [freeink-render](../freeink-rs/crates/freeink-render/src/) | `draw.rs` draws a page, `surface.rs` shows it with the stroke in progress and draws only the items that changed since the last time, `bands.rs` draws many strokes on all processor cores, `eraser.rs` takes away what was erased, plus text, PDF pages and image export |
@@ -48,7 +48,7 @@ Inside `freeink-app/src`:
 | `canvas.rs`, `canvas/` | The page area. `gesture.rs` is what the pen does to it, `selection.rs` the frame around what is selected, `text_box.rs` the box for typing, `marking.rs` the highlighter that follows the text, `word_text.rs` the caret in a Word file |
 | `window_windows.rs` | The size and the taskbar icon of the window on Windows, before it is shown |
 | `print.rs`, `print_windows.rs`, `print_mac.rs` | Printing: the pages and the job, and the printers of each system. The print window is `ui/print.rs` |
-| `cloud.rs`, `state/cloud.rs`, `ui/cloud.rs` | [FreeInk Cloud](#freeink-cloud): the thread that talks to the server, what the app does with its answers, and the window. `history.rs` beside each of them does the same for old versions |
+| `cloud.rs`, `state/cloud.rs`, `ui/cloud.rs` | [FreeInk Cloud](#freeink-cloud): the thread that talks to the server, what the app does with its answers, and the window, with signing in as `ui/cloud/auth.rs`. `history.rs` beside each of them does the same for old versions |
 | `updater.rs`, `updater/` | Finding a new version; `download.rs` gets its file and refuses one without the checksum of the release, `install.rs` puts it in place, and `rollback.rs` brings the old one back when it cannot start. An app for all users of a Windows PC gets the installer instead, which asks for an administrator, and has no way back |
 | `file_type.rs`, `instance.rs` | `.freeink` files and the icon in Explorer, and one running app at a time |
 
@@ -79,7 +79,7 @@ The general rules are in [AGENTS.md](../AGENTS.md). For this repository they mea
 - A Word file is printed like an imported PDF: the engine writes its text and pictures as a PDF, and the ink lies on it as items. It is opened a second time for that, on another thread, as it was just saved. If a font must not be put into a PDF, all pages become pictures.
 - The margin and the size in the print window become one rectangle on the sheet, `Printer::place`, which may be larger than what the printer reaches. A page of a note has the shape of Letter: on a longer sheet such as A4, `longer` lets its paper go on down to the end.
 - Printing on the Mac goes through CUPS: `print_mac.rs` places the pages on sheets of the chosen paper with Core Graphics, so they stay sharp. On Windows each page is drawn as a picture for the driver. To see the sheets without a printer, run `FREEINK_KEEP_PRINT=<file.pdf> cargo test -p freeink-app print` and open the file.
-- Ink in a Word file is an object in a paragraph (`w14:contentPart` with an InkML part), as Word writes it. The layout engine, [BetterOffice](https://crates.io/crates/betteroffice-docx-edit), only sees a thin picture in its place that tells where the paragraph is. Saving changes only the XML of the paragraphs that were edited, and reads the result again before it is written: if the text differs, the file is not touched.
+- Ink in a Word file is an object in a paragraph (`w14:contentPart` with an InkML part), as Word writes it. The layout engine, [BetterOffice](https://crates.io/crates/betteroffice-docx-edit), only sees a thin picture in its place that tells where the paragraph is. The app draws the ink itself above the page, on the screen as on paper: the engine shows a gray box for a picture that is too much for it, such as one long line. Saving changes only the XML of the paragraphs that were edited, and reads the result again before it is written: if the text differs, the file is not touched.
 - Add labels to [i18n.rs](../freeink-rs/crates/freeink-core/src/i18n.rs) and check both languages at the minimum window size.
 - When the app starts to send anything else, change the [privacy page](https://freeink.huythedev.com/privacy.html) of the website with the same release, in both languages, and its date.
 - Write texts for people who know little about computers: say what happens, with everyday words. No “sync”, “clipboard”, “DOCX” or “vector”.

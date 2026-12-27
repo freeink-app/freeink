@@ -22,8 +22,18 @@ pub fn appear(ctx: &Context, id: Id) -> f32 {
     progress(ctx, seen_since(ctx, id))
 }
 
+/// The part of `seconds` that is over since `id` came into view, for something that is drawn slowly.
+pub fn part_of(ctx: &Context, id: Id, seconds: f32) -> f32 {
+    let age = ctx.input(|i| i.time) - seen_since(ctx, id);
+    if ctx.style().animation_time <= 0. || age as f32 >= seconds {
+        return 1.;
+    }
+    ctx.request_repaint();
+    age as f32 / seconds
+}
+
 /// When `id` came into view. It has to be asked for in every frame.
-pub fn seen_since(ctx: &Context, id: Id) -> f64 {
+fn seen_since(ctx: &Context, id: Id) -> f64 {
     let (now, pass) = (ctx.input(|i| i.time), ctx.cumulative_pass_nr());
     let id = id.with("appear");
     ctx.data_mut(|d| {

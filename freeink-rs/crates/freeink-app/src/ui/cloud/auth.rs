@@ -67,7 +67,7 @@ pub(super) fn draw_auth(app: &mut FreeInkApp, ctx: &egui::Context) -> bool {
     done || (response.should_close() && !app.cloud.is_asking())
 }
 
-fn field_id(name: &str) -> Id {
+pub(super) fn field_id(name: &str) -> Id {
     Id::new(MODAL_ID).with(name)
 }
 
@@ -135,7 +135,7 @@ fn form_panel(app: &mut FreeInkApp, ui: &mut Ui) -> bool {
             others += 60.;
         }
         if app.cloud.entry.way == Way::Recover {
-            others += 30.;
+            others += 56.;
         }
         let mut submit = false;
         ScrollArea::vertical()

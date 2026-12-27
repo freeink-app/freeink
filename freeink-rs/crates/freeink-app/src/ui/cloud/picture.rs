@@ -9,15 +9,7 @@ const TIME: f32 = 1.6;
 
 /// Draws a laptop with a tablet in front of it. `behind` is the color around them.
 pub fn two_screens(ui: &Ui, room: Rect, behind: Color32) {
-    let ctx = ui.ctx();
-    let since = motion::seen_since(ctx, Id::new("two_screens"));
-    let mut written = 1.;
-    if ctx.style().animation_time > 0. {
-        written = ((ctx.input(|i| i.time) - since) as f32 / TIME).clamp(0., 1.);
-        if written < 1. {
-            ctx.request_repaint();
-        }
-    }
+    let written = motion::part_of(ui.ctx(), Id::new("two_screens"), TIME);
     let p = ui.painter();
     // For a picture that is 216 wide and 150 high.
     let size = vec2(216., 150.);
