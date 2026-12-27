@@ -738,6 +738,8 @@ fn ink_controls(app: &mut FreeInkApp, ui: &mut Ui) {
         ui.label(&label);
         ui.add_space(6.);
     }
+    // The names of the tools are longer with the letters of some computers.
+    let number = ui.available_width() >= 125.;
     ui.spacing_mut().slider_width = (ui.available_width() - 84.).clamp(54., 145.);
     ui.spacing_mut().interact_size.y = 20.;
     ui.spacing_mut().button_padding.y = 1.;
@@ -747,8 +749,8 @@ fn ink_controls(app: &mut FreeInkApp, ui: &mut Ui) {
     ui.visuals_mut().selection.bg_fill = accent;
     let (size, limits) = app.tool_size();
     let slider = egui::Slider::new(size, limits);
-    ui.add(slider.suffix(" px").trailing_fill(true))
-        .on_hover_text(label);
+    let slider = slider.suffix(" px").trailing_fill(true);
+    ui.add(slider.show_value(number)).on_hover_text(label);
 }
 
 #[cfg(test)]
