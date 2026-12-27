@@ -297,6 +297,16 @@ impl FreeInkApp {
                 };
             }
         }
+        #[cfg(target_os = "macos")]
+        {
+            use eframe::wgpu::rwh::{HasWindowHandle, RawWindowHandle};
+            if let Ok(RawWindowHandle::AppKit(w)) = cc.window_handle().map(|h| h.as_raw()) {
+                // SAFETY: eframe creates the app on the main thread, with this live view.
+                unsafe {
+                    freeink_input::mac::install_pen_monitor(w.ns_view, app.pen_queue.clone());
+                }
+            }
+        }
         app
     }
 

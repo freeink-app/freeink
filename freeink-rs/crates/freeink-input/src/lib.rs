@@ -1,12 +1,13 @@
 //! Unified low-latency pointer input pipeline for FreeInk.
 //!
 //! Provides mouse/touch velocity-pressure simulation, transient wet-layer
-//! stroke prediction, palm rejection, and (on Windows) direct `WM_POINTER`
-//! history retrieval at 240Hz+.
+//! stroke prediction, palm rejection, and all samples of the pen on Windows and macOS.
 
 use freeink_ink::{append_sample, clamp, InkTool, RawSample};
 use std::sync::{Arc, Mutex};
 
+#[cfg(target_os = "macos")]
+pub mod mac;
 #[cfg(windows)]
 pub mod win32;
 
@@ -42,7 +43,7 @@ pub struct PointerEvent {
     pub time_ms: f64,
 }
 
-/// Pen samples in physical window pixels, filled by the platform hook (Windows only).
+/// Pen samples in physical window pixels, filled by the hook for Windows or macOS.
 pub type PenQueue = Arc<Mutex<Vec<PointerEvent>>>;
 
 /// EMA velocity-to-pressure curve for mouse/touch so strokes feel organic
