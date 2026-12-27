@@ -6,7 +6,6 @@ use freeink_io::{
     save_library_backup, save_note_file, write_atomic, IoError,
 };
 use freeink_word::WordError;
-use sha2::{Digest, Sha256};
 use std::path::Path;
 use std::sync::Arc;
 
@@ -16,8 +15,7 @@ use super::{doc_stem, new_id, now_ms, FreeInkApp, LinkedFile, OLD_LIBRARY};
 /// Tells whether a file is still the one that was read or written here. Its time does not: cloud
 /// programs change that on files they only looked at.
 pub(super) fn fingerprint(path: &Path) -> std::io::Result<String> {
-    let hash = Sha256::digest(std::fs::read(path)?);
-    Ok(hash.iter().map(|b| format!("{b:02x}")).collect())
+    freeink_io::files::file_hash(&mut std::fs::File::open(path)?)
 }
 
 /// Whether two paths lead to one file: letter case, accents and links can differ. A file on a
@@ -485,9 +483,11 @@ impl FreeInkApp {
         let Some(id) = self.current_note().id.clone() else {
             return false;
         };
+        let Some(link) = self.linked_files.get(&id).filter(|l| !l.dirty) else {
+            return false;
+        };
         let now = fingerprint(path).ok();
-        let link = self.linked_files.get(&id);
-        if !link.is_some_and(|l| !l.dirty && l.seen != now) {
+        if link.seen == now {
             return false;
         }
         let Some(file) = self.read_linked(path) else {
@@ -521,6 +521,21 @@ impl FreeInkApp {
 mod tests {
     use super::*;
     use crate::state::tests::{app, has_text, typing};
+
+    #[test]
+    fn linked_file_fingerprints_include_the_last_partial_block() {
+        use sha2::{Digest, Sha256};
+        let path = std::env::temp_dir().join(format!("{}.freeink", new_id()));
+        let data = vec![42; 131_073];
+        std::fs::write(&path, &data).unwrap();
+        let hash = fingerprint(&path).unwrap();
+        std::fs::remove_file(path).unwrap();
+        let expected: String = Sha256::digest(data)
+            .iter()
+            .map(|b| format!("{b:02x}"))
+            .collect();
+        assert_eq!(hash, expected);
+    }
 
     #[test]
     fn linked_file_changes_are_remembered_after_restart() {

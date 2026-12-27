@@ -1,7 +1,6 @@
 //! Downloads the file of a release, and makes sure that it is this file.
 
 use super::{UpdateOffer, CURRENT_VERSION};
-use sha2::{Digest, Sha256};
 use std::fs::{self, File};
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
@@ -80,16 +79,8 @@ pub(super) fn check(file: &Path, digest: &str) -> Result<File, String> {
     let mut file = options
         .open(file)
         .map_err(|e| format!("Cannot read the download: {e}"))?;
-    let mut hash = Sha256::new();
-    let mut buf = [0u8; 65536];
-    loop {
-        match file.read(&mut buf) {
-            Ok(0) => break,
-            Ok(n) => hash.update(&buf[..n]),
-            Err(e) => return Err(format!("Cannot read the download: {e}")),
-        }
-    }
-    let hash: String = hash.finalize().iter().map(|b| format!("{b:02x}")).collect();
+    let hash = freeink_io::files::file_hash(&mut file)
+        .map_err(|e| format!("Cannot read the download: {e}"))?;
     if digest != format!("sha256:{hash}") {
         return Err("The download does not match the release".into());
     }

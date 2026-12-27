@@ -11,9 +11,10 @@ use image::metadata::Orientation;
 use image::{ColorType, ImageDecoder, ImageFormat, ImageReader};
 use rayon::prelude::*;
 use serde::Serialize;
+use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
 use std::fs;
-use std::io::{Cursor, Write};
+use std::io::{Cursor, Read, Write};
 use std::path::Path;
 use std::time::{SystemTime, UNIX_EPOCH};
 use uuid::Uuid;
@@ -21,6 +22,21 @@ use uuid::Uuid;
 const MAX_IMAGE_BYTES: u64 = 75 * 1024 * 1024;
 const MAX_NOTE_BYTES: u64 = 1024 * 1024 * 1024;
 const MAX_IMAGE_PIXELS: u64 = 100_000_000;
+
+/// Hash an open file without keeping a second copy of it in memory.
+pub fn file_hash(file: &mut fs::File) -> std::io::Result<String> {
+    let mut hash = Sha256::new();
+    let mut buf = [0u8; 65536];
+    loop {
+        match file.read(&mut buf) {
+            Ok(0) => break,
+            Ok(n) => hash.update(&buf[..n]),
+            Err(e) if e.kind() == std::io::ErrorKind::Interrupted => continue,
+            Err(e) => return Err(e),
+        }
+    }
+    Ok(hash.finalize().iter().map(|b| format!("{b:02x}")).collect())
+}
 
 #[derive(Debug, Clone)]
 pub struct ImportedImage {
@@ -93,8 +109,9 @@ pub fn write_atomic(path: &Path, bytes: &[u8]) -> Result<(), IoError> {
 }
 
 fn files_as_text(notes: &[Note]) -> BTreeMap<String, String> {
-    let files = notes.iter().flat_map(Note::files);
+    let files: BTreeMap<_, _> = notes.iter().flat_map(Note::files).collect();
     files
+        .into_iter()
         .map(|(id, data)| (id, BASE64.encode(&*data)))
         .collect()
 }
