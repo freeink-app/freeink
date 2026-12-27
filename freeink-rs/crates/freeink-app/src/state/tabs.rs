@@ -46,10 +46,19 @@ impl FreeInkApp {
         }
     }
 
-    pub(super) fn remember_view(&mut self) {
+    /// The note in front makes room for the one with this id, or is read again.
+    pub(super) fn leave_tab(&mut self, next: Option<&str>) {
+        let history = std::mem::take(&mut self.history);
         let view = (self.current_page_idx, self.pan, self.zoom);
+        let last = self.left.take();
         if let Some(tab) = self.tab.and_then(|tab| self.tabs.get_mut(tab)) {
             tab.view = Some(view);
+            if next != Some(&tab.note) {
+                self.left = Some((tab.note.clone(), history));
+            }
+        }
+        if let Some((_, history)) = last.filter(|(id, _)| next == Some(id)) {
+            self.history = history;
         }
     }
 
@@ -75,6 +84,7 @@ impl FreeInkApp {
 
     /// Takes away the tab of a note, for example because the note was deleted.
     pub(super) fn drop_tab(&mut self, id: &str) {
+        self.left.take_if(|(left, _)| left == id);
         let Some(at) = self.tabs.iter().position(|tab| tab.note == id) else {
             return;
         };
@@ -148,7 +158,7 @@ impl FreeInkApp {
 #[cfg(test)]
 mod tests {
     use super::Tab;
-    use crate::state::tests::app;
+    use crate::state::tests::{app, has_text, typing};
     use crate::state::FreeInkApp;
     use freeink_core::{Note, PageTemplate};
     use freeink_io::NotebookStore;
@@ -182,6 +192,21 @@ mod tests {
         assert_eq!((app.pan.y, app.zoom), (-700., 1.5));
         app.next_tab(1);
         assert_eq!((app.tab, app.zoom), (Some(0), 0.5));
+
+        // Undo goes on after a look at another note.
+        app.text_edit = typing(None, "answer");
+        app.commit_text_edit();
+        open(&mut app, "b");
+        assert!(!app.history.can_undo());
+        open(&mut app, "a");
+        assert!(has_text(app.current_note(), "answer"));
+        app.undo();
+        assert!(!has_text(app.current_note(), "answer"));
+        app.redo();
+        app.save_pending();
+        open(&mut app, "b");
+        open(&mut app, "a");
+        assert!(has_text(app.current_note(), "answer"));
 
         // The next one comes to the front, at the end the one before.
         app.close_tab(0);

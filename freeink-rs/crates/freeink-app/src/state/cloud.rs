@@ -375,6 +375,8 @@ impl FreeInkApp {
             }
         }
         if !is_open {
+            // Undo would take back what comes now.
+            self.left.take_if(|(left, _)| left == id);
             // Its last save may have failed, and it stayed in memory.
             let note = self.notes.iter_mut().find(|n| is_this(n));
             if let (Ok(st), Some(note)) = (&self.store, note.filter(|n| !n.pages.is_empty())) {

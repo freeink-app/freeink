@@ -338,6 +338,23 @@ fn closed_notes_change_and_go_away() {
 }
 
 #[test]
+fn undo_after_a_look_at_another_note_keeps_what_came_meanwhile() {
+    let Some((_server, [mut first, mut second])) = two_computers() else {
+        return;
+    };
+    second.write("b");
+    second.look();
+    first.look();
+    second.app.create_note("Other".into(), PageTemplate::Blank);
+    first.write("c");
+    first.look();
+    second.look();
+    second.open("Chemistry");
+    second.app.undo();
+    assert_eq!(second.pages(), ["a b c"]);
+}
+
+#[test]
 fn the_start_page_stays_while_the_note_below_it_changes() {
     let Some((_server, [mut first, mut second])) = two_computers() else {
         return;

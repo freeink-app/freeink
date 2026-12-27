@@ -124,6 +124,9 @@ pub struct FreeInkApp {
     pub word: Option<WordDoc>,
     pub linked_files: HashMap<String, LinkedFile>,
     pub history: HistoryStack,
+    /// That of the note that was open before, for somebody who goes to and fro. Only of one: it
+    /// keeps all pages in memory.
+    pub left: Option<(String, HistoryStack)>,
     pub lang: Language,
 
     pub resources: RenderResources,
@@ -389,6 +392,7 @@ impl FreeInkApp {
             word: None,
             linked_files,
             history: HistoryStack::new(),
+            left: None,
             lang: Language::En,
             resources: RenderResources::new(),
             views: HashMap::new(),

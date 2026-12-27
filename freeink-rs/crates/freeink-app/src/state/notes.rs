@@ -310,7 +310,8 @@ impl FreeInkApp {
 
     /// Shows a note that is in memory, and closes the others.
     pub(super) fn show_note(&mut self, idx: usize, word: Option<WordDoc>) {
-        self.remember_view();
+        let id = self.notes[idx].id.clone();
+        self.leave_tab(id.as_deref());
         // No picture of the pages of a file may stay.
         let other_pages = self.word.is_some() || word.is_some();
         self.word = word;
@@ -324,7 +325,6 @@ impl FreeInkApp {
         }
         self.current_note_idx = idx;
         self.current_page_idx = 0;
-        self.history.clear();
         self.selection.clear();
         self.resources.images.clear();
         self.resources.pdfs.clear();
