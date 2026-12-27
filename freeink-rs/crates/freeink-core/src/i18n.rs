@@ -65,6 +65,31 @@ pub fn tr(lang: Language, key: &str) -> String {
         "Remove folder, keep its notes" => "Bỏ thư mục, giữ ghi chú",
         "Along the ruler or with Shift: a straight line" => "Vẽ theo thước hoặc giữ Shift: nét thẳng",
         "Open notes" => "Ghi chú đang mở",
+        "Settings" => "Cài đặt",
+        "Settings…" => "Cài đặt…",
+        "General" => "Chung",
+        "Screen" => "Màn hình",
+        "Pen and writing" => "Bút và nét viết",
+        "Backup and sync" => "Sao lưu và đồng bộ",
+        "Version of FreeInk" => "Phiên bản FreeInk",
+        "Toolbar" => "Thanh công cụ",
+        "In one row, the tools are at the top beside the name of the note" => {
+            "Khi gọn một hàng, công cụ nằm trên cùng, cạnh tên ghi chú"
+        }
+        "With names" => "Có tên công cụ",
+        "In one row" => "Gọn một hàng",
+        "Full screen" => "Toàn màn hình",
+        "Leave full screen" => "Thoát toàn màn hình",
+        "Only the page and the tools ({keys})" => "Chỉ còn trang giấy và công cụ ({keys})",
+        "The same notes on all your computers" => "Ghi chú giống nhau trên mọi máy của bạn",
+        "A copy of all notes every day, also on a USB drive" => {
+            "Mỗi ngày một bản sao của mọi ghi chú, cả trên USB"
+        }
+        "Open…" => "Mở…",
+        "Pens and colors beside your hand. Drag it where you like" => {
+            "Bút và màu ngay cạnh tay. Kéo tới chỗ nào cũng được"
+        }
+        "Numbers for a report when drawing is slow" => "Các con số để báo lỗi khi vẽ bị chậm",
         "Hide the toolbar" => "Thu gọn thanh công cụ",
         "Show the toolbar" => "Hiện thanh công cụ",
         "Close tab" => "Đóng thẻ",

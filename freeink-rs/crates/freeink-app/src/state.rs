@@ -26,6 +26,7 @@ mod export;
 mod files;
 mod first_notes;
 mod folders;
+mod full_screen;
 mod items;
 mod notes;
 mod old_notes;
@@ -202,7 +203,11 @@ pub struct FreeInkApp {
     pub dark: Option<bool>,
     /// The button that floats over the page.
     pub float: crate::ui::float::FloatTools,
+    /// The tools are in the bar at the top, see `is_compact`.
     pub tools_hidden: bool,
+    /// Whether the colors and the width are open below that bar.
+    pub ink_open: bool,
+    pub full_screen: Option<full_screen::FullScreen>,
     pub saved_settings: Settings,
     pub ruler: bool,
     /// The Shift key makes the line in progress straight.
@@ -255,6 +260,8 @@ pub struct FreeInkApp {
     pub rename_modal: RenameModalState,
     pub password_modal: PasswordModal,
     pub show_help: bool,
+    /// The window with the settings, and what it shows of them.
+    pub settings: Option<crate::ui::settings::Group>,
     pub show_shortcuts: bool,
     /// The step of the tour that is shown.
     pub tour: Option<usize>,
@@ -366,6 +373,7 @@ impl FreeInkApp {
             || !self.password_modal.files.is_empty()
             || self.export_modal.open
             || self.show_help
+            || self.settings.is_some()
             || self.show_shortcuts
             || self.tour.is_some()
             || self.print_dialog.is_some()
@@ -486,6 +494,8 @@ impl FreeInkApp {
             dark: None,
             float: Default::default(),
             tools_hidden: false,
+            ink_open: false,
+            full_screen: None,
             saved_settings: Settings::default(),
             ruler: false,
             straight: false,
@@ -551,6 +561,7 @@ impl FreeInkApp {
                 title: String::new(),
             },
             show_help: false,
+            settings: None,
             show_shortcuts: false,
             tour: None,
             printing: None,

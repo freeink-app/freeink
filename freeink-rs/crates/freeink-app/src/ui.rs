@@ -18,6 +18,7 @@ pub mod overview;
 pub mod print;
 pub mod report;
 pub mod ribbon;
+pub mod settings;
 pub mod sidebar;
 pub mod tabs;
 pub mod topbar;
@@ -591,9 +592,13 @@ mod tests {
             assert_eq!(app.sidebar_open, sidebar);
             for (choice, theme) in [("Light", egui::Theme::Light), ("Dark", egui::Theme::Dark)] {
                 app.dark = Some(theme == egui::Theme::Light);
+                app.settings = Some(settings::Group::General);
+                (0..2).for_each(|_| drop(frame(&mut app, vec![])));
+                click(&mut app, choice);
+                app.settings = None;
+                frame(&mut app, vec![]);
                 let options = egui::pos2(size.x - 33., 30.);
                 press(&mut app, options);
-                click(&mut app, choice);
                 let entries = frame(&mut app, vec![]).shapes;
                 // "Delete page" is gray: there is only one.
                 for name in ["Delete page", "Check for updates"] {
@@ -644,7 +649,28 @@ mod tests {
                 };
                 assert_eq!(panel("freeink_tabs").top(), top);
                 assert_eq!(app.view_size.y, height + tabs.top() - top);
+                assert_eq!(app.is_compact(), hidden);
+                if hidden && size.x > 1000. {
+                    // They are in the bar at the top instead.
+                    let id = egui::Id::new(("tour", "Pencil"));
+                    let marks = ctx.data(|d| d.get_temp::<Rect>(id)).unwrap();
+                    assert!(panel("freeink_topbar").contains_rect(marks), "{marks:?}");
+                    app.tool = crate::state::ActiveTool::Pen;
+                    press(&mut app, marks.center());
+                    assert_eq!(app.tool, crate::state::ActiveTool::Pencil);
+                }
             }
+            // Full screen has nothing but that bar and the page, and brings back the rest.
+            app.toggle_full_screen(&ctx);
+            for _ in 0..15 {
+                frame(&mut app, vec![]);
+            }
+            assert!(!app.sidebar_open && app.view_size.y == size.y - HEAD_HEIGHT);
+            app.toggle_full_screen(&ctx);
+            for _ in 0..15 {
+                frame(&mut app, vec![]);
+            }
+            assert!(app.sidebar_open && app.view_size.y == height);
             click(&mut app, "New note");
             assert!(app.new_note_modal.open);
             frame(&mut app, vec![]);

@@ -1,7 +1,7 @@
 //! The row of open notes under the tools, and the start page when none is open.
 
 use crate::state::FreeInkApp;
-use crate::ui::topbar::MOD;
+use crate::ui::topbar::{full_screen_button, MOD};
 use crate::ui::{
     bold, chevron, draw_lines, icon_button, motion, muted, paper_preview, primary, right_menu,
     roomy_menu, secondary,
@@ -43,6 +43,7 @@ pub fn draw_tabs(app: &mut FreeInkApp, ctx: &egui::Context) {
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 if app.overview.is_none() {
                     tools_button(app, ui);
+                    full_screen_button(app, ui);
                 }
                 if titles.len() > 1 {
                     list(app, ui, &titles, &mut action);

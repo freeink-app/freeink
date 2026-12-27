@@ -1,13 +1,14 @@
-use crate::state::{doc_stem, ActiveTool, FreeInkApp};
+use crate::state::{doc_stem, FreeInkApp};
+use crate::ui::ribbon::compact_tools;
+use crate::ui::settings::settings_entry;
 use crate::ui::tour::mark;
 use crate::ui::update::{update_button, update_entry};
 use crate::ui::{
-    bar, checkbox, choices, divider, icon_button, menu_arrow, menu_title, muted, primary,
-    right_menu, HEAD_HEIGHT,
+    bar, divider, draw_lines, icon_button, menu_arrow, menu_title, muted, primary, right_menu,
+    HEAD_HEIGHT,
 };
 use egui::{vec2, Button, Color32, RichText, Stroke};
-use freeink_core::{tr, tr_message, Language};
-use freeink_ink::SmoothingLevel;
+use freeink_core::tr_message;
 
 pub const MOD: &str = if cfg!(target_os = "macos") {
     "Cmd"
@@ -50,27 +51,45 @@ pub fn draw_topbar(app: &mut FreeInkApp, ctx: &egui::Context) {
             let wide = ui.available_width() >= 780.;
             // The buttons first: the title gets what is left.
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                options_menu(app, ui);
-                if !app.is_home() {
+                // In a narrow window the tools are worth more than what can be in the menu.
+                let tight = app.is_compact() && !wide;
+                options_menu(app, ui, tight);
+                if app.full_screen.is_some() {
+                    full_screen_button(app, ui);
+                }
+                if !app.is_home() && !tight {
                     let export = ui.add_enabled(app.word.is_none(), primary(app.t("Export")));
                     mark(ui, "Export", export.rect);
                     if export.on_hover_text(format!("{MOD}+E")).clicked() {
                         app.open_export_modal();
                     }
                 }
-                let import = ui.button(app.t("Import"));
-                mark(ui, "Import", import.rect);
-                if import.on_hover_text(format!("{MOD}+O")).clicked() {
-                    app.open_file_dialog();
+                if !tight {
+                    let import = ui.button(app.t("Import"));
+                    mark(ui, "Import", import.rect);
+                    if import.on_hover_text(format!("{MOD}+O")).clicked() {
+                        app.open_file_dialog();
+                    }
                 }
                 if !app.is_home() {
-                    save_menu(app, ui);
+                    if !tight {
+                        save_menu(app, ui);
+                    }
                     divider(ui);
                     redo_button(app, ui);
                     undo_button(app, ui);
                 }
                 // What the title and what is before it need.
                 let title = if app.sidebar_open { 180. } else { 290. };
+                if app.is_compact() {
+                    divider(ui);
+                    let name = match tight {
+                        true => 0.,
+                        false => title_width(app, ui).min(220.) + 90.,
+                    };
+                    let before = if app.sidebar_open { 0. } else { 110. };
+                    compact_tools(app, ui, ui.available_width() - name - before);
+                }
                 update_button(app, ui, ui.available_width() - title);
                 ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
                     title_and_status(app, ui, wide);
@@ -93,24 +112,22 @@ fn title_and_status(app: &mut FreeInkApp, ui: &mut egui::Ui, wide: bool) {
         return;
     }
     // Without room for a name it is only in the sidebar beside it.
-    let room = ui.available_width() - if wide { 120. } else { 24. };
-    if room >= 20. {
+    let room = ui.available_width() - if wide { 90. } else { 24. };
+    if room >= 88. {
         title(app, ui, room);
     }
     status(app, ui, wide);
 }
 
+fn title_width(app: &FreeInkApp, ui: &egui::Ui) -> f32 {
+    let text = app.library_note().title.clone();
+    let font = crate::ui::bold(17.);
+    let text = ui.painter().layout_no_wrap(text, font, Color32::WHITE);
+    (text.size().x.max(88.) + 4.).min(360.)
+}
+
 fn title(app: &mut FreeInkApp, ui: &mut egui::Ui, room: f32) {
-    let text_width = ui
-        .painter()
-        .layout_no_wrap(
-            app.library_note().title.clone(),
-            crate::ui::bold(17.),
-            Color32::WHITE,
-        )
-        .size()
-        .x;
-    let title_width = (text_width.max(88.) + 4.).min(room).min(360.);
+    let title_width = title_width(app, ui).min(room);
     let mut title = app.library_note().title.clone();
     let title_resp = ui
         .add(
@@ -196,8 +213,7 @@ fn status(app: &mut FreeInkApp, ui: &mut egui::Ui, wide: bool) {
     }
 }
 
-fn options_menu(app: &mut FreeInkApp, ui: &mut egui::Ui) {
-    let lang = app.lang;
+fn options_menu(app: &mut FreeInkApp, ui: &mut egui::Ui, tight: bool) {
     let options = icon_button(ui, true, app.t("Options"), |p, c, stroke| {
         for x in [-6., 0., 6.] {
             p.circle_filled(c + vec2(x, 0.), 1.8, stroke.color);
@@ -208,59 +224,34 @@ fn options_menu(app: &mut FreeInkApp, ui: &mut egui::Ui) {
     }
     right_menu(ui, &options, |ui| {
         ui.set_width(272.);
-        let setting = |ui: &mut egui::Ui, name: String| {
-            ui.add_space(4.);
-            ui.horizontal(|ui| {
-                ui.add_space(10.);
-                ui.label(RichText::new(name).size(12.5).color(muted(ui)));
-            });
-        };
-        setting(ui, app.t("Theme"));
-        let themes = [
-            (None, app.t("System")),
-            (Some(false), app.t("Light")),
-            (Some(true), app.t("Dark")),
-        ];
-        choices(ui, &mut app.dark, themes);
-        setting(ui, app.t("Language"));
-        let languages = [
-            (Language::Vi, "Tiếng Việt".into()),
-            (Language::En, "English".into()),
-        ];
-        choices(ui, &mut app.lang, languages);
-        setting(ui, app.t("Ink smoothing"));
-        let levels = [
-            (SmoothingLevel::Off, app.t("Off")),
-            (SmoothingLevel::Natural, app.t("Natural")),
-            (SmoothingLevel::Smooth, app.t("Smooth")),
-        ];
-        choices(ui, &mut app.smoothing, levels);
-        setting(ui, app.t("While the right button is held"));
-        use ActiveTool::{Lasso, ObjectEraser, PixelEraser, SquareLasso};
-        for kinds in [[PixelEraser, ObjectEraser], [Lasso, SquareLasso]] {
-            let kinds = kinds.map(|kind| (kind, app.t(kind.name())));
-            choices(ui, &mut app.right_tool, kinds);
-        }
-        ui.add_space(4.);
-        let toggle = |ui: &mut egui::Ui, on: &mut bool, text| {
-            ui.horizontal(|ui| {
-                ui.add_space(10.);
-                checkbox(ui, on, text)
-            })
-            .inner
-        };
-        toggle(ui, &mut app.pressure, tr(lang, "Pen pressure"))
-            .on_hover_text(tr(lang, "Off draws every stroke at one width"));
-        toggle(
-            ui,
-            &mut app.float.shown,
-            tr(lang, "Floating button with quick tools"),
-        );
-        toggle(ui, &mut app.show_hud, tr(lang, "Show drawing speed"));
-        ui.separator();
         if app.word.is_none() && !app.is_home() {
             page_actions(app, ui);
         }
+        if tight {
+            for (name, key, open) in [
+                ("Import", "O", FreeInkApp::open_file_dialog as fn(&mut _)),
+                ("Export", "E", FreeInkApp::open_export_modal),
+            ] {
+                let keys = RichText::new(format!("{MOD}+{key}")).color(muted(ui));
+                let works = name == "Import" || app.word.is_none();
+                let entry = Button::new(app.t(name)).shortcut_text(keys);
+                if ui.add_enabled(works, entry).clicked() {
+                    open(app);
+                    ui.memory_mut(|m| m.close_popup());
+                }
+            }
+            ui.separator();
+        }
+        let full = app.t(match app.full_screen {
+            Some(_) => "Leave full screen",
+            None => "Full screen",
+        });
+        let keys = RichText::new("F11").color(muted(ui));
+        if ui.add(Button::new(full).shortcut_text(keys)).clicked() {
+            app.toggle_full_screen(ui.ctx());
+            ui.memory_mut(|m| m.close_popup());
+        }
+        settings_entry(app, ui);
         if app.library_path().is_some() && ui.button("FreeInk Cloud…").clicked() {
             app.open_cloud_dialog();
             ui.memory_mut(|m| m.close_popup());
@@ -384,6 +375,25 @@ pub fn undo_button(app: &mut FreeInkApp, ui: &mut egui::Ui) {
 pub fn redo_button(app: &mut FreeInkApp, ui: &mut egui::Ui) {
     if history_button(ui, app.can_redo(), app.t("Redo"), -1.) {
         app.redo();
+    }
+}
+
+/// Four corners: they point outwards, or inwards to leave it.
+pub fn full_screen_button(app: &mut FreeInkApp, ui: &mut egui::Ui) {
+    let (name, tip) = match app.full_screen {
+        Some(_) => ("Leave full screen", 3.),
+        None => ("Full screen", 8.),
+    };
+    let name = format!("{}   F11", app.t(name));
+    let button = icon_button(ui, true, name, |p, c, stroke| {
+        let bend = 11. - tip;
+        for (x, y) in [(-1., -1.), (1., -1.), (1., 1.), (-1., 1.)] {
+            let corner = [[bend * x, tip * y], [tip * x, tip * y], [tip * x, bend * y]];
+            draw_lines(p, c, stroke, &[&corner]);
+        }
+    });
+    if button.clicked() {
+        app.toggle_full_screen(ui.ctx());
     }
 }
 
