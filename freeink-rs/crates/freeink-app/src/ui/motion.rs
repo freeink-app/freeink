@@ -19,16 +19,20 @@ pub fn progress(ctx: &Context, since: f64) -> f32 {
 
 /// `progress` since `id` came into view.
 pub fn appear(ctx: &Context, id: Id) -> f32 {
+    progress(ctx, seen_since(ctx, id))
+}
+
+/// When `id` came into view. It has to be asked for in every frame.
+pub fn seen_since(ctx: &Context, id: Id) -> f64 {
     let (now, pass) = (ctx.input(|i| i.time), ctx.cumulative_pass_nr());
     let id = id.with("appear");
-    let since = ctx.data_mut(|d| {
+    ctx.data_mut(|d| {
         let seen = d.get_temp::<(f64, u64)>(id);
         let since = seen.filter(|(_, last)| last + 1 >= pass);
         let since = since.map_or(now, |(since, _)| since);
         d.insert_temp(id, (since, pass));
         since
-    });
-    progress(ctx, since)
+    })
 }
 
 /// Where to paint something that has its place at `to`: on the way there after the place changed.

@@ -1,6 +1,7 @@
 //! The window of FreeInk Cloud: signing in, and what goes on there.
 
 mod auth;
+mod picture;
 
 use crate::state::{now_ms, FreeInkApp, View};
 use crate::ui::{bold, checkbox, field, hint, modals::dialog, muted, primary, secondary, RED};
