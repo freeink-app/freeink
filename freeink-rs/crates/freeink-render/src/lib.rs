@@ -16,10 +16,7 @@ pub mod resources;
 mod surface;
 
 pub use cosmic_text::{fontdb, Command as OutlineCommand};
-pub use draw::{
-    build_ribbon_path, color_from_hex, draw_item, draw_item_with_resources, draw_paper_template,
-    draw_stroke_on_pixmap,
-};
+pub use draw::{draw_item, draw_paper_template, draw_stroke_on_pixmap};
 pub use pdf_pages::{guarded, pdf_page_infos, PdfPageInfo, PdfPictures, PROTECTED};
 pub use picture::{strokes_png, strokes_svg};
 pub use resources::{ImageCache, RenderResources, TextCluster, TextEngine, TEXT_EM};

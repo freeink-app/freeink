@@ -285,8 +285,8 @@ impl FreeInkApp {
                 _ if tap => app.hits(it, x, y),
                 _ if it.is_locked() => false,
                 Item::Stroke { points, .. } => {
-                    let (first, last) = (&points[..1], &points[points.len() - 1..]);
-                    let mut parts = first.iter().chain(points).zip(points.iter().chain(last));
+                    let before = points.first().into_iter().chain(points);
+                    let mut parts = before.zip(points.iter().chain(points.last()));
                     parts.any(|(a, b)| {
                         // Most ink is far away.
                         let [from, to] = [a, b].map(|p| egui::pos2(p.x as f32, p.y as f32));

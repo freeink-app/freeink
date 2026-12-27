@@ -1,4 +1,4 @@
-//! Pure-Rust vector `%PDF-1.4` exporter matching `vector-pdf.js`.
+//! Writes a note as a PDF with vectors.
 //!
 //! Emits smooth cubic-Bézier spline ribbons inside isolated transparency Form
 //! XObjects, `/BM /Multiply` highlighters on light paper, `/SMask /Luminosity`

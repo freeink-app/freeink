@@ -347,13 +347,13 @@ impl View {
         places.find(|p| self.caret(p).is_some_and(|c| c.page == page))
     }
 
-    /// The paragraph before or after the one of a place, at its start.
     /// The start of the document, also when that is in a table.
     pub fn first(&self) -> Option<Place> {
         let first = self.lines.iter().min_by_key(|l| l.start)?;
         Some(first.place(first.start))
     }
 
+    /// The paragraph before or after the one of a place, at its start.
     pub fn beside(&self, place: &Place, back: bool) -> Option<Place> {
         let here = self.span(place)?.start;
         let lines = self.lines.iter();
@@ -436,7 +436,6 @@ fn side(n: &serde_json::Number) -> f64 {
     n.as_f64().unwrap_or(0.0)
 }
 
-/// The first and the last position in the text of a page.
 /// The engine colors each letter on its own, with a thin gap at places between two dots.
 fn join_highlights(primitives: &mut Vec<Primitive>) {
     let number = |n: &serde_json::Number| n.as_f64().unwrap_or(0.0);
@@ -461,6 +460,7 @@ fn join_highlights(primitives: &mut Vec<Primitive>) {
     }
 }
 
+/// The first and the last position in the text of a page.
 fn span_of(page: &DisplayPage) -> Option<(i64, i64)> {
     match page.position_span {
         Some([from, to]) => Some((from, to)),

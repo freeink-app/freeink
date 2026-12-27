@@ -42,8 +42,8 @@ fn without_pdfs(pages: &[Page]) -> Vec<Page> {
 }
 
 /// Up to 1.5.0 a picture could lose its place and size while it was resized, and up to 1.5.1 its
-/// eraser marks. They were saved as `null`, which keeps the whole note from opening. Nobody could see such an item or eraser mark any
-/// more, so only that is left out.
+/// eraser marks. They were saved as `null`, which keeps the whole note from opening. Nobody could
+/// see such an item or eraser mark any more, so only that is left out.
 fn without_lost_items(json: &str) -> serde_json::Result<Page> {
     let mut page: Value = serde_json::from_str(json)?;
     if let Some(items) = page.get_mut("items").and_then(Value::as_array_mut) {

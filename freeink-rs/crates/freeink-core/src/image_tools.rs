@@ -1,10 +1,6 @@
 use crate::model::{ErasureMask, Item, MAX_ITEM_SIZE, PAGE_W};
+use freeink_ink::clamp;
 use serde::{Deserialize, Serialize};
-
-#[inline]
-fn clamp(n: f64, lo: f64, hi: f64) -> f64 {
-    n.max(lo).min(hi)
-}
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct BoxRect {

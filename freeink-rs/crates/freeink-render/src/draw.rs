@@ -18,7 +18,7 @@ use tiny_skia::{
     PixmapMut, PixmapPaint, Rect, Stroke, Transform,
 };
 
-pub fn color_from_hex(hex: &str, alpha: f32) -> Color {
+fn color_from_hex(hex: &str, alpha: f32) -> Color {
     let [r, g, b, _] = parse_rgba8(hex);
     Color::from_rgba8(r, g, b, (alpha.clamp(0.0, 1.0) * 255.0).round() as u8)
 }
@@ -56,7 +56,7 @@ fn push_arc_cubics(pb: &mut PathBuilder, cx: f64, cy: f64, r: f64, a0: f64, a1: 
     }
 }
 
-pub fn build_ribbon_path(ribbon: &Ribbon) -> Option<Path> {
+pub(crate) fn build_ribbon_path(ribbon: &Ribbon) -> Option<Path> {
     let mut pb = PathBuilder::new();
     match ribbon {
         Ribbon::Dot { x, y, r } => {
@@ -504,7 +504,7 @@ pub(crate) fn item_rect(
     DirtyRect::around(b, scale, pixmap)
 }
 
-pub fn draw_item_with_resources(
+fn draw_item_with_resources(
     pixmap: &mut Pixmap,
     item: &Item,
     template: PageTemplate,

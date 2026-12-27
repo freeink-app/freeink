@@ -209,6 +209,22 @@ fn export_options(app: &mut FreeInkApp, ui: &mut egui::Ui) {
 }
 
 pub fn draw_modals(app: &mut FreeInkApp, ctx: &egui::Context) {
+    draw_export(app, ctx);
+    draw_new_note(app, ctx);
+    draw_rename(app, ctx);
+    draw_password(app, ctx);
+    crate::ui::backup::draw_backup(app, ctx);
+    crate::ui::cloud::draw_cloud(app, ctx);
+    crate::ui::history::draw_history(app, ctx);
+    crate::ui::help::draw_help(app, ctx);
+    crate::ui::report::draw_report(app, ctx);
+    crate::ui::print::draw_print(app, ctx);
+    crate::ui::print::draw_print_backs(app, ctx);
+    draw_shortcuts(app, ctx);
+    draw_toast(app, ctx);
+}
+
+fn draw_export(app: &mut FreeInkApp, ctx: &egui::Context) {
     let lang = app.lang;
     if app.export_modal.open {
         let close = dialog(ctx, app.t("Export note"), 520., |ui| {
@@ -269,8 +285,10 @@ pub fn draw_modals(app: &mut FreeInkApp, ctx: &egui::Context) {
             app.export_modal.open = false;
         }
     }
+}
 
-    // New Note Modal
+fn draw_new_note(app: &mut FreeInkApp, ctx: &egui::Context) {
+    let lang = app.lang;
     if app.new_note_modal.open {
         let close = dialog(ctx, app.t("New note"), 406., |ui| {
             let enter = title_input(
@@ -351,8 +369,10 @@ pub fn draw_modals(app: &mut FreeInkApp, ctx: &egui::Context) {
             app.new_note_modal.open = false;
         }
     }
+}
 
-    // Rename Modal
+fn draw_rename(app: &mut FreeInkApp, ctx: &egui::Context) {
+    let lang = app.lang;
     if app.rename_modal.open {
         let close = dialog(ctx, app.t("Rename"), 340., |ui| {
             let enter = title_input(
@@ -395,7 +415,10 @@ pub fn draw_modals(app: &mut FreeInkApp, ctx: &egui::Context) {
             app.rename_modal.open = false;
         }
     }
+}
 
+fn draw_password(app: &mut FreeInkApp, ctx: &egui::Context) {
+    let lang = app.lang;
     if let Some(path) = app.password_modal.files.last() {
         let file = path.file_name().unwrap_or_default().to_string_lossy();
         let text = app.tf("\"{file}\" opens only with its password.", "file", file);
@@ -428,16 +451,9 @@ pub fn draw_modals(app: &mut FreeInkApp, ctx: &egui::Context) {
             app.password_modal.password.clear();
         }
     }
+}
 
-    crate::ui::backup::draw_backup(app, ctx);
-    crate::ui::cloud::draw_cloud(app, ctx);
-    crate::ui::history::draw_history(app, ctx);
-    crate::ui::help::draw_help(app, ctx);
-    crate::ui::report::draw_report(app, ctx);
-    crate::ui::print::draw_print(app, ctx);
-    crate::ui::print::draw_print_backs(app, ctx);
-
-    // Shortcuts Modal
+fn draw_shortcuts(app: &mut FreeInkApp, ctx: &egui::Context) {
     if app.show_shortcuts {
         let close = dialog(ctx, app.t("Keyboard shortcuts"), 460., |ui| {
             let height = (ctx.screen_rect().height() - 170.).max(120.);
@@ -474,8 +490,9 @@ pub fn draw_modals(app: &mut FreeInkApp, ctx: &egui::Context) {
             app.show_shortcuts = false;
         }
     }
+}
 
-    // Actionable Toast Notification
+fn draw_toast(app: &mut FreeInkApp, ctx: &egui::Context) {
     if let Some(toast) = app.toast.clone() {
         let left = toast
             .expires_at

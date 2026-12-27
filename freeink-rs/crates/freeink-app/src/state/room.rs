@@ -281,7 +281,8 @@ impl FreeInkApp {
     }
 
     /// Adds an empty line at this height of the room behind a line of text, or takes the one away
-    /// that ends there. Then the caret has `caret_above` of its room above it. Returns whether that was possible.
+    /// that ends there. Then the caret has `caret_above` of its room above it. Returns whether that
+    /// was possible.
     fn change_room(&mut self, line: usize, above: f64, more: f64, caret_above: f64) -> bool {
         if more < 0.0 && above <= 0.0 {
             return false;

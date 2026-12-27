@@ -26,10 +26,6 @@ pub(crate) fn point_segment_distance_sq(
     ex * ex + ey * ey
 }
 
-pub fn point_segment_distance(px: f64, py: f64, ax: f64, ay: f64, bx: f64, by: f64) -> f64 {
-    point_segment_distance_sq(px, py, ax, ay, bx, by).sqrt()
-}
-
 pub fn point_in_polygon(px: f64, py: f64, poly: &[(f64, f64)]) -> bool {
     if poly.len() < 3 {
         return false;

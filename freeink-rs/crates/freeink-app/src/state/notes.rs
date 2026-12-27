@@ -28,7 +28,7 @@ impl FreeInkApp {
                     {
                         return Arc::clone(reused);
                     }
-                    Arc::new(p.into())
+                    Arc::new(p.clone())
                 })
                 .collect(),
         }
@@ -782,7 +782,7 @@ mod tests {
         p1.id = Some("p1".into());
         app.current_note_mut().pages.push(p1);
 
-        // Two consecutive edits on page 0 must share page 1's Arc<PageSnapshot>.
+        // Two consecutive edits on page 0 must share page 1's Arc<Page>.
         app.push_history();
         let first_p1 = Arc::clone(&app.history.last().unwrap().pages[1]);
         app.current_note_mut().pages[0].template = PageTemplate::Dots;

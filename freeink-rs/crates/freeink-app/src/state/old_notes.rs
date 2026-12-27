@@ -114,8 +114,11 @@ impl FreeInkApp {
                 let _ = st.set_meta("old_notes", &json);
             }
             if untouched_welcome {
-                if let (Ok(st), Some(id)) = (&self.store, self.notes.pop().and_then(|n| n.id)) {
-                    let _ = st.delete_note(&id);
+                if let Some(id) = self.notes.pop().and_then(|n| n.id) {
+                    if let Ok(st) = &self.store {
+                        let _ = st.delete_note(&id);
+                    }
+                    self.drop_tab(&id);
                 }
             }
         }
@@ -159,6 +162,8 @@ mod tests {
         };
         assert_eq!(titles(&app), ["một", "hai"], "the welcome note is replaced");
         assert_eq!(app.current_note().title, "hai");
+        let tabs: Vec<_> = app.tabs.iter().map(|tab| tab.note.as_str()).collect();
+        assert_eq!(tabs, ["id-hai"], "the tab of the welcome note is gone, too");
         assert_eq!((app.lang, app.current_note().modified), (Language::Vi, 20));
         let report = &app.old_notes_report.as_ref().unwrap().1;
         assert!(report.contains("\"moved\":2") && report.contains("\"error\":null"));

@@ -27,7 +27,7 @@ pub enum ValidatedBackup {
     LibraryBackup(Vec<Note>),
 }
 
-/// 1:1 port of `parsePageRange` in `runtime.js`.
+/// The pages that `1-3, 5` means, from 0 on.
 pub fn parse_page_range(input: &str, total: usize) -> Result<Vec<usize>, RuntimeError> {
     if total < 1 {
         return Err(RuntimeError::Invalid("No pages available".into()));
@@ -126,7 +126,7 @@ pub fn fitted_image(w: f64, h: f64) -> Result<(u32, u32), RuntimeError> {
     ))
 }
 
-pub fn translate_erasures(erasures: &mut [ErasureMask], dx: f64, dy: f64) {
+pub(crate) fn translate_erasures(erasures: &mut [ErasureMask], dx: f64, dy: f64) {
     for mask in erasures {
         for p in &mut mask.points {
             p.x += dx;

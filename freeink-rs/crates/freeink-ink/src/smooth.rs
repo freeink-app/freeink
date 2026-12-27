@@ -3,7 +3,7 @@
 use super::{clamp, dist, RawSample, SmoothingLevel, StrokeStyle};
 
 /// Space geometry points in page units rather than raw input event counts.
-pub fn geometry_points(raw: &[RawSample], style: &StrokeStyle) -> Vec<RawSample> {
+pub(crate) fn geometry_points(raw: &[RawSample], style: &StrokeStyle) -> Vec<RawSample> {
     let base_w = if style.width.is_finite() && style.width > 0.0 {
         style.width
     } else {

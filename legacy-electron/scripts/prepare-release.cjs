@@ -1,7 +1,5 @@
 'use strict';
-/** Validates a manual release version and updates package.json before packaging.
- * The GitHub workflow commits the version only after tests and the installer builds.
- */
+/** Checks the version of a release and puts it into package.json before packaging. */
 const fs = require('node:fs');
 const path = require('node:path');
 const file = path.join(__dirname, '..', 'package.json');

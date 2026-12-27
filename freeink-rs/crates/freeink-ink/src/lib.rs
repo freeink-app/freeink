@@ -1,6 +1,6 @@
 //! Platform-neutral stabilized ink geometry for FreeInk.
 //!
-//! 1:1 port of `ink-engine.js`:
+//! The way of a stroke:
 //! `geometry_points` -> `detect_corners` -> `smooth_points`
 //! (zero-phase arc-length Gaussian) -> `simplify_knots` (corner-preserving RDP)
 //! -> `width_at` (non-linear pressure curve anchored at p=0.5 -> 1.0x)
@@ -13,13 +13,13 @@ mod ribbon;
 mod smooth;
 
 pub use ribbon::width_at;
-pub use smooth::{append_sample, detect_corners, geometry_points, smooth_points};
+pub use smooth::{append_sample, detect_corners, smooth_points};
 
 use ribbon::{apply_taper, build_ribbons, subdivide_spline};
-use smooth::simplify_knots;
+use smooth::{geometry_points, simplify_knots};
 
 pub const PATH_BATCH_SIZE: usize = 64;
-pub const MAX_RIBBON_SAMPLES: usize = 180;
+pub(crate) const MAX_RIBBON_SAMPLES: usize = 180;
 
 #[inline]
 pub fn clamp(x: f64, lo: f64, hi: f64) -> f64 {
@@ -50,14 +50,14 @@ pub enum SmoothingLevel {
 }
 
 #[derive(Debug, Clone, Copy)]
-pub struct SmoothingPreset {
+pub(crate) struct SmoothingPreset {
     pub sigma: f64,
     pub rdp: f64,
     pub p_sigma: f64,
 }
 
 impl SmoothingLevel {
-    pub const fn preset(self) -> SmoothingPreset {
+    pub(crate) const fn preset(self) -> SmoothingPreset {
         match self {
             SmoothingLevel::Off => SmoothingPreset {
                 sigma: 0.0,

@@ -79,6 +79,7 @@ The general rules are in [AGENTS.md](../AGENTS.md). For this repository they mea
 - Printing on the Mac goes through CUPS: `print_mac.rs` places the pages on sheets of the chosen paper with Core Graphics, so they stay sharp. On Windows each page is drawn as a picture for the driver. To see the sheets without a printer, run `FREEINK_KEEP_PRINT=<file.pdf> cargo test -p freeink-app print` and open the file.
 - Ink in a Word file is an object in a paragraph (`w14:contentPart` with an InkML part), as Word writes it. The layout engine, [BetterOffice](https://crates.io/crates/betteroffice-docx-edit), only sees a thin picture in its place that tells where the paragraph is. Saving changes only the XML of the paragraphs that were edited, and reads the result again before it is written: if the text differs, the file is not touched.
 - Add labels to [i18n.rs](../freeink-rs/crates/freeink-core/src/i18n.rs) and check both languages at the minimum window size.
+- When the app starts to send anything else, change the [privacy page](https://freeink.huythedev.com/privacy.html) of the website with the same release, in both languages, and its date.
 - Write texts for people who know little about computers: say what happens, with everyday words. No “sync”, “clipboard”, “DOCX” or “vector”.
 
 ## In the Microsoft Store

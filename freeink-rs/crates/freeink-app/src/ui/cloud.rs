@@ -2,6 +2,7 @@
 
 use crate::cloud::Way;
 use crate::state::{now_ms, FreeInkApp, View};
+use crate::ui::help::open_page;
 use crate::ui::{
     bold, checkbox, choices, field, hint, modals::dialog, muted, primary, secondary, RED,
 };
@@ -150,9 +151,15 @@ fn entrance(app: &mut FreeInkApp, ui: &mut Ui) {
     ui.label(app.t("Have the same notes on all your computers. FreeInk encrypts them before they leave this one, so nobody else can read them."));
     ui.add_space(6.);
     ui.label(app.t("The notes go through a server that you or somebody you know runs. FreeInk has none of its own."));
-    if ui.link(app.t("How this works")).clicked() {
-        crate::ui::help::open_page(app, "guide.html", "#cloud");
-    }
+    ui.horizontal(|ui| {
+        if ui.link(app.t("How this works")).clicked() {
+            open_page(app, "guide.html", "#cloud");
+        }
+        ui.add_space(8.);
+        if ui.link(app.t("Privacy")).clicked() {
+            open_page(app, "privacy.html", "#cloud");
+        }
+    });
     ui.add_space(10.);
     let (sign_in, create) = (app.t("Sign in"), app.t("New account"));
     let enabled = !app.cloud.is_asking();
@@ -259,6 +266,7 @@ fn overview(app: &mut FreeInkApp, ui: &mut Ui) {
                     match days {
                         _ if session.current => app.t("This computer"),
                         ..=0 => app.t("used today"),
+                        1 => app.t("used yesterday"),
                         _ => app.tf("used {days} days ago", "days", days),
                     },
                 );

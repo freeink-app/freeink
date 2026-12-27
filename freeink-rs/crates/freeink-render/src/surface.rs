@@ -50,7 +50,7 @@ impl DirtyRect {
         Self::from_page_box(b.x - pad, b.y - pad, w, h, scale, max_w, max_h)
     }
 
-    pub fn from_page_box(
+    pub(crate) fn from_page_box(
         bx: f64,
         by: f64,
         bw: f64,
@@ -98,7 +98,7 @@ pub(crate) fn stroke_rect(
     )
 }
 
-/// Dual-layer Wet/Dry surface mirroring DirectInk's compositor architecture.
+/// The page and the stroke that is being drawn, each with its own picture.
 pub struct WetDrySurface {
     pub dry: Pixmap,
     /// Allocated on first use: most pages on screen are never drawn on.
@@ -439,7 +439,7 @@ impl WetDrySurface {
         union(wet_dirty, item_dirty)
     }
 
-    pub fn clear_wet(&mut self) -> Option<DirtyRect> {
+    fn clear_wet(&mut self) -> Option<DirtyRect> {
         let prev = self.last_wet_dirty.take();
         if let (Some(r), Some(wet)) = (prev, &mut self.wet) {
             Self::clear_rect_bytes(wet, r);

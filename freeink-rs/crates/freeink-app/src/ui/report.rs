@@ -1,7 +1,9 @@
 //! The dialog that tells the developer about a problem.
 
 use crate::state::{report, FreeInkApp};
-use crate::ui::{checkbox, field, hint, modals::dialog, muted, primary, secondary};
+use crate::ui::{
+    checkbox, field, help::open_page, hint, modals::dialog, muted, primary, secondary,
+};
 use crate::updater::CURRENT_VERSION;
 use egui::{RichText, TextEdit};
 
@@ -52,6 +54,10 @@ pub fn draw_report(app: &mut FreeInkApp, ctx: &egui::Context) {
             computer,
         );
         ui.label(RichText::new(about).size(12.5).color(muted(ui)));
+        let privacy = RichText::new(app.t("Privacy")).size(12.5);
+        if ui.link(privacy).clicked() {
+            open_page(app, "privacy.html", "#messages");
+        }
         if let Some(error) = app.report.error {
             ui.colored_label(ui.visuals().error_fg_color, app.t(error));
         }

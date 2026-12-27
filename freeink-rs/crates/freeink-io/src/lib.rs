@@ -2,9 +2,9 @@ pub mod backup;
 pub mod docx;
 pub mod files;
 pub mod pdf;
-pub mod pdf_import;
+mod pdf_import;
 mod pdf_parts;
-pub mod storage;
+mod storage;
 mod store;
 
 use thiserror::Error;

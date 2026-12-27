@@ -2,23 +2,15 @@ use crate::model::{Item, Page};
 use std::collections::{HashMap, VecDeque};
 use std::sync::Arc;
 
-pub const MAX_HISTORY: usize = 45;
+const MAX_HISTORY: usize = 45;
 
-/// A snapshot shares its items with the page until an edit replaces them.
-pub type PageSnapshot = Page;
-
-impl From<&Page> for PageSnapshot {
-    fn from(page: &Page) -> Self {
-        page.clone()
-    }
-}
-
+/// Its pages share their items with the note until an edit replaces them.
 #[derive(Debug, Clone)]
 pub struct HistorySnapshot {
-    pub pages: Vec<Arc<PageSnapshot>>,
+    pub pages: Vec<Arc<Page>>,
 }
 
-/// Zero-copy-on-unchanged-item undo/redo stack mirroring `snapshotPages` in JS.
+/// What undo and redo go back to.
 #[derive(Debug, Default)]
 pub struct HistoryStack {
     past: VecDeque<HistorySnapshot>,
@@ -168,15 +160,15 @@ mod tests {
         page
     }
 
-    fn texts(pages: &[Arc<PageSnapshot>]) -> Vec<String> {
-        let texts = |page: &PageSnapshot| -> String {
+    fn texts(pages: &[Arc<Page>]) -> Vec<String> {
+        let texts = |page: &Page| -> String {
             let items = page.items.iter().map(|item| match &**item {
                 Item::Text { text, .. } => text.as_str(),
                 _ => "?",
             });
             items.collect::<Vec<_>>().join(" ")
         };
-        let id = |page: &PageSnapshot| page.id.clone().unwrap();
+        let id = |page: &Page| page.id.clone().unwrap();
         let pages = pages.iter().map(|p| format!("{}: {}", id(p), texts(p)));
         pages.collect()
     }
@@ -202,7 +194,7 @@ mod tests {
     fn undo_keeps_what_another_device_did() {
         let mut history = HistoryStack::new();
         let steps = |pages: &[Page]| HistorySnapshot {
-            pages: pages.iter().map(|p| Arc::new(p.into())).collect(),
+            pages: pages.iter().cloned().map(Arc::new).collect(),
         };
         let mut step = |pages: Vec<Page>| history.push(steps(&pages));
         // Here somebody erased z, wrote b, changed c, and added page 3.

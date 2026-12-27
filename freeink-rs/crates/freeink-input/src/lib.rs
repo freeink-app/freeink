@@ -47,24 +47,20 @@ pub type PenQueue = Arc<Mutex<Vec<PointerEvent>>>;
 
 /// EMA velocity-to-pressure curve for mouse/touch so strokes feel organic
 /// instead of uniform plastic tubes.
-#[derive(Debug, Default)]
-pub struct VelocityPressureSim;
-
-impl VelocityPressureSim {
-    /// `ms` is the time since `last`.
-    pub fn compute(last: Option<&RawSample>, x: f64, y: f64, ms: f64) -> f64 {
-        let Some(prev) = last else {
-            return 0.48;
-        };
-        let dt = ms.max(4.0);
-        let (dx, dy) = (x - prev.x, y - prev.y);
-        let dist = (dx * dx + dy * dy).sqrt();
-        let speed = dist / dt;
-        let target = clamp(0.60 - speed * 0.14, 0.30, 0.62);
-        prev.p * 0.72 + target * 0.28
-    }
+/// `ms` is the time since `last`.
+fn pressure_from_speed(last: Option<&RawSample>, x: f64, y: f64, ms: f64) -> f64 {
+    let Some(prev) = last else {
+        return 0.48;
+    };
+    let dt = ms.max(4.0);
+    let (dx, dy) = (x - prev.x, y - prev.y);
+    let dist = (dx * dx + dy * dy).sqrt();
+    let speed = dist / dt;
+    let target = clamp(0.60 - speed * 0.14, 0.30, 0.62);
+    prev.p * 0.72 + target * 0.28
 }
 
+/// Adds a short predicted sample for the wet ink, which never gets into the finished stroke.
 fn write_predicted_wet_points(points: &[RawSample], max_distance: f64, out: &mut Vec<RawSample>) {
     if points.len() < 2 {
         return;
@@ -86,14 +82,6 @@ fn write_predicted_wet_points(points: &[RawSample], max_distance: f64, out: &mut
         ty: b.ty,
         twist: b.twist,
     });
-}
-
-/// Generates 1-2 short transient predicted samples for the wet ink overlay.
-/// Predicted points are NEVER persisted into the finalized stroke.
-pub fn predict_wet_points(points: &[RawSample], max_distance: f64) -> Vec<RawSample> {
-    let mut out = Vec::new();
-    write_predicted_wet_points(points, max_distance, &mut out);
-    out
 }
 
 /// Rejects incidental palm touch while a stylus is actively touching or within
@@ -177,7 +165,7 @@ impl LiveStrokeBuffer {
             )
         } else if self.simulate_velocity {
             let since = ev.time_ms - self.last_ms;
-            VelocityPressureSim::compute(self.points.last(), ev.x, ev.y, since)
+            pressure_from_speed(self.points.last(), ev.x, ev.y, since)
         } else {
             0.5
         };

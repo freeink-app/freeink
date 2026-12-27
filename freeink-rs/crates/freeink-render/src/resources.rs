@@ -71,7 +71,7 @@ impl ImageCache {
     }
 
     /// The picture, at most twice as wide as the `width` in pixels it is drawn with.
-    pub fn get_or_decode(&mut self, src: &Arc<str>, width: f32) -> Option<&Pixmap> {
+    pub(crate) fn get_or_decode(&mut self, src: &Arc<str>, width: f32) -> Option<&Pixmap> {
         let at = src.as_ptr() as usize;
         let halvings = |full: u32| (full as f32 / width.max(1.0)).log2().max(0.0) as u32;
         let mut key = (at, halvings(self.widths.get(&at).copied().unwrap_or(0)));
@@ -418,7 +418,7 @@ impl TextEngine {
     }
 
     #[allow(clippy::too_many_arguments)]
-    pub fn draw_text(
+    pub(crate) fn draw_text(
         &mut self,
         pixmap: &mut Pixmap,
         text: &str,

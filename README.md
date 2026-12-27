@@ -26,6 +26,7 @@ Write by hand, annotate PDFs and print your notes. FreeInk is a free, open-sourc
 | How to use it, all shortcuts | [User guide](https://freeink.huythedev.com/guide.html?lang=en) | [Hướng dẫn sử dụng](https://freeink.huythedev.com/guide.html?lang=vi) |
 | How to update, also from an old version | [Update](https://freeink.huythedev.com/upgrade.html?lang=en) | [Cập nhật](https://freeink.huythedev.com/upgrade.html?lang=vi) |
 | What is new | [Changelog](https://freeink.huythedev.com/changelog.html?lang=en) | [Lịch sử phiên bản](https://freeink.huythedev.com/changelog.html?lang=vi) |
+| What it sends over the internet, and when | [Privacy](https://freeink.huythedev.com/privacy.html?lang=en) | [Quyền riêng tư](https://freeink.huythedev.com/privacy.html?lang=vi) |
 | How fast it is, version by version | [Performance](https://freeink.huythedev.com/performance.html?lang=en) | [Hiệu năng](https://freeink.huythedev.com/performance.html?lang=vi) |
 
 The downloads are [not signed yet](docs/CODE-SIGNING.md), so Windows or macOS may warn you at the first start. All files are also on [GitHub Releases](https://github.com/freeink-app/freeink/releases/latest). Something is wrong? [Report it](https://freeink.huythedev.com/report.html), without an account.

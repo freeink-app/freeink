@@ -95,14 +95,19 @@ pub fn write_atomic(path: &Path, bytes: &[u8]) -> Result<(), IoError> {
         let _ = fs::remove_file(&tmp);
         return Err(err.into());
     }
-    if let Err(_rename_err) = fs::rename(&tmp, path) {
-        // Another program holds the file open. Writing in place empties it first, so check that
-        // it can be written, and keep the complete copy if that fails halfway.
-        if let Err(err) = fs::OpenOptions::new().write(true).open(path) {
-            let _ = fs::remove_file(&tmp);
-            return Err(err.into());
-        }
-        fs::write(path, bytes)?;
+    if fs::rename(&tmp, path).is_err() {
+        // Another program holds the file open, so write in place. The complete copy stays until
+        // that has reached the disk, too.
+        let mut file = match fs::OpenOptions::new().write(true).open(path) {
+            Ok(file) => file,
+            Err(err) => {
+                let _ = fs::remove_file(&tmp);
+                return Err(err.into());
+            }
+        };
+        file.write_all(bytes)?;
+        file.set_len(bytes.len() as u64)?;
+        file.sync_all()?;
         let _ = fs::remove_file(&tmp);
     }
     Ok(())
