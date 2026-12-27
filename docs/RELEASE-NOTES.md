@@ -2,8 +2,9 @@
 
 [Tiếng Việt](#tiếng-việt) · [All versions](https://freeink.huythedev.com/changelog.html) · [How to update](https://freeink.huythedev.com/upgrade.html)
 
-## Large Word files
+## FreeInk Cloud is faster, and so are large Word files
 
+- **What you write is on your other computer within about 15 seconds.** Before, it took up to a minute and a half, or longer if nobody had touched that computer. A Word file is still sent when you close it.
 - **Fewer pauses while you write.** Saving a large Word file stops the window for a moment. FreeInk now waits until you pause for 30 seconds, but never longer than 5 minutes. It still saves at once when you close it, open another note or go to another window. If the power fails, up to 5 minutes of writing in such a file can be lost. All other notes are saved as often as before.
 - **FreeInk Cloud sends only what changed.** After a few words in a Word file of 10 MB with pictures, that is about 40 KB instead of all of it.
 
@@ -27,8 +28,9 @@ Your computer may warn you the first time: [this is what to click](https://freei
 
 ## Tiếng Việt
 
-**Tệp Word lớn**
+**FreeInk Cloud nhanh hơn, tệp Word lớn cũng vậy**
 
+- **Nét bạn viết sang máy kia trong khoảng 15 giây.** Trước đây mất tới một phút rưỡi, và lâu hơn nếu máy kia để yên. Tệp Word vẫn được gửi khi bạn đóng nó.
 - **Ít bị khựng khi đang viết.** Mỗi lần lưu tệp Word lớn, cửa sổ đứng lại một chút. Giờ FreeInk chờ bạn ngừng viết 30 giây rồi mới lưu, lâu nhất là 5 phút. Khi bạn đóng app, mở ghi chú khác hoặc sang cửa sổ khác, FreeInk vẫn lưu ngay. Nếu mất điện, bạn có thể mất tối đa 5 phút viết trong tệp đó. Các ghi chú khác vẫn được lưu thường xuyên như trước.
 - **FreeInk Cloud chỉ gửi phần đã đổi.** Sửa vài chữ trong tệp Word 10 MB có nhiều ảnh thì chỉ gửi khoảng 40 KB, thay vì cả tệp.
 

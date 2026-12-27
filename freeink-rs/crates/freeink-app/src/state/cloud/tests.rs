@@ -257,6 +257,25 @@ fn the_open_note_takes_over_what_another_computer_wrote() {
 }
 
 #[test]
+fn another_computer_has_a_line_within_seconds() {
+    let seconds = Duration::from_secs;
+    let mut cloud = Cloud::new(None);
+    let now = Instant::now();
+    let wait = |cloud: &Cloud| cloud.due().saturating_duration_since(now).as_secs();
+    cloud.last_try = Some(now);
+    assert_eq!(wait(&cloud), 5);
+    cloud.used = now.checked_sub(seconds(301)).unwrap();
+    assert_eq!(wait(&cloud), 30);
+    cloud.unsent = Some((now, now));
+    assert_eq!(wait(&cloud), 4);
+    // Somebody writes on and on.
+    cloud.unsent = Some((now, now + seconds(29)));
+    assert_eq!(wait(&cloud), 30);
+    cloud.failures = 1;
+    assert_eq!(wait(&cloud), 60);
+}
+
+#[test]
 fn closed_notes_change_and_go_away() {
     let Some((_server, [mut first, mut second])) = two_computers() else {
         return;

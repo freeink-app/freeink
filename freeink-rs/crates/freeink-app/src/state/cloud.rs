@@ -210,10 +210,12 @@ impl Cloud {
             return last + seconds(60 << (self.failures - 1).min(4)).min(seconds(600));
         }
         match self.unsent {
-            // After a pause, and in between when somebody writes for a long time.
-            Some((first, last)) => (last + seconds(30)).min(first + seconds(120)),
-            None if self.used.elapsed() < seconds(300) => last + seconds(60),
-            None => last + seconds(600),
+            // After a pause, and in between when somebody writes for a long time. The server keeps
+            // every version for a day, so not much more often.
+            Some((first, last)) => (last + seconds(4)).min(first + seconds(30)),
+            // Without changes, a look is one small request.
+            None if self.used.elapsed() < seconds(300) => last + seconds(5),
+            None => last + seconds(30),
         }
     }
 }
