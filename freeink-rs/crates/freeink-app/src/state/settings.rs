@@ -1,6 +1,6 @@
 //! What the app remembers between runs: language, theme, and the ink of each tool.
 
-use freeink_core::{hex_to_hsv, hsv_to_hex, Language};
+use freeink_core::{hex_to_hsv, hsv_to_hex, Language, PageTemplate};
 use freeink_ink::SmoothingLevel;
 use serde::{Deserialize, Serialize};
 use std::ops::RangeInclusive;
@@ -33,6 +33,8 @@ pub struct Settings {
     tools_hidden: bool,
     folders: Vec<Folder>,
     print_margin: Option<u16>,
+    /// The paper of the last new note.
+    paper: PageTemplate,
 }
 
 impl Default for Settings {
@@ -57,6 +59,7 @@ impl Default for Settings {
             tools_hidden: false,
             folders: Vec::new(),
             print_margin: None,
+            paper: PageTemplate::Ruled,
         }
     }
 }
@@ -140,6 +143,7 @@ impl FreeInkApp {
             tools_hidden: self.tools_hidden,
             folders: self.folders.clone(),
             print_margin: self.print_margin,
+            paper: self.new_note_modal.template,
         }
     }
 
@@ -182,6 +186,7 @@ impl FreeInkApp {
         self.folders = s.folders;
         self.find_folders();
         self.print_margin = s.print_margin;
+        self.new_note_modal.template = s.paper;
         self.saved_settings = self.settings();
     }
 
@@ -207,6 +212,18 @@ impl FreeInkApp {
             }
             self.color_picker.hex_input = norm;
         }
+    }
+
+    /// A color for the selection and for what is written next. Who takes one with the eraser or the
+    /// hand wants to write again.
+    pub fn pick_color(&mut self, hex: &str) {
+        use ActiveTool::{Hand, Highlighter, ObjectEraser, Pen, Pencil, PixelEraser};
+        if matches!(self.tool, ObjectEraser | PixelEraser | Hand) {
+            self.tool = [Pen, Pencil, Highlighter, Pen][self.ink];
+            self.use_tool_ink();
+        }
+        self.set_color(hex);
+        self.restyle.color = true;
     }
 
     pub fn sync_picker_hex(&mut self) {
@@ -248,8 +265,22 @@ mod tests {
         assert_eq!(pick(ActiveTool::Text, None).1, 22.0, "letter size");
         assert_eq!(pick(ActiveTool::Pen, None), red());
 
-        // Also after a restart, whichever tool was in use.
+        // A color taken with the eraser is for the pen that was used before it.
         pick(ActiveTool::Highlighter, None);
+        pick(ActiveTool::PixelEraser, None);
+        app.pick_color("#00ff00");
+        assert_eq!((app.tool, app.width), (ActiveTool::Highlighter, 7.0));
+        let mut pick = |tool| {
+            app.tool = tool;
+            app.use_tool_ink();
+            app.color.clone()
+        };
+        assert_eq!(
+            (pick(ActiveTool::Pen), pick(ActiveTool::Highlighter)),
+            (red().0, "#00ff00".into())
+        );
+
+        // Also after a restart, whichever tool was in use.
         app.save_settings();
         app.load_settings();
         app.tool = ActiveTool::Pen;
@@ -272,6 +303,7 @@ mod tests {
         app.dark = Some(false);
         app.float.at = (0.25, 0.);
         app.print_margin = Some(12);
+        app.new_note_modal.template = PageTemplate::School;
         app.last_eraser = ActiveTool::PixelEraser;
         app.last_lasso = ActiveTool::SquareLasso;
         app.right_tool = ActiveTool::ObjectEraser;
@@ -283,6 +315,7 @@ mod tests {
         assert!(!app.follow_text && !app.pressure && app.last_eraser == ActiveTool::PixelEraser);
         assert_eq!((app.dark, app.float.at), (Some(false), (0.25, 0.)));
         assert_eq!(app.print_margin, Some(12));
+        assert_eq!(app.new_note_modal.template, PageTemplate::School);
         let tools = (app.last_lasso, app.right_tool);
         assert_eq!(tools, (ActiveTool::SquareLasso, ActiveTool::ObjectEraser));
 

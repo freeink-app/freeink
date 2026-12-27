@@ -1,8 +1,18 @@
-# FreeInk 1.29.0
+# FreeInk 1.30.0
 
 [Tiếng Việt](#tiếng-việt) · [All versions](https://freeink.huythedev.com/changelog.html) · [How to update](https://freeink.huythedev.com/upgrade.html)
 
-## Your folders are the same on every computer
+## Smoother pages, fewer clicks
+
+- **Scrolling fast stays smooth on pages full of ink.** On a page with 1,600 strokes, two frames of three came too late, and the longest took 45 ms. Now none is late, and the longest takes 10 ms. While you scroll very fast, the ink of a full page may appear in steps.
+- **One click takes the eraser or the shapes.** Click again to choose the kind.
+- **The keys 1 to 8 take the colors** of the toolbar, from left to right. If you pick a color with the eraser or the hand, you have your pen back at once.
+- **Ctrl + F finds a note.** Type a part of its name, and Enter opens the first one.
+- **A new note starts with the paper you chose last**, also after a restart.
+- **Icons in the ••• menu and in the settings**, and a line between the settings.
+- The colors and the width no longer run out of a window of medium size. The name of a tool that you hold with E, L or V stays beside the pointer while you draw.
+
+## New in 1.29: your folders are the same on every computer
 
 With FreeInk Cloud, a note now lies in the same folder everywhere. Move it, rename the folder or remove it, and your other computers follow. Folders that you made before come along by themselves after the update. If two computers move the same note, the later one gets the folder of the first. An empty folder stays on its computer until a note lies in it.
 
@@ -36,17 +46,17 @@ Older versions show dashed lines as whole lines. They cannot open a note from Fr
 
 New since 1.25.0: a drawing tablet writes with pressure on the Mac, and long lines in Word files keep their color.
 
-Good to know: FreeInk 1.10.0 and older show texts in the usual font. Highlights look the same there. If you come from 1.7.0 or older, install 1.29.0 on every computer you use: versions before 1.8.0 show Word notes as blank pages, and PDF pages without the added room.
+Good to know: FreeInk 1.10.0 and older show texts in the usual font. Highlights look the same there. If you come from 1.7.0 or older, install 1.30.0 on every computer you use: versions before 1.8.0 show Word notes as blank pages, and PDF pages without the added room.
 
 ## Which download?
 
 | Your setup | What to do |
 | --- | --- |
-| New on Windows 10/11 x64 | Install `FreeInk-1.29.0-setup.exe`. |
-| Windows, without installing | Open `FreeInk-1.29.0-rust-windows-x64.exe` directly. |
+| New on Windows 10/11 x64 | Install `FreeInk-1.30.0-setup.exe`. |
+| Windows, without installing | Open `FreeInk-1.30.0-rust-windows-x64.exe` directly. |
 | FreeInk 1.0.1 or older on Windows | Choose **Updates → Download update → Restart to update** in the old app to copy your notes. |
-| FreeInk 1.0.1 or older from an MSI | [Back up your notes](https://freeink.huythedev.com/upgrade.html#manual), install `FreeInk-1.29.0-setup.exe` and open your backup. |
-| Apple silicon Mac | Open `FreeInk-1.29.0-rust-macos-arm64.dmg` and drag FreeInk to Applications. Notes from 1.0.1 or older: [back them up](https://freeink.huythedev.com/upgrade.html#manual) first. |
+| FreeInk 1.0.1 or older from an MSI | [Back up your notes](https://freeink.huythedev.com/upgrade.html#manual), install `FreeInk-1.30.0-setup.exe` and open your backup. |
+| Apple silicon Mac | Open `FreeInk-1.30.0-rust-macos-arm64.dmg` and drag FreeInk to Applications. Notes from 1.0.1 or older: [back them up](https://freeink.huythedev.com/upgrade.html#manual) first. |
 | Intel Mac | Use the [1.0.1 universal build](https://github.com/freeink-app/freeink/releases/tag/v1.0.1). |
 | Native 1.0.2 or newer | Check **••• → Updates** or wait for the automatic update. |
 
@@ -54,7 +64,17 @@ Your computer may warn you the first time: [this is what to click](https://freei
 
 ## Tiếng Việt
 
-**Thư mục giống nhau trên mọi máy**
+**Trang mượt hơn, ít phải bấm hơn**
+
+- **Lướt nhanh vẫn mượt trên trang dày nét.** Trên trang 1.600 nét, trước đây cứ ba khung hình thì hai khung bị trễ, lâu nhất 45 ms. Giờ không khung nào trễ, lâu nhất 10 ms. Khi lướt rất nhanh, nét của trang dày có thể hiện ra dần.
+- **Bấm một lần là lấy được tẩy hoặc hình dạng.** Bấm lần nữa để chọn kiểu.
+- **Phím 1 đến 8 đổi màu**, theo thứ tự từ trái sang phải trên thanh công cụ. Nếu bạn chọn màu lúc đang cầm tẩy hoặc bàn tay, bút cũ trở lại ngay.
+- **Ctrl + F để tìm ghi chú.** Gõ một phần tên, nhấn Enter là mở ghi chú đầu tiên.
+- **Ghi chú mới dùng sẵn loại giấy bạn chọn lần trước**, cả sau khi tắt app.
+- **Có icon trong menu ••• và cửa sổ cài đặt**, và có đường kẻ giữa các mục cài đặt.
+- Màu và độ dày không còn bị cắt khi cửa sổ rộng vừa. Tên công cụ khi giữ E, L hoặc V nằm yên cạnh con trỏ lúc bạn vẽ.
+
+**Mới trong 1.29: thư mục giống nhau trên mọi máy**
 
 Khi dùng FreeInk Cloud, ghi chú giờ nằm trong cùng một thư mục ở mọi máy. Bạn chuyển ghi chú, đổi tên hoặc bỏ thư mục thì các máy khác làm theo. Thư mục bạn tạo từ trước cũng tự lên sau khi cập nhật. Nếu hai máy cùng chuyển một ghi chú, thư mục của máy gửi trước được giữ. Thư mục trống thì chỉ có trên máy đó, cho đến khi có ghi chú bên trong.
 
@@ -88,7 +108,7 @@ Bản cũ hiện nét đứt thành nét liền, và chưa mở được ghi ch�
 
 Mới từ 1.25.0: bảng vẽ có lực nhấn trên Mac, và nét dài trong tệp Word giữ nguyên màu.
 
-Cần biết: FreeInk 1.10.0 trở về trước hiện chữ bằng phông thường. Phần đánh dấu thì vẫn hiện đúng. Nếu bạn đang dùng 1.7.0 trở về trước, hãy cài 1.29.0 trên mọi máy bạn dùng: các bản trước 1.8.0 hiện ghi chú Word thành trang trắng, và hiện trang PDF mà không có chỗ trống đã thêm.
+Cần biết: FreeInk 1.10.0 trở về trước hiện chữ bằng phông thường. Phần đánh dấu thì vẫn hiện đúng. Nếu bạn đang dùng 1.7.0 trở về trước, hãy cài 1.30.0 trên mọi máy bạn dùng: các bản trước 1.8.0 hiện ghi chú Word thành trang trắng, và hiện trang PDF mà không có chỗ trống đã thêm.
 
 [Tải FreeInk](https://freeink.huythedev.com/?lang=vi#download) · [Cách cập nhật](https://freeink.huythedev.com/upgrade.html?lang=vi) · [Hướng dẫn sử dụng](https://freeink.huythedev.com/guide.html?lang=vi)
 

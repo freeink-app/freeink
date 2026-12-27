@@ -77,6 +77,12 @@ impl eframe::App for FreeInkApp {
     }
 }
 
+/// The colors of the toolbar, from left to right.
+const COLOR_KEYS: [egui::Key; 8] = {
+    use egui::Key::*;
+    [Num1, Num2, Num3, Num4, Num5, Num6, Num7, Num8]
+};
+
 /// Whether the keyboard writes into a text field. A focused button does not count.
 fn typing(ctx: &egui::Context) -> bool {
     let focused = ctx.memory(|m| m.focused());
@@ -191,6 +197,13 @@ impl FreeInkApp {
             self.open_file_dialog();
             return;
         }
+        // With Ctrl, too, it is full screen on a Mac.
+        let only_command = !(i.modifiers.mac_cmd && i.modifiers.ctrl);
+        if i.modifiers.command && only_command && i.key_pressed(egui::Key::F) {
+            self.commit_text_edit();
+            (self.sidebar_open, self.to_search) = (true, true);
+            return;
+        }
         if i.modifiers.command && i.key_pressed(egui::Key::N) {
             self.ask_for_new_note();
             return;
@@ -262,6 +275,8 @@ impl FreeInkApp {
             self.resize_tool(-1.0);
         } else if i.key_pressed(egui::Key::CloseBracket) {
             self.resize_tool(1.0);
+        } else if let Some(color) = COLOR_KEYS.iter().position(|key| i.key_pressed(*key)) {
+            self.pick_color(state::PALETTE[color]);
         } else if i.key_pressed(egui::Key::K) {
             self.tool = ActiveTool::Pencil;
         } else if i.key_pressed(egui::Key::H) {
@@ -699,6 +714,11 @@ mod tests {
         app.tool = ActiveTool::PixelEraser;
         press(&mut app, Key::CloseBracket, none);
         assert_eq!((app.width, app.eraser_width), (1.0, 24.0));
+        press(&mut app, Key::Num2, none);
+        assert_eq!(
+            (app.tool, app.color.as_str()),
+            (ActiveTool::Pen, state::PALETTE[1])
+        );
         app.tool = ActiveTool::Pencil;
         press(&mut app, Key::Enter, none);
         assert_ne!(app.sidebar_open, open);
@@ -739,7 +759,15 @@ mod tests {
         press(&mut app, Key::E, none);
         press(&mut app, Key::E, Modifiers::COMMAND);
         assert!(app.tool == ActiveTool::Pencil && !app.export_modal.open);
-        app.next_tab(1);
+        // Find a note by its name, and Enter opens it.
+        app.sidebar_open = false;
+        press(&mut app, Key::F, Modifiers::COMMAND);
+        (0..15).for_each(|_| frame(&mut app, vec![], none));
+        frame(&mut app, vec![Event::Text("SEC".into())], none);
+        assert_eq!(app.search_query, "SEC");
+        press(&mut app, Key::Enter, none);
+        assert_eq!(app.current_note().title, "second");
+        assert!(!app.is_home() && app.search_query.is_empty() && !typing(&ctx));
         press(&mut app, Key::N, Modifiers::COMMAND);
         assert!(app.new_note_modal.open);
     }

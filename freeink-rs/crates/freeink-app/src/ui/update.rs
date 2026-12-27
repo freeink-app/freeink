@@ -1,9 +1,10 @@
 //! The button in the top bar that is there while a new version comes, and its entry in the menu.
 
 use crate::state::FreeInkApp;
+use crate::ui::icons::{entry, Icon};
 use crate::ui::{bold, motion, muted};
 use crate::updater::{UpdateStage, CURRENT_VERSION};
-use egui::{vec2, Align2, Color32, Id, Rect, RichText, Sense, Shape, Stroke, Ui};
+use egui::{vec2, Align2, Color32, Id, Rect, Sense, Shape, Stroke, Ui};
 use freeink_core::{tr, tr_message, Language};
 
 const READY: Color32 = Color32::from_rgb(19, 127, 96);
@@ -188,11 +189,8 @@ pub fn update_entry(app: &mut FreeInkApp, ui: &mut Ui) {
     let look = look(&app.updater.stage, app.lang).filter(|_| app.updater.shown);
     let works = look.as_ref().is_none_or(|look| look.works);
     let text = look.map_or_else(|| app.t("Check for updates"), |look| look.text);
-    let version = RichText::new(format!("v{CURRENT_VERSION}")).color(muted(ui));
-    let entry = egui::Button::new(text)
-        .stroke(Stroke::NONE)
-        .shortcut_text(version);
-    if ui.add_enabled(works, entry).clicked() {
+    let version = format!("v{CURRENT_VERSION}");
+    if entry(ui, works, Icon::Update, text, &version).clicked() {
         app.handle_update_click();
         ui.memory_mut(|m| m.close_popup());
     }

@@ -5,7 +5,7 @@ use egui::{Color32, Pos2, Rect, Sense, Stroke, Vec2};
 use freeink_core::{line_ink, parse_rgba8, Item, ResizeHandle};
 use freeink_ink::{dashes, outline, InkTool, RawSample, SmoothingLevel, StrokeStyle};
 use freeink_input::{InputSource, PointerEvent, PointerPhase};
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 mod gesture;
 mod marking;
@@ -254,6 +254,7 @@ fn draw_canvas(app: &mut FreeInkApp, ctx: &egui::Context, fit: bool) {
                     if !accepted {
                         continue;
                     }
+                    app.last_sample = Some(sample);
                     if app.drawing == Some(InputSource::Touch) && sample.source == InputSource::Pen
                     {
                         app.discard_gesture();
@@ -321,6 +322,7 @@ fn draw_canvas(app: &mut FreeInkApp, ctx: &egui::Context, fit: bool) {
                     app.finish_gesture(ctx); // the pen left without a release
                     continue;
                 }
+                app.last_sample = Some(sample);
                 if app.drag_ruler(pos, avail) {
                     sampled = true;
                     if sample.phase == PointerPhase::Up {
@@ -339,13 +341,14 @@ fn draw_canvas(app: &mut FreeInkApp, ctx: &egui::Context, fit: bool) {
                 } else {
                     app.tool_sample(PointerEvent { x, y, ..sample });
                 }
-                app.last_sample = Some(sample);
                 sampled = true;
                 if sample.phase == PointerPhase::Up {
                     app.finish_gesture(ctx);
                 }
             }
-            app.prepare_page(ctx, app.current_page_idx);
+            let by = Instant::now() + Duration::from_millis(8);
+            let moving = moved || app.page_turn.is_some();
+            app.prepare_page(ctx, app.current_page_idx, by, moving);
             if let Some(buf) = app.live_stroke.as_ref().filter(|_| sampled) {
                 let w_start = Instant::now();
                 let pts = buf.wet_points();
@@ -424,7 +427,7 @@ fn draw_canvas(app: &mut FreeInkApp, ctx: &egui::Context, fit: bool) {
             };
             let mut drawn = false;
             for idx in first..=last {
-                drawn |= app.prepare_page(ctx, idx);
+                drawn |= app.prepare_page(ctx, idx, by, moving);
                 let rect = rect_of(app, idx);
                 painter.add(shadow.as_shape(rect, 2.));
                 let view = &app.views[&idx];
@@ -537,11 +540,7 @@ fn draw_canvas(app: &mut FreeInkApp, ctx: &egui::Context, fit: bool) {
 
             crate::ui::float::draw_float(app, ctx, avail);
             if let Some(tool) = app.passing_tool() {
-                let page = page_rect.min;
-                let pen = app.last_sample.filter(|_| app.drawing.is_some());
-                let pen = pen.map(|p| page + Vec2::new(p.x as f32, p.y as f32) * app.zoom);
-                let at = pen.or(ctx.pointer_latest_pos());
-                draw_tool_name(ui, tool, &app.t(tool.name()), at, avail);
+                draw_tool_name(ui, tool, &app.t(tool.name()), app.hand_at(ctx), avail);
             }
 
             // Performance HUD
@@ -571,6 +570,13 @@ impl FreeInkApp {
     fn passing_tool(&self) -> Option<ActiveTool> {
         let own = self.own_tool.filter(|_| self.drawing.is_some());
         own.or(self.held_tool.map(|held| held.tool))
+    }
+
+    /// Where the pen or the mouse is in the window. Not every pen moves the pointer while it draws.
+    fn hand_at(&self, ctx: &egui::Context) -> Option<Pos2> {
+        let pen = self.last_sample.filter(|_| self.drawing.is_some());
+        pen.map(|p| Pos2::new(p.x as f32, p.y as f32))
+            .or(ctx.pointer_latest_pos())
     }
 }
 

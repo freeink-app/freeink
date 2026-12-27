@@ -228,6 +228,8 @@ pub struct FreeInkApp {
     pub logo: Option<TextureHandle>,
     pub sidebar_open: bool,
     pub search_query: String,
+    /// The search field gets the keyboard as soon as it is there.
+    pub to_search: bool,
     pub selection: HashSet<String>,
     pub live_stroke: Option<LiveStrokeBuffer>,
     pub live_tool: InkTool,
@@ -513,6 +515,7 @@ impl FreeInkApp {
             logo: None,
             sidebar_open: false,
             search_query: String::new(),
+            to_search: false,
             selection: HashSet::new(),
             live_stroke: None,
             live_tool: InkTool::Pen,

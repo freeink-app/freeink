@@ -7,10 +7,13 @@ use freeink_core::{hsv_to_hex, parse_rgba8, tr, Figure, Language, ShapeKind};
 pub fn draw_ribbon(app: &mut FreeInkApp, ctx: &egui::Context) {
     // The row for the text of a Word file is longer. All tools keep one height, or the page would
     // jump.
-    let more = if app.word.is_some() { 300. } else { 0. };
-    let width = ctx.available_rect().width() - more;
-    let stacked = width < 815.;
-    let labels = width >= 1150.;
+    let (one_row, names) = match app.word {
+        Some(_) => (1115., 1450.),
+        None => (880., 1150.),
+    };
+    let width = ctx.available_rect().width();
+    let stacked = width < one_row;
+    let labels = width >= names;
     let height = if stacked {
         98.
     } else if labels {
@@ -317,7 +320,8 @@ pub fn tools(app: &mut FreeInkApp, ui: &mut Ui, labels: bool, quick: bool) {
             button = button.fill(tool.map_or(ruler, |_| Color32::TRANSPARENT));
         }
         let resp = match tool {
-            Some(ObjectEraser | PixelEraser) => {
+            // The first click takes a tool, another one opens its menu.
+            Some(ObjectEraser | PixelEraser) if tool == Some(app.tool) => {
                 egui::menu::menu_custom_button(ui, button, |ui| {
                     crate::ui::roomy_menu(ui);
                     for kind in [ObjectEraser, PixelEraser] {
@@ -333,7 +337,6 @@ pub fn tools(app: &mut FreeInkApp, ui: &mut Ui, labels: bool, quick: bool) {
                 })
                 .response
             }
-            // The first click takes it, another one opens its menu.
             Some(Pen | Pencil) if tool == Some(app.tool) && app.word.is_none() => {
                 egui::menu::menu_custom_button(ui, button, |ui| {
                     crate::ui::roomy_menu(ui);
@@ -371,7 +374,7 @@ pub fn tools(app: &mut FreeInkApp, ui: &mut Ui, labels: bool, quick: bool) {
                 })
                 .response
             }
-            Some(Shape) => {
+            Some(Shape) if app.tool == Shape => {
                 egui::menu::menu_custom_button(ui, button, |ui| {
                     if let Some(figure) = figures(ui, app.figure, lang) {
                         app.figure = figure;
@@ -632,7 +635,7 @@ pub fn ink_edge(visuals: &egui::Visuals) -> Color32 {
 /// The eight colors. Returns the one that was chosen.
 pub fn palette(app: &FreeInkApp, ui: &mut Ui, current: &str) -> Option<&'static str> {
     ui.spacing_mut().item_spacing.x = 3.;
-    let size = if ui.available_width() >= 432. {
+    let size = if ui.available_width() >= 475. {
         29.
     } else {
         25.
@@ -641,7 +644,7 @@ pub fn palette(app: &FreeInkApp, ui: &mut Ui, current: &str) -> Option<&'static 
     let names = [
         "Black", "Red", "Orange", "Green", "Blue", "Purple", "Pink", "White",
     ];
-    for (hex, name) in PALETTE.iter().zip(names) {
+    for (key, (hex, name)) in (1..).zip(PALETTE.iter().zip(names)) {
         let name = app.t(name);
         let [r, g, b, _] = parse_rgba8(hex);
         let selected = current.eq_ignore_ascii_case(hex);
@@ -664,7 +667,7 @@ pub fn palette(app: &FreeInkApp, ui: &mut Ui, current: &str) -> Option<&'static 
         });
         if resp
             .on_hover_cursor(egui::CursorIcon::PointingHand)
-            .on_hover_text(name)
+            .on_hover_text(format!("{name}   {key}"))
             .clicked()
         {
             chosen = Some(*hex);
@@ -678,7 +681,7 @@ fn ink_controls(app: &mut FreeInkApp, ui: &mut Ui) {
         return crate::ui::word_bar::word_controls(app, ui);
     }
     if let Some(hex) = palette(app, ui, &app.color) {
-        app.set_color(hex);
+        app.pick_color(hex);
     }
     let custom = !PALETTE.contains(&app.color.as_str());
     let [r, g, b, _] = parse_rgba8(&app.color);
@@ -735,6 +738,8 @@ fn ink_controls(app: &mut FreeInkApp, ui: &mut Ui) {
         ui.label(&label);
         ui.add_space(6.);
     }
+    // The names of the tools are longer with the letters of some computers.
+    let number = ui.available_width() >= 125.;
     ui.spacing_mut().slider_width = (ui.available_width() - 84.).clamp(54., 145.);
     ui.spacing_mut().interact_size.y = 20.;
     ui.spacing_mut().button_padding.y = 1.;
@@ -744,6 +749,76 @@ fn ink_controls(app: &mut FreeInkApp, ui: &mut Ui) {
     ui.visuals_mut().selection.bg_fill = accent;
     let (size, limits) = app.tool_size();
     let slider = egui::Slider::new(size, limits);
-    ui.add(slider.suffix(" px").trailing_fill(true))
-        .on_hover_text(label);
+    let slider = slider.suffix(" px").trailing_fill(true);
+    ui.add(slider.show_value(number)).on_hover_text(label);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn colors_and_width_fit_at_every_width() {
+        let mut app = crate::state::tests::app();
+        let ctx = egui::Context::default();
+        crate::ui::configure(&ctx, &app.resources);
+        for (lang, tool) in [
+            (Language::Vi, ActiveTool::Pen),
+            (Language::En, ActiveTool::Pen),
+            (Language::Vi, ActiveTool::Text),
+        ] {
+            (app.lang, app.tool) = (lang, tool);
+            for width in (620..1800).step_by(20) {
+                let size = vec2(width as f32, 600.);
+                let screen = egui::Rect::from_min_size(Pos2::ZERO, size);
+                let input = egui::RawInput {
+                    screen_rect: Some(screen),
+                    ..Default::default()
+                };
+                let _ = ctx.run(input, |ctx| draw_ribbon(&mut app, ctx));
+                let id = egui::Id::new(("tour", "Colors"));
+                let ink = ctx.data(|d| d.get_temp::<egui::Rect>(id)).unwrap();
+                assert!(
+                    ink.right() <= size.x - 8.,
+                    "{width} {lang:?} {tool:?} {ink:?}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn one_click_takes_a_tool_that_has_a_menu() {
+        let mut app = crate::state::tests::app();
+        let ctx = egui::Context::default();
+        crate::ui::configure(&ctx, &app.resources);
+        let frame = |app: &mut FreeInkApp, events| {
+            let screen = egui::Rect::from_min_size(Pos2::ZERO, vec2(1420., 600.));
+            let input = egui::RawInput {
+                screen_rect: Some(screen),
+                events,
+                ..Default::default()
+            };
+            let _ = ctx.run(input, |ctx| draw_ribbon(app, ctx));
+        };
+        frame(&mut app, vec![]);
+        for (name, tool) in [
+            ("Eraser", ActiveTool::ObjectEraser),
+            ("Shapes", ActiveTool::Shape),
+            ("Lasso", ActiveTool::Lasso),
+        ] {
+            let id = egui::Id::new(("tour", name));
+            let pos = ctx.data(|d| d.get_temp::<egui::Rect>(id)).unwrap().center();
+            frame(&mut app, vec![egui::Event::PointerMoved(pos)]);
+            for pressed in [true, false] {
+                let click = egui::Event::PointerButton {
+                    pos,
+                    button: egui::PointerButton::Primary,
+                    pressed,
+                    modifiers: Default::default(),
+                };
+                frame(&mut app, vec![click]);
+            }
+            assert_eq!(app.tool, tool);
+        }
+    }
 }

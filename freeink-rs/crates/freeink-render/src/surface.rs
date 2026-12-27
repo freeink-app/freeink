@@ -251,8 +251,11 @@ impl WetDrySurface {
         }
         let items: Vec<_> = page.items.iter().collect();
         let high = self.dry.height();
+        let before = drawn;
         while drawn < items.len() {
-            if missing == Missing::Nothing && until.is_some_and(|until| Instant::now() > until) {
+            // Something is drawn each time, or a page could wait forever.
+            let late = drawn > before && until.is_some_and(|until| Instant::now() > until);
+            if missing == Missing::Nothing && late {
                 missing = Missing::Items;
                 break;
             }
