@@ -313,6 +313,11 @@ pub struct Page {
 }
 
 impl Page {
+    /// Undo and incremental saves also need to distinguish identical pages with different IDs.
+    pub fn matches(&self, other: &Self) -> bool {
+        self.id == other.id && self.same_content(other)
+    }
+
     /// Whether nothing on the page changed. Edits replace items, never change them.
     pub fn same_content(&self, other: &Self) -> bool {
         fn pdf(p: &PdfPage) -> (&str, u32, f64, &[PdfPart]) {

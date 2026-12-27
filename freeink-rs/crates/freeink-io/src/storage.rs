@@ -203,7 +203,7 @@ impl NotebookStore {
     pub fn load_all(&self) -> Result<LoadedLibrary, IoError> {
         let mut library = self.list()?;
         for (mut note, link) in std::mem::take(&mut library.notes) {
-            if self.load_pages(&mut note)? {
+            if self.load_pages(&mut note, true)? {
                 library.notes.push((note, link));
             } else {
                 library.skipped += 1;
@@ -282,7 +282,7 @@ impl NotebookStore {
     }
 
     /// Open a closed note. Returns false if one of its pages is damaged.
-    fn load_pages(&self, note: &mut Note) -> Result<bool, IoError> {
+    fn load_pages(&self, note: &mut Note, remember: bool) -> Result<bool, IoError> {
         if !note.pages.is_empty() {
             return Ok(true);
         }
@@ -326,7 +326,7 @@ impl NotebookStore {
         }
         note.closed = None;
         note.ensure_item_ids(|| Uuid::new_v4().to_string());
-        if moved_out {
+        if moved_out && remember {
             self.now_on_disk(note);
         }
         Ok(true)
@@ -334,18 +334,26 @@ impl NotebookStore {
 
     /// Read what a closed note leaves on the disk: its pages and PDFs.
     pub fn open_note(&self, note: &mut Note) -> Result<(), IoError> {
-        let pages = self.need_pages(note);
-        let read = pages.and_then(|()| self.load_files(note));
-        read.map_err(|e| self.report_damage(e))
+        self.read_note(note, true)
     }
 
-    fn need_pages(&self, note: &mut Note) -> Result<(), IoError> {
-        if self.load_pages(note)? {
-            return Ok(());
-        }
-        Err(IoError::Damaged(
-            "This note is damaged. It stays untouched in the library.",
-        ))
+    /// Backups and duplicates do not need a copy of the pages for the next save.
+    pub fn read_copy(&self, note: &Note) -> Result<Note, IoError> {
+        let mut copy = note.clone();
+        self.read_note(&mut copy, false)?;
+        Ok(copy)
+    }
+
+    fn read_note(&self, note: &mut Note, remember: bool) -> Result<(), IoError> {
+        let read = self.load_pages(note, remember).and_then(|loaded| {
+            if !loaded {
+                return Err(IoError::Damaged(
+                    "This note is damaged. It stays untouched in the library.",
+                ));
+            }
+            self.load_files(note)
+        });
+        read.map_err(|e| self.report_damage(e))
     }
 
     fn report_damage(&self, error: IoError) -> IoError {
@@ -384,7 +392,7 @@ impl NotebookStore {
             return self.write_row(note, linked_path);
         }
         let mut open = note.clone();
-        if !self.load_pages(&mut open)? {
+        if !self.load_pages(&mut open, false)? {
             return self.write_row(note, linked_path);
         }
         let saved = self.write_note(&open, linked_path);
@@ -421,7 +429,7 @@ impl NotebookStore {
         }
         // If this save fails, the next one writes every page.
         let before = self.on_disk.borrow_mut().remove(id).unwrap_or_default();
-        let same = |(old, new): &(&Page, &Page)| old.id == new.id && old.same_content(new);
+        let same = |(old, new): &(&Page, &Page)| old.matches(new);
         // Pages behind a new or deleted one only move. Their text may be 100 MB.
         let start = before.iter().zip(&note.pages).take_while(same).count();
         let most = before.len().min(note.pages.len()) - start;
@@ -444,13 +452,16 @@ impl NotebookStore {
             )?;
         }
         let before = &before[..old_end];
-        let mut changed: Vec<_> = note.pages[..new_end].iter().enumerate().collect();
-        changed.retain(|(n, page)| !before.get(*n).is_some_and(|old| same(&(old, page))));
+        let changed: Vec<_> = (start..new_end)
+            .filter(|&n| !before.get(n).is_some_and(|old| old.matches(&note.pages[n])))
+            .collect();
         // On all cores, but only some at a time: the text of a long note may be 100 MB.
         for some in changed.chunks(16) {
-            let texts = some.par_iter().map(|(_, page)| serde_json::to_string(page));
+            let texts = some
+                .par_iter()
+                .map(|&n| serde_json::to_string(&note.pages[n]));
             let texts = texts.collect::<Result<Vec<_>, _>>()?;
-            for ((n, _), json) in some.iter().zip(texts) {
+            for (n, json) in some.iter().zip(texts) {
                 tx.execute(
                     "INSERT OR REPLACE INTO pages (note_id, n, json) VALUES (?1, ?2, ?3)",
                     params![id, *n as i64, json],

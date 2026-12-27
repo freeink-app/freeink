@@ -1,44 +1,15 @@
-use crate::model::{Item, Page, PageTemplate, PdfPage};
-use crate::room::PdfPart;
+use crate::model::{Item, Page};
 use std::collections::{HashMap, VecDeque};
 use std::sync::Arc;
 
 pub const MAX_HISTORY: usize = 45;
 
-#[derive(Debug, Clone)]
-pub struct PageSnapshot {
-    pub id: Option<String>,
-    pub template: PageTemplate,
-    pub items: Vec<Arc<Item>>,
-    pub pdf: Option<PdfPage>,
-}
-
-impl PageSnapshot {
-    /// Whether this snapshot still matches `page` without cloning anything.
-    pub fn matches(&self, page: &Page) -> bool {
-        fn pdf(p: &PdfPage) -> (&str, u32, f64, &[PdfPart]) {
-            (p.file.as_str(), p.page, p.height, p.parts.as_slice())
-        }
-        self.id == page.id
-            && self.template == page.template
-            && self.pdf.as_ref().map(pdf) == page.pdf.as_ref().map(pdf)
-            && self.items.len() == page.items.len()
-            && self
-                .items
-                .iter()
-                .zip(&page.items)
-                .all(|(a, b)| Arc::ptr_eq(a, b))
-    }
-}
+/// A snapshot shares its items with the page until an edit replaces them.
+pub type PageSnapshot = Page;
 
 impl From<&Page> for PageSnapshot {
     fn from(page: &Page) -> Self {
-        Self {
-            id: page.id.clone(),
-            template: page.template,
-            items: page.items.clone(),
-            pdf: page.pdf.clone(),
-        }
+        page.clone()
     }
 }
 
@@ -98,61 +69,59 @@ impl HistoryStack {
 
     /// Another device changed the note from `before` to `after`. No step may take that back.
     pub fn carry(&mut self, before: &[Page], after: &[Page]) {
-        let before: Vec<_> = before.iter().map(|p| Arc::new(p.into())).collect();
-        let same = |p: &Page| {
-            before
-                .iter()
-                .find(|old: &&Arc<PageSnapshot>| old.matches(p))
-        };
-        let after = after
-            .iter()
-            .map(|p| same(p).map_or_else(|| Arc::new(p.into()), Arc::clone));
-        let after: Vec<_> = after.collect();
-        for step in self.past.iter_mut().chain(&mut self.future) {
-            carry_pages(&mut step.pages, &before, &after);
+        if !self.can_undo() && !self.can_redo() {
+            return;
         }
-    }
-}
-
-fn place(pages: &[Arc<PageSnapshot>], page: &PageSnapshot) -> Option<usize> {
-    pages.iter().position(|p| p.id == page.id)
-}
-
-fn carry_pages(
-    step: &mut Vec<Arc<PageSnapshot>>,
-    before: &[Arc<PageSnapshot>],
-    after: &[Arc<PageSnapshot>],
-) {
-    let same_order = step.iter().map(|p| &p.id).eq(before.iter().map(|p| &p.id));
-    for (n, new) in after.iter().enumerate() {
-        match (place(before, new), place(step, new)) {
-            (Some(old), Some(here)) => carry_items(&mut step[here], &before[old], new),
-            (None, None) => {
-                let behind = n.checked_sub(1).map(|n| place(step, &after[n]));
-                let at = behind.map_or(0, |page| page.map_or(step.len(), |page| page + 1));
-                step.insert(at, Arc::clone(new));
+        let old: HashMap<_, _> = before.iter().map(|p| (&p.id, p)).collect();
+        let positions: HashMap<_, _> = after.iter().enumerate().map(|(i, p)| (&p.id, i)).collect();
+        let mut changed = HashMap::new();
+        let mut added = Vec::new();
+        for (i, page) in after.iter().enumerate() {
+            match old.get(&page.id) {
+                Some(previous) if !previous.same_content(page) => {
+                    changed.insert(&page.id, (*previous, page));
+                }
+                None => added.push((i, Arc::new(page.clone()))),
+                _ => {}
             }
-            _ => {} // only this step does not have it, or has it, too
         }
-    }
-    let stays =
-        |page: &Arc<PageSnapshot>| place(after, page).is_some() || place(before, page).is_none();
-    if step.iter().any(stays) {
-        step.retain(stays);
-    }
-    if same_order {
-        step.sort_by_key(|page| place(after, page));
+        let same_order = before.iter().map(|p| &p.id).eq(after.iter().map(|p| &p.id));
+        for step in self.past.iter_mut().chain(&mut self.future) {
+            let pages = &mut step.pages;
+            for page in pages.iter_mut() {
+                if let Some((before, after)) = changed.get(&page.id) {
+                    carry_items(page, before, after);
+                }
+            }
+            if same_order {
+                continue;
+            }
+            let follows = pages.iter().map(|p| &p.id).eq(before.iter().map(|p| &p.id));
+            for (n, new) in &added {
+                if pages.iter().any(|p| p.id == new.id) {
+                    continue;
+                }
+                let at = match n.checked_sub(1) {
+                    None => 0,
+                    Some(i) => pages
+                        .iter()
+                        .position(|p| p.id == after[i].id)
+                        .map_or(pages.len(), |i| i + 1),
+                };
+                pages.insert(at, Arc::clone(new));
+            }
+            let stays = |p: &Arc<Page>| positions.contains_key(&p.id) || !old.contains_key(&p.id);
+            if pages.iter().any(stays) {
+                pages.retain(stays);
+            }
+            if follows {
+                pages.sort_by_key(|p| positions.get(&p.id));
+            }
+        }
     }
 }
 
-fn carry_items(
-    step: &mut Arc<PageSnapshot>,
-    before: &Arc<PageSnapshot>,
-    after: &Arc<PageSnapshot>,
-) {
-    if Arc::ptr_eq(before, after) {
-        return; // and the steps go on sharing the page
-    }
+fn carry_items(step: &mut Arc<Page>, before: &Page, after: &Page) {
     let step = Arc::make_mut(step);
     if step.template == before.template {
         step.template = after.template;
@@ -160,17 +129,17 @@ fn carry_items(
     if step.pdf == before.pdf {
         step.pdf = after.pdf.clone();
     }
-    let by_id = |page: &PageSnapshot| -> HashMap<_, _> {
-        let items = page.items.iter();
-        items
-            .map(|i| (i.id().map(String::from), i.clone()))
+    fn by_id(page: &Page) -> HashMap<Option<String>, &Arc<Item>> {
+        page.items
+            .iter()
+            .map(|i| (i.id().map(String::from), i))
             .collect()
-    };
+    }
     let (old, mut new) = (by_id(before), by_id(after));
     step.items.retain_mut(|item| {
         let id = item.id().map(String::from);
-        match (old.get(&id), new.remove(&id)) {
-            (Some(old), Some(new)) if item == old => *item = new,
+        match (old.get(&id).copied(), new.remove(&id)) {
+            (Some(old), Some(new)) if item == old => *item = Arc::clone(new),
             (Some(_), None) => return false,
             _ => {}
         }
@@ -210,6 +179,23 @@ mod tests {
         let id = |page: &PageSnapshot| page.id.clone().unwrap();
         let pages = pages.iter().map(|p| format!("{}: {}", id(p), texts(p)));
         pages.collect()
+    }
+
+    #[test]
+    fn a_remote_edit_reaches_redo_and_keeps_unchanged_pages_shared() {
+        let mut history = HistoryStack::new();
+        let before = [page("1", &[]), page("2", &[])];
+        let shared = Arc::new(before[0].clone());
+        let step = HistorySnapshot {
+            pages: vec![shared.clone(), Arc::new(before[1].clone())],
+        };
+        history.push(step.clone());
+        let current = history.undo(step).unwrap();
+        let after = [before[0].clone(), page("2", &[("a", "remote")])];
+        history.carry(&before, &after);
+        let redo = history.redo(current).unwrap();
+        assert!(Arc::ptr_eq(&shared, &redo.pages[0]));
+        assert_eq!(texts(&redo.pages), ["1: ", "2: remote"]);
     }
 
     #[test]

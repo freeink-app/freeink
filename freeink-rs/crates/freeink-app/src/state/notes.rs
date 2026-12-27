@@ -1,7 +1,7 @@
 //! The notes in the library: open, add, delete, undo and save them.
 
 use eframe::egui::{self, Vec2};
-use freeink_core::{HistorySnapshot, Note, Page, PageTemplate};
+use freeink_core::{HistorySnapshot, Note, PageTemplate};
 use freeink_io::IoError;
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -79,15 +79,7 @@ impl FreeInkApp {
     }
 
     pub(crate) fn restore_snapshot(&mut self, snap: HistorySnapshot) {
-        let restored = snap.pages.into_iter().map(|p| {
-            let p = Arc::unwrap_or_clone(p);
-            Page {
-                id: p.id,
-                template: p.template,
-                items: p.items,
-                pdf: p.pdf,
-            }
-        });
+        let restored = snap.pages.into_iter().map(Arc::unwrap_or_clone);
         let before = std::mem::replace(
             &mut self.current_note_mut().pages,
             restored.collect::<Vec<_>>(),
@@ -256,11 +248,11 @@ impl FreeInkApp {
 
     /// A copy of a note with its pages and PDFs, which are not in memory while it is closed.
     pub fn complete_note(&self, idx: usize) -> Result<Note, IoError> {
-        let mut note = self.notes[idx].clone();
-        if let Ok(st) = &self.store {
-            st.open_note(&mut note)?;
+        let note = &self.notes[idx];
+        match &self.store {
+            Ok(st) => st.read_copy(note),
+            Err(_) => Ok(note.clone()),
         }
-        Ok(note)
     }
 
     /// Open the note, or the first one after it that can be read. There is always an open note.
@@ -478,6 +470,7 @@ impl FreeInkApp {
 mod tests {
     use super::*;
     use crate::state::tests::{app, has_text, typing};
+    use freeink_core::Page;
     use freeink_input::InputSource;
     use freeink_io::NotebookStore;
     use std::collections::HashSet;
@@ -673,6 +666,12 @@ mod tests {
         assert_eq!(app.notes[0].pages.len(), 1);
         assert!(app.notes[1].pages.is_empty() && app.notes[2].pages.is_empty());
         assert_eq!(app.notes[1].summary(), (1, PageTemplate::Dots));
+
+        // A backup or duplicate must not keep the entire library in the save cache.
+        let copy = app.complete_note(2).unwrap();
+        let item = Arc::downgrade(&copy.pages[0].items[0]);
+        drop(copy);
+        assert!(item.upgrade().is_none());
 
         // A new name for a closed note does not touch its pages.
         app.notes[2].title = "renamed".into();

@@ -10,6 +10,7 @@ use freeink_sync::client::history::Deleted;
 use freeink_sync::client::Report;
 use freeink_sync::wire::{self, Problem};
 use freeink_sync::Error;
+use std::collections::{HashMap, HashSet};
 use std::sync::mpsc::{Receiver, TryRecvError};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -453,6 +454,9 @@ impl FreeInkApp {
     /// are left in `old` are not in the library any more. Returns false if it cannot be read.
     fn renew_closed(&mut self) -> bool {
         let old = &mut self.cloud.old;
+        if old.is_empty() {
+            return true;
+        }
         let list = self.store.as_ref().ok();
         let list = list.and_then(|st| st.list_some(|id| old.iter().any(|old| old == id)).ok());
         let Some(list) = list else {
@@ -486,9 +490,9 @@ impl FreeInkApp {
                 self.forget_note(idx);
             }
         }
-        let known = |id: &str| self.notes.iter().any(|n| n.id.as_deref() == Some(id));
+        let known: HashSet<_> = self.notes.iter().filter_map(|n| n.id.as_deref()).collect();
         let list = self.store.as_ref().ok();
-        let list = list.and_then(|st| st.list_some(|id| !known(id)).ok());
+        let list = list.and_then(|st| st.list_some(|id| !known.contains(id)).ok());
         for (note, _) in list.map(|list| list.notes).unwrap_or_default() {
             let newer = |n: &Note| n.modified > note.modified;
             let at = self.notes.iter().take_while(|n| newer(n)).count();
@@ -646,14 +650,28 @@ impl FreeInkApp {
 /// Makes a note like the one that another device wrote. Returns where each page went, or nothing if
 /// a page is missing.
 fn put_into(note: &mut Note, changed: Changed) -> Option<Vec<Option<usize>>> {
-    let files = note.files();
-    let mut pages = Vec::new();
-    for (id, page) in changed.pages {
-        let old = || note.pages.iter().find(|p| p.id.as_ref() == Some(&id));
-        pages.push(page.or_else(|| old().cloned())?);
+    if changed.pages.is_empty() {
+        return None;
     }
-    let place = |id| pages.iter().position(|p| p.id == id);
-    let moved = note.pages.iter().map(|p| place(p.id.clone())).collect();
+    let old: HashMap<_, _> = note
+        .pages
+        .iter()
+        .enumerate()
+        .filter_map(|(i, page)| Some((page.id.as_ref()?, i)))
+        .collect();
+    let mut moved = vec![None; note.pages.len()];
+    let mut pages = Vec::with_capacity(changed.pages.len());
+    for (id, page) in changed.pages {
+        let index = old.get(&id).copied();
+        if let Some(i) = index {
+            moved[i] = Some(pages.len());
+        }
+        pages.push(match page {
+            Some(page) => page,
+            None => note.pages[index?].clone(),
+        });
+    }
+    let files = note.files();
     note.title = changed.title;
     note.created = changed.created;
     note.modified = changed.modified;

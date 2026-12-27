@@ -842,3 +842,38 @@ fn a_deleted_account_leaves_the_notes_on_all_computers() {
     assert_eq!(first.app.cloud.error, None);
     assert!(first.titles().contains(&"Chemistry"));
 }
+
+#[test]
+fn page_changes_keep_the_view_and_require_a_complete_note() {
+    let mut note = Note::new("n".into(), "old", PageTemplate::Blank, 0);
+    let page = |id: &str| {
+        let mut page = Page::new(PageTemplate::Dots);
+        page.id = Some(id.into());
+        page
+    };
+    note.pages = vec![page("a"), page("b"), page("c")];
+    let change = |pages| Changed {
+        title: "new".into(),
+        created: 0,
+        modified: 1,
+        word: None,
+        pages,
+    };
+    let before = note.clone();
+    for pages in [vec![], vec![("a".into(), None), ("missing".into(), None)]] {
+        assert!(put_into(&mut note, change(pages)).is_none());
+        assert_eq!(note, before);
+    }
+    let mut edited = page("a");
+    edited.template = PageTemplate::Music;
+    let update = change(vec![
+        ("c".into(), None),
+        ("d".into(), Some(page("d"))),
+        ("a".into(), Some(edited.clone())),
+    ]);
+    assert_eq!(
+        put_into(&mut note, update).unwrap(),
+        [Some(2), None, Some(0)]
+    );
+    assert_eq!(note.pages, [page("c"), page("d"), edited]);
+}
