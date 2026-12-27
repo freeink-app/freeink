@@ -135,6 +135,15 @@ async function check(page) {
   await page.click('#report button');
   await page.waitForFunction(() => document.querySelector('.report-status').textContent.startsWith('Đã gửi'));
   assert.equal(await page.inputValue('#report-message'), '');
+  await page.goto(root + 'report.html?lang=vi#invite');
+  await page.click('#ask-invite');
+  await page.click('#report button');
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'report-email', 'an invitation needs an address');
+  assert.equal(reports.length, 2);
+  await page.fill('#report-email', 'me@example.com');
+  await page.click('#report button');
+  await page.waitForFunction(() => document.querySelector('.report-status').textContent.startsWith('Đã gửi'));
+  assert.match(reports[2].message, /lời mời/);
   assert.deepEqual(reports[1], {source: 'website', message: 'Bút không vẽ', version: '', email: '', website: ''});
   assert.deepEqual(errors, []);
 }

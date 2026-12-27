@@ -13,6 +13,12 @@ let state;
 const show = () => { status.textContent = state ? TEXTS[state][Number(document.documentElement.lang === 'vi')] : ''; };
 const tell = next => { state = next in TEXTS ? next : 'failed'; show(); };
 document.addEventListener('languagechange', show);
+// The click also goes on to the form.
+document.getElementById('ask-invite').addEventListener('click', () => {
+  const request = ['Please send me an invitation for FreeInk Cloud.', 'Cho mình xin lời mời dùng FreeInk Cloud.'][Number(document.documentElement.lang === 'vi')];
+  if (!form.message.value.includes(request)) form.message.value = `${request}\n${form.message.value}`;
+  form.email.required = true;
+});
 form.addEventListener('submit', async event => {
   event.preventDefault();
   button.disabled = true;
@@ -23,7 +29,7 @@ form.addEventListener('submit', async event => {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ source: 'website', ...Object.fromEntries(new FormData(form)) }),
     });
-    if (answer.status === 204) form.reset();
+    if (answer.status === 204) { form.reset(); form.email.required = false; }
     tell(answer.status);
   } catch { tell('failed'); }
   button.disabled = false;
