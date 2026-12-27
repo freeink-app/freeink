@@ -150,7 +150,7 @@ fn recovery_code(app: &mut FreeInkApp, ui: &mut Ui) {
 fn entrance(app: &mut FreeInkApp, ui: &mut Ui) {
     ui.label(app.t("Have the same notes on all your computers. FreeInk encrypts them before they leave this one, so nobody else can read them."));
     ui.add_space(6.);
-    ui.label(app.t("The notes go through a server that you or somebody you know runs. FreeInk has none of its own."));
+    ui.label(app.t("The notes go through a server. The one of FreeInk is free, and you need an invitation. You can also use the one of somebody you know."));
     ui.horizontal(|ui| {
         if ui.link(app.t("How this works")).clicked() {
             open_page(app, "guide.html", "#cloud");
@@ -158,6 +158,10 @@ fn entrance(app: &mut FreeInkApp, ui: &mut Ui) {
         ui.add_space(8.);
         if ui.link(app.t("Privacy")).clicked() {
             open_page(app, "privacy.html", "#cloud");
+        }
+        ui.add_space(8.);
+        if ui.link(app.t("Ask for an invitation")).clicked() {
+            app.ask_for_invitation();
         }
     });
     ui.add_space(10.);
@@ -529,7 +533,15 @@ pub mod tests {
             let all = [Language::En, Language::Vi].map(|lang| texts(lang, vec2(1420., 920.)));
             let same = &all[0] & &all[1];
             let own = |text: &&String| {
-                let names = ["FreeInk Cloud", "an", "notes.example.org", "Mac", "•"];
+                let server = crate::cloud::PUBLIC_SERVER;
+                let names = [
+                    "FreeInk Cloud",
+                    "an",
+                    "notes.example.org",
+                    server,
+                    "Mac",
+                    "•",
+                ];
                 let own = ["AB2D", "Physics"].iter().any(|own| text.starts_with(own));
                 !names.contains(&text.as_str()) && !own
             };

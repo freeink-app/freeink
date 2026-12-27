@@ -95,7 +95,10 @@ impl Cloud {
         Self {
             account,
             dialog_open: false,
-            entry: Entry::default(),
+            entry: Entry {
+                server: cloud::PUBLIC_SERVER.into(),
+                ..Entry::default()
+            },
             error: None,
             code: None,
             view: View::Overview,

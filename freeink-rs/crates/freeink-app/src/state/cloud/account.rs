@@ -6,7 +6,7 @@ use freeink_sync::Error;
 use std::sync::mpsc::TryRecvError;
 
 use super::{Cloud, FreeInkApp, View};
-use crate::cloud::{self, Account, Entry, Working};
+use crate::cloud::{self, Account, Working};
 
 pub(super) enum Answer {
     Entered(Result<(Account, Option<String>), Error>),
@@ -63,10 +63,8 @@ impl FreeInkApp {
         self.cloud.asking = None;
         let error = match answer {
             Answer::Entered(Ok((account, code))) => {
-                let entry = Entry::default();
                 self.cloud = Cloud {
                     dialog_open: self.cloud.dialog_open,
-                    entry,
                     code,
                     ..Cloud::new(Some(account))
                 };

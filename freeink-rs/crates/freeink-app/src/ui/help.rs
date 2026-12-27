@@ -98,7 +98,10 @@ pub fn draw_help(app: &mut FreeInkApp, ctx: &egui::Context) {
         }
         Some(Help::Page(page)) => open_page(app, page, ""),
         Some(Help::Shortcuts) => app.show_shortcuts = true,
-        Some(Help::Message) => app.report.open = true,
+        Some(Help::Message) => {
+            app.report.needs_email = false;
+            app.report.open = true;
+        }
         None => {}
     }
     app.show_help = !(close || done || chosen.is_some());

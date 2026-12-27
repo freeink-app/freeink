@@ -107,7 +107,7 @@ Everything else is the same. Known limits:
 
 ## FreeInk Cloud
 
-**••• → FreeInk Cloud…** keeps the notes the same on several computers, through a [server](https://github.com/freeink-app/freeink-cloud) that everybody can run. It is off until somebody signs in. Until then nothing starts, nothing is sent and the library is not changed.
+**••• → FreeInk Cloud…** keeps the notes the same on several computers, through a [server](https://github.com/freeink-app/freeink-cloud) that everybody can run. The one of FreeInk, `PUBLIC_SERVER` in `cloud.rs`, is filled in already. It takes people with an invitation, and the window sends the request for one as a [report](#reports). It is off until somebody signs in. Until then nothing starts, nothing is sent and the library is not changed.
 
 The crates `freeink-sync` (encryption, merging) and `freeink-library` (what changed in `freeink.db`) come from the repository of the server, where [the design](https://github.com/freeink-app/freeink-cloud/blob/main/docs/DESIGN.md) is explained and most of the tests are. Here is only what belongs to the app:
 

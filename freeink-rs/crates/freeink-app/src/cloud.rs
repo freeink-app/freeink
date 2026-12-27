@@ -376,6 +376,9 @@ pub enum Way {
     Recover,
 }
 
+/// The server of FreeInk, for people with an invitation.
+pub const PUBLIC_SERVER: &str = "freeink-cloud.huythedev.com";
+
 /// What somebody typed to get into an account.
 #[derive(Default, Clone)]
 pub struct Entry {

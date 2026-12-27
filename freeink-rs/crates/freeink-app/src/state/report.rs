@@ -20,6 +20,8 @@ pub struct Report {
     pub message: String,
     pub email: String,
     pub with_log: bool,
+    /// An answer is no use without an address.
+    pub needs_email: bool,
     pub error: Option<&'static str>,
     sending: Option<Receiver<Result<(), &'static str>>>,
 }
@@ -65,6 +67,17 @@ fn send(address: &str, report: serde_json::Value) -> Result<(), &'static str> {
 }
 
 impl FreeInkApp {
+    /// Opens the window with the request for a place on the server of FreeInk.
+    pub fn ask_for_invitation(&mut self) {
+        let request = self.t("Please send me an invitation for FreeInk Cloud.");
+        if !self.report.message.contains(&request) {
+            self.report.message = format!("{request}\n{}", self.report.message);
+        }
+        self.report.needs_email = true;
+        self.report.open = true;
+        self.cloud.dialog_open = false;
+    }
+
     /// The file with the last crashes, if there were any.
     pub fn crash_log(&self) -> Option<PathBuf> {
         let file = self.library_path()?.with_file_name("crash.log");
@@ -204,6 +217,16 @@ mod tests {
         assert_eq!(report["version"], CURRENT_VERSION);
         let log = report["log"].as_str().unwrap();
         assert!(log.ends_with("new") && !log.contains("old"));
+
+        // Asking for an invitation keeps what is typed, and asks once.
+        app.report.message = "Bút không vẽ".into();
+        app.cloud.dialog_open = true;
+        app.ask_for_invitation();
+        app.ask_for_invitation();
+        let asked = &app.report;
+        assert!(asked.open && asked.needs_email && !app.cloud.dialog_open);
+        assert_eq!(asked.message.lines().count(), 2);
+        assert!(asked.message.ends_with("Bút không vẽ"));
         drop(app);
         std::fs::remove_dir_all(dir).unwrap();
     }

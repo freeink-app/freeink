@@ -29,7 +29,11 @@ pub fn draw_report(app: &mut FreeInkApp, ctx: &egui::Context) {
                 .max_height(150.)
                 .show(ui, |ui| field(ui, message));
             ui.add_space(6.);
-            ui.label(app.t("Your email, if you want an answer"));
+            ui.label(app.t(if app.report.needs_email {
+                "Your email, for the invitation"
+            } else {
+                "Your email, if you want an answer"
+            }));
             let email = TextEdit::singleline(&mut app.report.email)
                 .char_limit(254)
                 .desired_width(f32::INFINITY);
@@ -63,7 +67,10 @@ pub fn draw_report(app: &mut FreeInkApp, ctx: &egui::Context) {
         }
         ui.add_space(14.);
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            let ready = !sending && !app.report.message.trim().is_empty();
+            let report = &app.report;
+            let ready = !sending
+                && !report.message.trim().is_empty()
+                && !(report.needs_email && report.email.trim().is_empty());
             if ui.add_enabled(ready, primary(app.t("Send"))).clicked() {
                 app.send_report(ctx);
             }

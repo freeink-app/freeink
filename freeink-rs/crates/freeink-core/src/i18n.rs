@@ -361,6 +361,7 @@ pub fn tr(lang: Language, key: &str) -> String {
         "For a problem: what you did, and what happened. For the pen: which tablet you use." => {
             "Nếu là lỗi: bạn vừa làm gì, và điều gì xảy ra. Lỗi bút thì ghi thêm tên bảng vẽ."
         }
+        "Your email, for the invitation" => "Email của bạn, để nhận lời mời",
         "Your email, if you want an answer" => "Email của bạn, nếu muốn nhận trả lời",
         "Add the last crashes" => "Gửi kèm nhật ký các lần app bị tắt đột ngột",
         "Can hold file names or a few words of a note" => {
@@ -589,7 +590,9 @@ pub fn tr(lang: Language, key: &str) -> String {
         "Write down your recovery code" => "Hãy ghi lại mã khôi phục",
         "If you forget your password, only this code opens your notes in the cloud again. Nobody can send you a new one. Keep it on paper or in a password manager." => "Nếu quên mật khẩu, chỉ mã này mở lại được ghi chú trên đám mây. Không ai gửi lại mã khác được. Hãy ghi ra giấy hoặc cất trong trình quản lý mật khẩu.",
         "Have the same notes on all your computers. FreeInk encrypts them before they leave this one, so nobody else can read them." => "Có cùng ghi chú trên mọi máy tính của bạn. FreeInk mã hóa chúng trước khi gửi đi, nên không ai khác đọc được.",
-        "The notes go through a server that you or somebody you know runs. FreeInk has none of its own." => "Ghi chú đi qua một máy chủ do bạn hoặc người quen vận hành. FreeInk không có máy chủ riêng.",
+        "The notes go through a server. The one of FreeInk is free, and you need an invitation. You can also use the one of somebody you know." => "Ghi chú đi qua một máy chủ. Máy chủ của FreeInk miễn phí, và bạn cần có lời mời. Bạn cũng có thể dùng máy chủ của người quen.",
+        "Ask for an invitation" => "Xin lời mời",
+        "Please send me an invitation for FreeInk Cloud." => "Cho mình xin lời mời dùng FreeInk Cloud.",
         "How this works" => "Cách hoạt động",
         "Privacy" => "Quyền riêng tư",
         "New account" => "Tài khoản mới",
