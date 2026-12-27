@@ -52,6 +52,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ee2b2e91eb5db869ce567ad25f44ac14e1e3d1017d9866214b4314c108909860"
 dependencies = [
  "cfg-if",
+ "getrandom 0.3.4",
  "getrandom 0.4.4",
  "once_cell",
  "serde",
@@ -1782,8 +1783,8 @@ dependencies = [
 
 [[package]]
 name = "freeink-library"
-version = "0.2.0"
-source = "git+https://github.com/freeink-app/freeink-cloud?rev=634723028d16b0b67218f973c6f4e9593802b7e8#634723028d16b0b67218f973c6f4e9593802b7e8"
+version = "0.3.0"
+source = "git+https://github.com/freeink-app/freeink-cloud?rev=1455cfb6078e6aac371e5e27affe51f02771c8e7#1455cfb6078e6aac371e5e27affe51f02771c8e7"
 dependencies = [
  "freeink-sync",
  "rusqlite",
@@ -1808,8 +1809,8 @@ dependencies = [
 
 [[package]]
 name = "freeink-sync"
-version = "0.2.0"
-source = "git+https://github.com/freeink-app/freeink-cloud?rev=634723028d16b0b67218f973c6f4e9593802b7e8#634723028d16b0b67218f973c6f4e9593802b7e8"
+version = "0.3.0"
+source = "git+https://github.com/freeink-app/freeink-cloud?rev=1455cfb6078e6aac371e5e27affe51f02771c8e7#1455cfb6078e6aac371e5e27affe51f02771c8e7"
 dependencies = [
  "argon2",
  "base64 0.23.1",
@@ -4645,7 +4646,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "32497e9a4c7b38532efcdebeef879707aa9f794296a4f0244f6f69e9bc8574bd"
 dependencies = [
  "fastrand",
- "getrandom 0.4.4",
+ "getrandom 0.3.4",
  "once_cell",
  "rustix 1.1.6",
  "windows-sys 0.61.2",
@@ -5120,7 +5121,17 @@ dependencies = [
  "getrandom 0.4.4",
  "js-sys",
  "serde_core",
+ "uuid-rng-internal",
  "wasm-bindgen",
+]
+
+[[package]]
+name = "uuid-rng-internal"
+version = "1.30.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d90d96a7f8195eef73b28dbfe2934da0b4c8b605407bf8c6abd58d7e00ed68cb"
+dependencies = [
+ "getrandom 0.4.4",
 ]
 
 [[package]]

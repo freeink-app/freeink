@@ -228,10 +228,10 @@ fn written(change: Option<&Change>) -> Written {
 
 fn changed(change: &Change) -> Option<Changed> {
     let docs: HashMap<_, _> = change.local.iter().map(|(part, doc)| (part, doc)).collect();
-    let manifest = docs.get(&MANIFEST)?;
+    let manifest: Value = serde_json::from_str(docs.get(&MANIFEST)?).ok()?;
     let page = |id: &Value| {
         let id: Uuid = id.as_str()?.parse().ok()?;
-        let page = docs.get(&id).map(|doc| Page::deserialize(*doc));
+        let page = docs.get(&id).map(|doc| serde_json::from_str::<Page>(doc));
         let mut page = page.transpose().ok()?;
         if let Some(page) = &mut page {
             page.id = Some(id.to_string());
