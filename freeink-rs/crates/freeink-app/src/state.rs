@@ -73,6 +73,22 @@ impl ActiveTool {
     pub fn is_lasso(self) -> bool {
         matches!(self, Self::Lasso | Self::SquareLasso)
     }
+
+    /// Its name for `tr`, with its kind.
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Pen => "Pen",
+            Self::Pencil => "Pencil",
+            Self::Highlighter => "Highlighter",
+            Self::ObjectEraser => "Object eraser",
+            Self::PixelEraser => "Pixel eraser",
+            Self::Lasso => "Free lasso",
+            Self::SquareLasso => "Square lasso",
+            Self::Shape => "Shapes",
+            Self::Text => "Text",
+            Self::Hand => "Pan",
+        }
+    }
 }
 
 /// The tool of a key that is down, and the one to go back to.
@@ -162,6 +178,8 @@ pub struct FreeInkApp {
     pub right_tool: ActiveTool,
     /// A tool for as long as its key is held down.
     pub held_tool: Option<HeldTool>,
+    /// The tool of the right button or of the other end of the pen, in the gesture it began.
+    pub own_tool: Option<ActiveTool>,
     pub figure: Figure,
     /// New lines of the pen, the pencil and the shapes are dashed.
     pub dashed: bool,
@@ -452,6 +470,7 @@ impl FreeInkApp {
             last_lasso: ActiveTool::Lasso,
             right_tool: ActiveTool::PixelEraser,
             held_tool: None,
+            own_tool: None,
             follow_text: true,
             figure: Figure::Known(ShapeKind::Line),
             dashed: false,

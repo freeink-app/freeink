@@ -794,9 +794,10 @@ fn held_keys_the_right_button_and_the_ruler() {
             app.tool = ActiveTool::Pen;
             frame(&mut app, 0.02, vec![key(k, true)]);
             frame(&mut app, seconds, vec![]);
-            assert_eq!(app.tool, tool);
+            assert_eq!((app.tool, app.passing_tool()), (tool, Some(tool)));
             frame(&mut app, 0.02, vec![key(k, false)]);
             assert_eq!(app.tool, after, "{k:?} for {seconds}");
+            assert_eq!(app.passing_tool(), None);
         }
     }
     app.tool = ActiveTool::Pen;
@@ -809,6 +810,8 @@ fn held_keys_the_right_button_and_the_ruler() {
         frame(app, 0.02, start);
         for &pos in &way[1..] {
             frame(app, 0.02, vec![Event::PointerMoved(pos)]);
+            let own = (which == PointerButton::Secondary).then_some(app.right_tool);
+            assert_eq!(app.passing_tool(), own, "its name is shown");
         }
         frame(app, 0.02, vec![button(last, which, false)]);
         frame(app, 0.02, vec![]);

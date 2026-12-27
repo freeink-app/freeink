@@ -147,7 +147,7 @@ impl Computer {
         assert_eq!(all.len(), app.notes.len());
         for (there, _) in &all {
             let here = app.notes.iter().find(|n| n.id == there.id).unwrap();
-            assert_eq!(here.title, there.title);
+            assert_eq!((&here.title, &here.folder), (&there.title, &there.folder));
             assert_eq!(here.modified, there.modified);
             assert_eq!(here.summary(), there.summary());
             let file = |n: &Note| n.word.as_ref().map(|w| w.file.clone());
@@ -274,6 +274,56 @@ fn the_open_note_takes_over_what_another_computer_wrote() {
     let both = [first.pages(), second.pages()];
     assert_eq!(both[0], both[1]);
     assert!(both[0].concat().contains('e') && both[0].concat().contains('f'));
+}
+
+/// The cloud has no folders yet. It must not take a note out of one, or send it because of one.
+#[test]
+fn a_folder_stays_on_its_computer_whatever_another_one_writes() {
+    let Some((_server, [mut first, mut second])) = two_computers() else {
+        return;
+    };
+    let folders = |computer: &Computer| -> Vec<_> {
+        let folder = |title| computer.app.notes.iter().find(|n| n.title == title);
+        ["Chemistry", "Lab"]
+            .map(|t| folder(t).unwrap().folder.clone().unwrap_or_default())
+            .into()
+    };
+    first.app.create_note("Lab".into(), PageTemplate::Ruled);
+    first.write("x");
+    first.look();
+    second.look();
+    for title in ["Chemistry", "Lab"] {
+        let note = first.app.notes.iter().find(|n| n.title == title).unwrap();
+        let id = note.id.clone().unwrap();
+        first.app.move_to_folder(&id, Some("School"));
+    }
+    let before = second.app.notes.iter().map(|n| n.modified).max();
+    first.look();
+    second.look();
+    assert_eq!(second.app.notes.iter().map(|n| n.modified).max(), before);
+    assert_eq!(folders(&second), ["", ""]);
+
+    // One of them is open on the first computer, and the other one is closed.
+    for title in ["Chemistry", "Lab"] {
+        second.open(title);
+        second.write("y");
+    }
+    second.look();
+    first.look();
+    assert_eq!(first.pages(), ["x y"]);
+    assert_eq!(folders(&first), ["School", "School"]);
+    first.open("Chemistry");
+    assert_eq!(first.pages(), ["a y"]);
+    // Both write before they hear from each other.
+    first.write("p");
+    second.open("Chemistry");
+    second.write("q");
+    first.look();
+    second.look();
+    first.look();
+    assert_eq!(first.pages(), ["a p q y"]);
+    assert_eq!(folders(&first), ["School", "School"]);
+    assert_eq!(open(&first.folder).folders.len(), 1);
 }
 
 #[test]

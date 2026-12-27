@@ -236,16 +236,11 @@ fn options_menu(app: &mut FreeInkApp, ui: &mut egui::Ui) {
         ];
         choices(ui, &mut app.smoothing, levels);
         setting(ui, app.t("While the right button is held"));
-        let erasers = [
-            (ActiveTool::PixelEraser, app.t("Pixel eraser")),
-            (ActiveTool::ObjectEraser, app.t("Object eraser")),
-        ];
-        choices(ui, &mut app.right_tool, erasers);
-        let lassos = [
-            (ActiveTool::Lasso, app.t("Free lasso")),
-            (ActiveTool::SquareLasso, app.t("Square lasso")),
-        ];
-        choices(ui, &mut app.right_tool, lassos);
+        use ActiveTool::{Lasso, ObjectEraser, PixelEraser, SquareLasso};
+        for kinds in [[PixelEraser, ObjectEraser], [Lasso, SquareLasso]] {
+            let kinds = kinds.map(|kind| (kind, app.t(kind.name())));
+            choices(ui, &mut app.right_tool, kinds);
+        }
         ui.add_space(4.);
         let toggle = |ui: &mut egui::Ui, on: &mut bool, text| {
             ui.horizontal(|ui| {

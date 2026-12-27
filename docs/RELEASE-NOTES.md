@@ -1,8 +1,15 @@
-# FreeInk 1.26.0
+# FreeInk 1.27.0
 
 [Tiếng Việt](#tiếng-việt) · [All versions](https://freeink.huythedev.com/changelog.html) · [How to update](https://freeink.huythedev.com/upgrade.html)
 
-## Folders, a real ruler and faster tools
+## You see which tool you are holding
+
+- **Its name stands beside the pointer** while you hold E, L, V or the right mouse button: “Pixel eraser”, “Square lasso” and so on. E and L take the kind you chose last in the menu of the eraser and the lasso. For the right button, choose it under **•••**.
+- The eraser for whole strokes has a small cross in its icon now.
+- **Dashed lines are easier to find.** Click the pen, the pencil or the shapes again and choose “Dashed line”. The floating button has the dashes, too.
+- **FreeInk Cloud:** when two computers changed the same page, the earlier versions of the note show the right one again.
+
+## New in 1.26.0
 
 - **Folders for your notes.** Click the folder with the plus above the list. Drag a note into a folder and out again, or use **••• → Move to folder**. Removing a folder keeps its notes.
 - **A ruler that lies on the page.** Press R. Drag it by its middle, turn it by its ends or with the wheel, and draw along its sides. Everywhere else the pen writes as usual. For a straight line without the ruler, hold Shift.
@@ -20,17 +27,17 @@ Folders stay on this computer for now: FreeInk Cloud does not sync them yet.
 
 New since 1.25.0: a drawing tablet writes with pressure on the Mac, and long lines in Word files keep their color.
 
-Good to know: FreeInk 1.10.0 and older show texts in the usual font. Highlights look the same there. If you come from 1.7.0 or older, install 1.26.0 on every computer you use: versions before 1.8.0 show Word notes as blank pages, and PDF pages without the added room.
+Good to know: FreeInk 1.10.0 and older show texts in the usual font. Highlights look the same there. If you come from 1.7.0 or older, install 1.27.0 on every computer you use: versions before 1.8.0 show Word notes as blank pages, and PDF pages without the added room.
 
 ## Which download?
 
 | Your setup | What to do |
 | --- | --- |
-| New on Windows 10/11 x64 | Install `FreeInk-1.26.0-setup.exe`. |
-| Windows, without installing | Open `FreeInk-1.26.0-rust-windows-x64.exe` directly. |
+| New on Windows 10/11 x64 | Install `FreeInk-1.27.0-setup.exe`. |
+| Windows, without installing | Open `FreeInk-1.27.0-rust-windows-x64.exe` directly. |
 | FreeInk 1.0.1 or older on Windows | Choose **Updates → Download update → Restart to update** in the old app to copy your notes. |
-| FreeInk 1.0.1 or older from an MSI | [Back up your notes](https://freeink.huythedev.com/upgrade.html#manual), install `FreeInk-1.26.0-setup.exe` and open your backup. |
-| Apple silicon Mac | Open `FreeInk-1.26.0-rust-macos-arm64.dmg` and drag FreeInk to Applications. Notes from 1.0.1 or older: [back them up](https://freeink.huythedev.com/upgrade.html#manual) first. |
+| FreeInk 1.0.1 or older from an MSI | [Back up your notes](https://freeink.huythedev.com/upgrade.html#manual), install `FreeInk-1.27.0-setup.exe` and open your backup. |
+| Apple silicon Mac | Open `FreeInk-1.27.0-rust-macos-arm64.dmg` and drag FreeInk to Applications. Notes from 1.0.1 or older: [back them up](https://freeink.huythedev.com/upgrade.html#manual) first. |
 | Intel Mac | Use the [1.0.1 universal build](https://github.com/freeink-app/freeink/releases/tag/v1.0.1). |
 | Native 1.0.2 or newer | Check **••• → Updates** or wait for the automatic update. |
 
@@ -38,7 +45,14 @@ Your computer may warn you the first time: [this is what to click](https://freei
 
 ## Tiếng Việt
 
-**Thư mục, thước thật và đổi công cụ nhanh hơn**
+**Biết ngay mình đang giữ công cụ nào**
+
+- **Tên công cụ hiện cạnh con trỏ** khi bạn giữ E, L, V hoặc chuột phải: “Tẩy từng phần”, “Khoanh vuông”… E và L dùng kiểu bạn chọn gần nhất trong menu của Tẩy và Khoanh chọn. Với chuột phải, chọn trong **•••**.
+- Biểu tượng tẩy cả đối tượng giờ có thêm dấu × nhỏ.
+- **Nét đứt dễ tìm hơn.** Bấm lại vào bút mực, bút chì hoặc hình dạng rồi chọn “Nét đứt”. Nút nổi cũng có nét đứt.
+- **FreeInk Cloud:** khi hai máy cùng sửa một trang, phần xem lại các bản trước giờ hiện đúng bản.
+
+**Mới từ 1.26.0**
 
 - **Thư mục cho ghi chú.** Bấm hình thư mục có dấu cộng phía trên danh sách. Kéo ghi chú vào hoặc ra khỏi thư mục, hoặc bấm **••• → Chuyển vào thư mục**. Bỏ thư mục thì ghi chú vẫn còn.
 - **Thước nằm trên trang.** Bấm R. Kéo phần giữa để di chuyển, nắm hai đầu hoặc lăn chuột để xoay, rồi vẽ dọc theo mép. Ở chỗ khác bút vẫn viết như thường. Muốn nét thẳng mà không cần thước thì giữ Shift.
@@ -56,7 +70,7 @@ Thư mục hiện chỉ nằm trên máy này: FreeInk Cloud chưa đồng bộ 
 
 Mới từ 1.25.0: bảng vẽ có lực nhấn trên Mac, và nét dài trong tệp Word giữ nguyên màu.
 
-Cần biết: FreeInk 1.10.0 trở về trước hiện chữ bằng phông thường. Phần đánh dấu thì vẫn hiện đúng. Nếu bạn đang dùng 1.7.0 trở về trước, hãy cài 1.26.0 trên mọi máy bạn dùng: các bản trước 1.8.0 hiện ghi chú Word thành trang trắng, và hiện trang PDF mà không có chỗ trống đã thêm.
+Cần biết: FreeInk 1.10.0 trở về trước hiện chữ bằng phông thường. Phần đánh dấu thì vẫn hiện đúng. Nếu bạn đang dùng 1.7.0 trở về trước, hãy cài 1.27.0 trên mọi máy bạn dùng: các bản trước 1.8.0 hiện ghi chú Word thành trang trắng, và hiện trang PDF mà không có chỗ trống đã thêm.
 
 [Tải FreeInk](https://freeink.huythedev.com/?lang=vi#download) · [Cách cập nhật](https://freeink.huythedev.com/upgrade.html?lang=vi) · [Hướng dẫn sử dụng](https://freeink.huythedev.com/guide.html?lang=vi)
 
