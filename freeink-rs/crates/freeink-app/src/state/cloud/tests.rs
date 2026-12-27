@@ -276,9 +276,8 @@ fn the_open_note_takes_over_what_another_computer_wrote() {
     assert!(both[0].concat().contains('e') && both[0].concat().contains('f'));
 }
 
-/// The cloud has no folders yet. It must not take a note out of one, or send it because of one.
 #[test]
-fn a_folder_stays_on_its_computer_whatever_another_one_writes() {
+fn notes_are_in_the_same_folders_everywhere() {
     let Some((_server, [mut first, mut second])) = two_computers() else {
         return;
     };
@@ -301,7 +300,7 @@ fn a_folder_stays_on_its_computer_whatever_another_one_writes() {
     first.look();
     second.look();
     assert_eq!(second.app.notes.iter().map(|n| n.modified).max(), before);
-    assert_eq!(folders(&second), ["", ""]);
+    assert_eq!(folders(&second), ["School", "School"]);
 
     // One of them is open on the first computer, and the other one is closed.
     for title in ["Chemistry", "Lab"] {
@@ -323,7 +322,46 @@ fn a_folder_stays_on_its_computer_whatever_another_one_writes() {
     first.look();
     assert_eq!(first.pages(), ["a p q y"]);
     assert_eq!(folders(&first), ["School", "School"]);
-    assert_eq!(open(&first.folder).folders.len(), 1);
+
+    // Another name, while one of the notes is open there. The old folder does not stay behind.
+    let names = |computer: &mut Computer| -> Vec<_> {
+        computer.app.find_folders(); // as the sidebar does
+        let folders = computer.app.folders.iter();
+        folders.map(|folder| folder.name.clone()).collect()
+    };
+    assert_eq!(names(&mut second), ["School"]);
+    first.app.rename_folder("School", "Uni");
+    first.look();
+    second.look();
+    assert_eq!(folders(&second), ["Uni", "Uni"]);
+    assert_eq!(names(&mut second), ["Uni"]);
+    second.app.remove_folder("Uni");
+    second.look();
+    first.look();
+    assert_eq!(folders(&first), ["", ""]);
+    for computer in [&first, &second] {
+        assert!(open(&computer.folder)
+            .notes
+            .iter()
+            .all(|n| n.folder.is_none()));
+    }
+
+    // Version 1.27 used the library of the second computer, and took no notice of the folder.
+    first.app.remove_folder("Uni");
+    let lab = first.app.notes.iter().find(|n| n.title == "Lab").unwrap();
+    let id = lab.id.clone().unwrap();
+    first.app.move_to_folder(&id, Some("Lab"));
+    first.look();
+    second.look();
+    let path = second.folder.join("freeink.db");
+    let conn = NotebookStore::connect(&path).unwrap();
+    let sql = "UPDATE notes SET json = json_remove(json, '$.folder')";
+    conn.execute(sql, []).unwrap();
+    second.app.store = Err("closed".into());
+    cloud::catch_up(&path);
+    let after = open(&second.folder);
+    let lab = after.notes.iter().find(|n| n.title == "Lab").unwrap();
+    assert_eq!(lab.folder.as_deref(), Some("Lab"));
 }
 
 #[test]
@@ -914,6 +952,7 @@ fn page_changes_keep_the_view_and_require_a_complete_note() {
         created: 0,
         modified: 1,
         word: None,
+        folder: None,
         pages,
     };
     let before = note.clone();

@@ -475,6 +475,7 @@ impl FreeInkApp {
         let Some(list) = list else {
             return false;
         };
+        let mut left = Vec::new();
         for (new, _) in list.notes {
             let Some(note) = self.notes.iter_mut().find(|n| n.id == new.id) else {
                 continue;
@@ -484,12 +485,16 @@ impl FreeInkApp {
             if !new.id.is_some_and(|id| self.unsaved.contains(&id)) {
                 note.title = new.title;
                 note.modified = new.modified;
+                if note.folder != new.folder {
+                    left.extend(std::mem::replace(&mut note.folder, new.folder));
+                }
             }
             if note.pages.is_empty() {
                 note.word = new.word;
                 note.closed = new.closed;
             }
         }
+        self.drop_folders(&left);
         true
     }
 
@@ -536,9 +541,14 @@ impl FreeInkApp {
             link.dirty = true;
         }
         let note = &mut self.notes[idx];
-        let Some(moved) = put_into(note, changed) else {
+        let moved = put_into(note, changed);
+        if note.folder != before.folder {
+            self.drop_folders(before.folder.as_slice());
+        }
+        let Some(moved) = moved else {
             return self.read_open_note_again();
         };
+        let note = &mut self.notes[idx];
         let loaded = self.store.as_ref().is_ok_and(|st| {
             let loaded = st.load_files(note).is_ok();
             st.now_on_disk(note);
@@ -684,6 +694,7 @@ fn put_into(note: &mut Note, changed: Changed) -> Option<Vec<Option<usize>>> {
             None => note.pages[index?].clone(),
         });
     }
+    note.folder = changed.folder;
     let files = note.files();
     note.title = changed.title;
     note.created = changed.created;

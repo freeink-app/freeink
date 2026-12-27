@@ -2,6 +2,7 @@
 //! in the settings, so that an empty one stays.
 
 use serde::{Deserialize, Serialize};
+use std::collections::HashSet;
 
 use super::FreeInkApp;
 
@@ -57,6 +58,14 @@ impl FreeInkApp {
     pub fn remove_folder(&mut self, name: &str) {
         self.folders.retain(|folder| folder.name != name);
         self.change_folders(|_, folder| (folder == Some(name)).then_some(None));
+    }
+
+    /// Another device took the last note out of these folders, or gave them another name.
+    pub(super) fn drop_folders(&mut self, names: &[String]) {
+        let used: HashSet<_> = (self.notes.iter())
+            .filter_map(|note| note.folder.as_ref())
+            .collect();
+        (self.folders).retain(|f| !names.contains(&f.name) || used.contains(&f.name));
     }
 
     /// Gives a note another folder if `new` says so for its id and its folder. Saves at once. This
