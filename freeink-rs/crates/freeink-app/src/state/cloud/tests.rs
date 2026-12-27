@@ -897,3 +897,32 @@ fn a_note_that_went_away_while_another_was_opened_leaves_the_list() {
     computer.app.take_cloud_news();
     computer.is_like_its_library();
 }
+
+#[test]
+fn both_computers_move_to_another_server() {
+    let Some((_old, mut both)) = two_computers() else {
+        return;
+    };
+    let new = Server::start().unwrap();
+    // Each has something that the other one never saw.
+    both[0].write("b");
+    both[1].write("c");
+    for computer in &mut both {
+        computer.app.save_pending();
+        computer.app.turn_cloud_off();
+        computer.answer();
+    }
+    let [first, second] = &mut both;
+    first.enter(&new, cloud::Way::Create, "correct horse");
+    first.look();
+    second.enter(&new, cloud::Way::SignIn, "correct horse");
+    second.look();
+    first.look();
+    second.look();
+    assert_eq!(first.titles(), second.titles());
+    assert_eq!(first.titles(), ["Chemistry", "Welcome to FreeInk"]);
+    assert_eq!(
+        (first.pages(), second.pages()),
+        (vec!["a b c".into()], vec!["a b c".into()])
+    );
+}
