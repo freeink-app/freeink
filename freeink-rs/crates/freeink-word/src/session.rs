@@ -57,8 +57,6 @@ pub struct Session {
     /// What the engine was opened with.
     seed: Vec<u8>,
     pub(crate) view: Option<View>,
-    /// The names of pictures that the painter does not have yet.
-    pub(crate) unsent: Vec<String>,
 }
 
 pub fn failed(error: impl std::fmt::Debug) -> WordError {
@@ -120,11 +118,9 @@ impl Session {
             made: 0,
             order: order.unwrap_or(0).max(HEIGHT),
             last_ink: String::new(),
-            unsent: Vec::new(),
             seed,
             view: None,
         };
-        session.unsent = session.inks.keys().map(|k| format!("{INK}{k}")).collect();
         session.show_inks()?;
         session.find_sources()?;
         session.undo.set_capture_mode(UndoCaptureMode::Manual);
@@ -329,17 +325,10 @@ impl Session {
         Ok(new)
     }
 
-    /// Orders a picture of a page without some of its ink. It comes back from the `finished` of
-    /// the view, with the number that this returns.
-    pub fn paint(&mut self, page: usize, scale: f32, without: &[String]) -> Option<u64> {
-        let pictures = self.unsent.drain(..).filter_map(|name| {
-            let object = self.inks.get(name.strip_prefix(INK)?)?;
-            let svg = object.svg.clone();
-            Some((name, svg))
-        });
-        let pictures = pictures.collect();
-        let view = self.view.as_mut()?;
-        view.paint(page, scale, pictures, without)
+    /// Orders a picture of a page without its ink. It comes back from the `finished` of the view,
+    /// with the number that this returns.
+    pub fn paint(&mut self, page: usize, scale: f32) -> Option<u64> {
+        self.view.as_mut()?.paint(page, scale)
     }
 
     pub fn ink_count(&self) -> usize {

@@ -25,9 +25,8 @@ pub struct Order {
     pub scale: f32,
     pub content: DisplayPage,
     pub chains: Arc<Chains>,
-    /// Fonts and pictures that were not sent before.
+    /// Fonts that were not sent before.
     pub fonts: Vec<Given>,
-    pub pictures: Vec<(String, Vec<u8>)>,
 }
 
 pub struct Painter {
@@ -38,7 +37,6 @@ pub struct Painter {
 #[derive(Default)]
 pub struct Desk {
     fonts: FontStore,
-    pictures: ImageMap,
     glyphs: GlyphCache,
     images: ImageCache,
 }
@@ -56,7 +54,6 @@ impl Painter {
                 for i in 0..waiting.len() {
                     let order = &mut waiting[i];
                     desk.take(order.fonts.drain(..));
-                    desk.pictures.extend(order.pictures.drain(..));
                     // Only the newest of the same page is worth drawing.
                     let page = waiting[i].page;
                     if waiting[i + 1..].iter().any(|later| later.page == page) {
@@ -117,7 +114,6 @@ impl Desk {
             content,
             chains: chains.clone(),
             fonts: Vec::new(),
-            pictures: Vec::new(),
         });
         let painted = orders.map(|order| (self.paint(&order), order.content));
         print::write_pictures(painted)
@@ -138,7 +134,8 @@ impl Desk {
         };
         // A page that the engine cannot draw must not end the app; it stays white.
         let drawn = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-            let resources = RenderResources::new(&self.fonts, &chains, &self.pictures);
+            let pictures = ImageMap::new(); // the list has its own in it
+            let resources = RenderResources::new(&self.fonts, &chains, &pictures);
             let (glyphs, images) = (&mut self.glyphs, &mut self.images);
             render_page_cached_scaled(&list, 0, &resources, glyphs, images, order.scale)
         }));

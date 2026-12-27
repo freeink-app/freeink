@@ -239,6 +239,35 @@ fn text_and_ink_of_a_word_file_share_one_history_and_are_saved_in_it() {
     assert!(again.is_ink(350., moved));
 }
 
+/// The engine for Word files shows a gray box instead of a picture that is too much for it.
+#[test]
+fn a_patch_filled_with_one_long_line_keeps_its_color() {
+    let path = word_file(BODY);
+    let mut desk = Desk::open(&path);
+    std::fs::remove_file(&path).unwrap();
+    desk.app.tool = ActiveTool::Pen;
+    // Up and down from left to right, closer than the line is wide.
+    let line: Vec<_> = (0..=2400)
+        .map(|i| {
+            let (step, way) = (f64::from(i % 24), f64::from(i / 24));
+            let down = if i / 24 % 2 == 0 { step } else { 24. - step };
+            desk.at(200. + 1.5 * way, 300. + 5. * down)
+        })
+        .collect();
+    desk.button(line[0], true);
+    for some in line.chunks(100) {
+        desk.frame(some.iter().map(|pos| Event::PointerMoved(*pos)).collect());
+    }
+    desk.button(line[line.len() - 1], false);
+    let is_filled = |desk: &Desk| {
+        let mut places = (0..12).flat_map(|x| (0..9).map(move |y| (x, y)));
+        places.all(|(x, y)| desk.is_ink(210. + 10. * f64::from(x), 310. + 12. * f64::from(y)))
+    };
+    assert!(is_filled(&desk), "while it is drawn");
+    desk.settle();
+    assert!(is_filled(&desk), "when the page was drawn again");
+}
+
 #[test]
 fn tools_change_the_ink_of_a_word_file() {
     let path = word_file(BODY);

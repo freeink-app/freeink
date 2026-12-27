@@ -198,10 +198,11 @@ impl WetDrySurface {
     }
 
     /// Draw items above what is there.
-    pub fn draw_over(&mut self, items: &[Arc<Item>]) {
-        for item in items {
-            draw_item(&mut self.dry, item, PageTemplate::Blank, self.scale);
-        }
+    pub fn draw_over(&mut self, items: &[Arc<Item>], resources: &mut RenderResources) {
+        let items: Vec<_> = items.iter().collect();
+        let rows = 0..self.dry.height();
+        let paper = PageTemplate::Blank;
+        draw_items(&mut self.dry, &items, paper, self.scale, resources, rows);
     }
 
     /// Draws the whole page. `wait` also waits for the PDF behind it.
