@@ -87,6 +87,11 @@ impl FreeInkApp {
         for view in self.views.values_mut() {
             view.stale = true;
         }
+        // Other pages may be at the places that were chosen.
+        if let Some(overview) = &mut self.overview {
+            overview.chosen.clear();
+            overview.dragged = None;
+        }
     }
 
     /// The width and height of a page of the open note or Word file.
@@ -101,8 +106,12 @@ impl FreeInkApp {
     pub(super) fn page_scale(&self, ctx: &egui::Context, idx: usize) -> f32 {
         let (width, height) = self.page_size(idx);
         let gpu_limit = ctx.input(|i| i.max_texture_side) as f32 / height.max(width) as f32;
-        let scale = self.zoom * ctx.pixels_per_point();
-        scale.min(gpu_limit).clamp(0.4, 4.0)
+        let (zoom, least) = match self.overview {
+            Some(_) => (crate::ui::overview::scale_of((width, height)), 0.1),
+            None => (self.zoom, 0.4),
+        };
+        let scale = zoom * ctx.pixels_per_point();
+        scale.min(gpu_limit).clamp(least, 4.0)
     }
 
     /// Render the page if needed. Returns whether it had to.
@@ -266,14 +275,11 @@ impl FreeInkApp {
     }
 
     pub fn duplicate_page(&mut self) {
-        self.commit_text_edit();
-        self.push_history();
-        let copy = freeink_core::duplicate_page(self.current_page(), new_id);
-        let place = self.current_page_idx + 1;
-        self.current_note_mut().pages.insert(place, copy);
-        self.go_to_page(place);
-        self.mark_changed();
-        self.rebuild_all_pages();
+        let here = self.current_page_idx;
+        let mut order: Vec<_> = (0..self.current_note().pages.len()).map(Some).collect();
+        order.insert(here, Some(here));
+        self.arrange_pages(&order);
+        self.go_to_page(here + 1);
     }
 
     pub fn clear_page(&mut self) {
@@ -288,18 +294,12 @@ impl FreeInkApp {
 
     /// Delete the current page. A note always keeps one.
     pub fn delete_page(&mut self) {
-        let idx = self.current_page_idx;
-        let last = self.current_note().pages.len() - 1;
-        if last == 0 {
-            return;
+        let here = self.current_page_idx;
+        let pages = 0..self.current_note().pages.len();
+        let order: Vec<_> = pages.filter(|&i| i != here).map(Some).collect();
+        if !order.is_empty() {
+            self.arrange_pages(&order);
         }
-        self.commit_text_edit();
-        self.push_history();
-        self.current_note_mut().pages.remove(idx);
-        self.selection.clear();
-        self.go_to_page(idx.min(last - 1));
-        self.mark_changed();
-        self.rebuild_all_pages();
     }
 
     /// Keep the pages in reach of the viewport.

@@ -161,7 +161,7 @@ impl WetDrySurface {
     }
 
     fn with_size(scale: f32, size: (f64, f64)) -> Self {
-        let s = scale.clamp(0.4, 4.0);
+        let s = scale.clamp(0.1, 4.0);
         let (w, h) = page_pixels(size, s);
         Self {
             dry: Pixmap::new(w, h).expect("allocate dry pixmap"),
@@ -175,7 +175,7 @@ impl WetDrySurface {
 
     /// `page` is the width and height of the page.
     pub fn resize(&mut self, scale: f32, page: (f64, f64)) {
-        let s = scale.clamp(0.4, 4.0);
+        let s = scale.clamp(0.1, 4.0);
         let size = (self.dry.width(), self.dry.height());
         if s != self.scale || size != page_pixels(page, s) {
             *self = Self::with_size(s, page);

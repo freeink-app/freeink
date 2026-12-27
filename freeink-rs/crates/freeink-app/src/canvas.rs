@@ -58,6 +58,15 @@ fn paper_menu(app: &mut FreeInkApp, ui: &mut egui::Ui) {
 }
 
 pub fn draw_canvas_and_status(app: &mut FreeInkApp, ctx: &egui::Context) {
+    let fit = draw_status(app, ctx);
+    match app.overview {
+        Some(_) => crate::ui::overview::draw_overview(app, ctx),
+        None => draw_canvas(app, ctx, fit),
+    }
+}
+
+/// The bar below the page. Returns whether the page should fit into the window.
+fn draw_status(app: &mut FreeInkApp, ctx: &egui::Context) -> bool {
     let mut fit = false;
     egui::TopBottomPanel::bottom("freeink_statusbar")
         .exact_height(FOOT_HEIGHT)
@@ -75,11 +84,18 @@ pub fn draw_canvas_and_status(app: &mut FreeInkApp, ctx: &egui::Context) {
                 if arrow_button(ui, -1., cur > 1, app.t("Previous page")) {
                     app.turn_to_page(app.current_page_idx - 1);
                 }
-                ui.label(if compact {
+                let number = if compact {
                     format!("{cur} / {total}")
                 } else {
                     format!("{}  {cur} / {total}", app.t("Page"))
-                });
+                };
+                let corners = ui.visuals().widgets.inactive.corner_radius;
+                let all = egui::Button::new(number).corner_radius(corners);
+                let all = all.selected(app.overview.is_some());
+                let hint = format!("{}   G", app.t("Show all pages"));
+                if ui.add(all).on_hover_text(hint).clicked() {
+                    app.toggle_overview();
+                }
                 if arrow_button(ui, 1., cur < total, app.t("Next page")) {
                     app.turn_to_page(app.current_page_idx + 1);
                 }
@@ -98,6 +114,9 @@ pub fn draw_canvas_and_status(app: &mut FreeInkApp, ctx: &egui::Context) {
                     app.turn_to_page(app.current_note().pages.len() - 1);
                 }
 
+                if app.overview.is_some() {
+                    return; // its own bar has the rest
+                }
                 if app.word.is_none() {
                     divider(ui);
                     paper_menu(app, ui);
@@ -122,7 +141,10 @@ pub fn draw_canvas_and_status(app: &mut FreeInkApp, ctx: &egui::Context) {
                 });
             });
         });
+    fit
+}
 
+fn draw_canvas(app: &mut FreeInkApp, ctx: &egui::Context, fit: bool) {
     egui::CentralPanel::default()
         .frame(egui::Frame::NONE.fill(ctx.style().visuals.faint_bg_color))
         .show(ctx, |ui| {
@@ -494,6 +516,8 @@ pub fn draw_canvas_and_status(app: &mut FreeInkApp, ctx: &egui::Context) {
 
             app.show_text_box(ui, avail, page_rect);
             app.draw_word_text(ui, rect_of);
+
+            crate::ui::float::draw_float(app, ctx, avail);
 
             // Performance HUD
             if app.show_hud {

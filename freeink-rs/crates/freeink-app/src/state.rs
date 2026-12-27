@@ -28,6 +28,7 @@ mod first_notes;
 mod items;
 mod notes;
 mod old_notes;
+pub mod overview;
 mod pages;
 pub mod report;
 mod room;
@@ -155,12 +156,16 @@ pub struct FreeInkApp {
     pub pressure: bool,
     /// The theme; None follows the system.
     pub dark: Option<bool>,
+    /// The button that floats over the page.
+    pub float: crate::ui::float::FloatTools,
     pub saved_settings: Settings,
     pub ruler: bool,
     pub zoom: f32,
     /// Pages are redrawn at the new size once zooming pauses.
     pub zoomed_at: Instant,
     pub page_turn: Option<PageTurn>,
+    /// All pages at once instead of the page area.
+    pub overview: Option<overview::Overview>,
     /// How far the reader scrolled on after the last page.
     pulled: f32,
     pub pan: Vec2,
@@ -411,11 +416,13 @@ impl FreeInkApp {
             smoothing: SmoothingLevel::Natural,
             pressure: true,
             dark: None,
+            float: Default::default(),
             saved_settings: Settings::default(),
             ruler: false,
             zoom: 1.0,
             zoomed_at: now,
             page_turn: None,
+            overview: None,
             pulled: 0.,
             pan: Vec2::ZERO,
             logo: None,

@@ -59,6 +59,7 @@ const SHORTCUTS: &[(&str, Keys)] = &[
             ("P / K / H", "Pen / Pencil / Highlighter"),
             ("E / Shift+E", "Eraser / Pixel eraser"),
             ("L / S / T / V", "Lasso / Shapes / Text / Pan"),
+            ("G", "Show all pages"),
             ("R", "Ruler: draw straight lines"),
             ("[ / ]", "Thinner / Thicker"),
         ],

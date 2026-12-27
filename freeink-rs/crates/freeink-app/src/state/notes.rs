@@ -317,6 +317,7 @@ impl FreeInkApp {
         }
         self.current_note_idx = idx;
         self.current_page_idx = 0;
+        self.overview = None;
         self.selection.clear();
         self.resources.images.clear();
         self.resources.pdfs.clear();

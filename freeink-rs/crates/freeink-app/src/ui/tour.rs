@@ -56,7 +56,7 @@ const STEPS: [(&[&str], &str, &str); 12] = [
     (
         &["Pages"],
         "Pages and paper",
-        "Turn and add pages, choose lined, graph, dotted or music paper, and zoom.",
+        "Click the page number to see all pages: sort, copy or delete them there. Beside it, add pages, choose lined, graph, dotted or music paper, and zoom.",
     ),
     (
         &["Notes"],

@@ -25,12 +25,12 @@ pub fn draw_ribbon(app: &mut FreeInkApp, ctx: &egui::Context) {
             if stacked {
                 ui.add_space(8.);
                 ui.spacing_mut().item_spacing.y = 6.;
-                ui.horizontal(|ui| tools(app, ui, false));
+                ui.horizontal(|ui| tools(app, ui, false, false));
                 let ink = ui.horizontal(|ui| ink_controls(app, ui));
                 mark(ui, "Colors", ink.response.rect);
             } else {
                 ui.horizontal_centered(|ui| {
-                    ui.scope(|ui| tools(app, ui, labels));
+                    ui.scope(|ui| tools(app, ui, labels, false));
                     divider(ui);
                     let ink = ui.scope(|ui| ink_controls(app, ui));
                     mark(ui, "Colors", ink.response.rect);
@@ -140,7 +140,8 @@ fn color_slider(ui: &mut Ui, value: &mut f32, max: f32, color: impl Fn(f32) -> C
     .inner
 }
 
-fn tools(app: &mut FreeInkApp, ui: &mut Ui, labels: bool) {
+/// The tools. `quick` is for the button that floats over the page: only those to write with.
+pub fn tools(app: &mut FreeInkApp, ui: &mut Ui, labels: bool, quick: bool) {
     use ActiveTool::*;
     let eraser = app.last_eraser;
     let lang = app.lang;
@@ -161,6 +162,9 @@ fn tools(app: &mut FreeInkApp, ui: &mut Ui, labels: bool) {
         (Some(Hand), "Pan", "V"),
         (None, "Ruler", "R"),
     ] {
+        if quick && matches!(tool, None | Some(Shape | Text | Hand)) {
+            continue;
+        }
         let label = app.t(name);
         let width = if labels {
             let size = ui
@@ -261,10 +265,12 @@ fn tools(app: &mut FreeInkApp, ui: &mut Ui, labels: bool) {
         } else {
             ui.visuals().text_color()
         };
-        mark(ui, name, resp.rect);
+        if !quick {
+            mark(ui, name, resp.rect);
+        }
         let start = *first.get_or_insert(resp.rect);
         if selected && tool.is_some() {
-            motion::slide_mark(ui, egui::Id::new("tool"), below, start, resp.rect);
+            motion::slide_mark(ui, egui::Id::new(("tool", quick)), below, start, resp.rect);
         }
         let center = resp.rect.center();
         let origin = center - vec2(12., if labels { 21. } else { 12. });
@@ -300,7 +306,7 @@ fn tools(app: &mut FreeInkApp, ui: &mut Ui, labels: bool) {
     }
 }
 
-fn tool_icon(p: &egui::Painter, origin: Pos2, tool: Option<ActiveTool>, color: Color32) {
+pub fn tool_icon(p: &egui::Painter, origin: Pos2, tool: Option<ActiveTool>, color: Color32) {
     use ActiveTool::*;
     let stroke = Stroke::new(1.65_f32, color);
     let line = |path: &[[i8; 2]]| {
@@ -393,6 +399,15 @@ fn tool_icon(p: &egui::Painter, origin: Pos2, tool: Option<ActiveTool>, color: C
     }
 }
 
+/// Visible around black ink in the dark theme and white ink in the light one.
+pub fn ink_edge(visuals: &egui::Visuals) -> Color32 {
+    if visuals.dark_mode {
+        Color32::from_white_alpha(70)
+    } else {
+        Color32::from_black_alpha(55)
+    }
+}
+
 /// The eight colors. Returns the one that was chosen.
 pub fn palette(app: &FreeInkApp, ui: &mut Ui, current: &str) -> Option<&'static str> {
     ui.spacing_mut().item_spacing.x = 3.;
@@ -412,12 +427,7 @@ pub fn palette(app: &FreeInkApp, ui: &mut Ui, current: &str) -> Option<&'static 
         let (rect, resp) = ui.allocate_exact_size(vec2(size, 36.), Sense::click());
         let fill = Color32::from_rgb(r, g, b);
         let radius = size * 0.35;
-        // Visible around black ink in the dark theme and white ink in the light one.
-        let edge = if ui.visuals().dark_mode {
-            Color32::from_white_alpha(70)
-        } else {
-            Color32::from_black_alpha(55)
-        };
+        let edge = ink_edge(ui.visuals());
         ui.painter()
             .circle(rect.center(), radius, fill, Stroke::new(1_f32, edge));
         let around = selected || resp.hovered();

@@ -7,11 +7,13 @@ use freeink_render::fontdb;
 
 pub mod backup;
 pub mod cloud;
+pub mod float;
 pub mod fonts;
 pub mod help;
 pub mod history;
 pub mod modals;
 pub mod motion;
+pub mod overview;
 pub mod print;
 pub mod report;
 pub mod ribbon;

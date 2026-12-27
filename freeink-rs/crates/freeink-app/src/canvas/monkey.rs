@@ -144,6 +144,32 @@ impl Monkey {
         self.button(pos, false, PointerButton::Primary);
     }
 
+    /// What the overview of the pages can do.
+    fn sort_pages(&mut self) {
+        if self.app.word.is_some() {
+            return;
+        }
+        self.app.finish_gesture(&self.ctx.clone());
+        self.show(vec![], egui::Modifiers::NONE);
+        self.app.toggle_overview();
+        self.show(vec![], egui::Modifiers::NONE);
+        let count = self.app.current_note().pages.len();
+        let some: std::collections::BTreeSet<_> = (0..3).map(|_| self.random.next(count)).collect();
+        if let Some(overview) = &mut self.app.overview {
+            overview.chosen = some.clone();
+        }
+        match self.random.next(6) {
+            0 => self.app.duplicate_chosen(),
+            1 => self.app.delete_chosen(),
+            2 => self.app.set_chosen_paper(PageTemplate::Graph),
+            3 => self.app.insert_page(self.random.next(count + 1)),
+            _ => self.app.move_pages(&some, self.random.next(count + 1)),
+        }
+        self.show(vec![], egui::Modifiers::NONE);
+        self.app.toggle_overview();
+        self.show(vec![], egui::Modifiers::NONE);
+    }
+
     fn finger(&mut self, id: u64, phase: egui::TouchPhase, pos: Pos2) {
         let touch = Event::Touch {
             device_id: egui::TouchDeviceId(0),
@@ -360,12 +386,13 @@ impl Monkey {
                 }
             }
             29 | 30 => {
-                let action = self.random.next(7);
+                let action = self.random.next(9);
                 self.log.push(format!("page action {action}"));
                 match action {
                     0 => self.app.duplicate_page(),
                     1 => self.app.clear_page(),
                     2 => self.app.delete_page(),
+                    7 | 8 => self.sort_pages(),
                     3 => self.copied = self.app.selected_items(),
                     4 | 5 => self.app.paste_items(&self.copied),
                     _ => self.app.push_history(), // nothing changes after it

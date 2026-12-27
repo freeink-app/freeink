@@ -5,6 +5,8 @@ use freeink_ink::SmoothingLevel;
 use serde::{Deserialize, Serialize};
 use std::ops::RangeInclusive;
 
+use crate::ui::float::FloatTools;
+
 use super::{ActiveTool, FreeInkApp, PALETTE};
 
 /// Choices remembered between runs.
@@ -25,6 +27,7 @@ pub struct Settings {
     pressure: bool,
     /// None follows the system.
     dark: Option<bool>,
+    float: FloatTools,
 }
 
 impl Default for Settings {
@@ -43,6 +46,7 @@ impl Default for Settings {
             smoothing: SmoothingLevel::Natural,
             pressure: true,
             dark: None,
+            float: FloatTools::default(),
         }
     }
 }
@@ -111,6 +115,7 @@ impl FreeInkApp {
             smoothing: self.smoothing,
             pressure: self.pressure,
             dark: self.dark,
+            float: self.float.clone(),
         }
     }
 
@@ -144,6 +149,7 @@ impl FreeInkApp {
         self.smoothing = s.smoothing;
         self.pressure = s.pressure;
         self.dark = s.dark;
+        self.float = s.float;
         self.saved_settings = self.settings();
     }
 
@@ -232,6 +238,7 @@ mod tests {
         app.pressure = false;
         app.follow_text = false;
         app.dark = Some(false);
+        app.float.at = (0.25, 0.);
         app.last_eraser = ActiveTool::PixelEraser;
         app.save_settings();
         let app = FreeInkApp::with_store(app.store.map_err(IoError::Invalid), Vec::new());
@@ -239,7 +246,7 @@ mod tests {
         assert_eq!(app.font, "Georgia");
         assert_eq!(app.color, "#db464c");
         assert!(!app.follow_text && !app.pressure && app.last_eraser == ActiveTool::PixelEraser);
-        assert_eq!(app.dark, Some(false));
+        assert_eq!((app.dark, app.float.at), (Some(false), (0.25, 0.)));
 
         // Unreadable settings fall back to the defaults.
         app.store

@@ -66,7 +66,8 @@ pub fn draw_topbar(app: &mut FreeInkApp, ctx: &egui::Context) {
                 if !app.is_home() {
                     save_menu(app, ui);
                     divider(ui);
-                    history_buttons(app, ui);
+                    redo_button(app, ui);
+                    undo_button(app, ui);
                 }
                 // What the title and what is before it need.
                 let title = if app.sidebar_open { 180. } else { 290. };
@@ -244,6 +245,11 @@ fn options_menu(app: &mut FreeInkApp, ui: &mut egui::Ui) {
         };
         toggle(ui, &mut app.pressure, tr(lang, "Pen pressure"))
             .on_hover_text(tr(lang, "Off draws every stroke at one width"));
+        toggle(
+            ui,
+            &mut app.float.shown,
+            tr(lang, "Floating button with quick tools"),
+        );
         toggle(ui, &mut app.show_hud, tr(lang, "Show drawing speed"));
         ui.separator();
         if app.word.is_none() && !app.is_home() {
@@ -363,37 +369,37 @@ fn save_menu(app: &mut FreeInkApp, ui: &mut egui::Ui) {
     });
 }
 
-fn history_buttons(app: &mut FreeInkApp, ui: &mut egui::Ui) {
-    for (redo, enabled, name) in [
-        (true, app.can_redo(), "Redo"),
-        (false, app.can_undo(), "Undo"),
-    ] {
-        let sign: f32 = if redo { -1. } else { 1. };
-        let clicked = icon_button(ui, enabled, app.t(name), |p, c, stroke| {
-            let at = |[x, y]: [f32; 2]| c + vec2(sign * x, y);
-            let head = [[-3., -9.], [-8., -4.], [-3., 1.]];
-            let tail = [
-                [-8., -4.],
-                [2., -4.],
-                [6., -3.],
-                [8., 0.],
-                [8., 4.],
-                [6., 7.],
-                [3., 8.],
-                [-3., 8.],
-            ];
-            p.add(egui::Shape::line(head.map(at).to_vec(), stroke));
-            p.add(egui::Shape::line(tail.map(at).to_vec(), stroke));
-        })
-        .clicked();
-        if clicked {
-            if redo {
-                app.redo();
-            } else {
-                app.undo();
-            }
-        }
+pub fn undo_button(app: &mut FreeInkApp, ui: &mut egui::Ui) {
+    if history_button(ui, app.can_undo(), app.t("Undo"), 1.) {
+        app.undo();
     }
+}
+
+pub fn redo_button(app: &mut FreeInkApp, ui: &mut egui::Ui) {
+    if history_button(ui, app.can_redo(), app.t("Redo"), -1.) {
+        app.redo();
+    }
+}
+
+/// An arrow that turns back to the left (1) or to the right (-1).
+fn history_button(ui: &mut egui::Ui, enabled: bool, name: String, sign: f32) -> bool {
+    icon_button(ui, enabled, name, |p, c, stroke| {
+        let at = |[x, y]: [f32; 2]| c + vec2(sign * x, y);
+        let head = [[-3., -9.], [-8., -4.], [-3., 1.]];
+        let tail = [
+            [-8., -4.],
+            [2., -4.],
+            [6., -3.],
+            [8., 0.],
+            [8., 4.],
+            [6., 7.],
+            [3., 8.],
+            [-3., 8.],
+        ];
+        p.add(egui::Shape::line(head.map(at).to_vec(), stroke));
+        p.add(egui::Shape::line(tail.map(at).to_vec(), stroke));
+    })
+    .clicked()
 }
 
 #[cfg(test)]

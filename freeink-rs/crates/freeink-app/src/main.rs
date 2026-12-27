@@ -105,7 +105,8 @@ impl FreeInkApp {
         }
 
         let dialog_open = dialog_open || self.is_home(); // neither has a page to paste on or print
-        if self.paste_requested(ctx) && !dialog_open && !wants_kb {
+        let no_page = dialog_open || self.overview.is_some();
+        if self.paste_requested(ctx) && !no_page && !wants_kb {
             self.paste();
         }
         let print = ctx.input(|i| i.modifiers.command && i.key_pressed(egui::Key::P));
@@ -219,6 +220,8 @@ impl FreeInkApp {
             }
         } else if i.modifiers.command && i.key_pressed(egui::Key::Y) {
             self.redo();
+        } else if self.overview.is_some() {
+            self.overview_keys(i);
         } else if i.modifiers.command && i.key_pressed(egui::Key::A) {
             self.select_all();
         } else if i.modifiers.command && i.key_pressed(egui::Key::D) {
@@ -267,6 +270,8 @@ impl FreeInkApp {
             self.tool = ActiveTool::Hand;
         } else if i.key_pressed(egui::Key::R) {
             self.ruler = !self.ruler;
+        } else if i.key_pressed(egui::Key::G) {
+            self.toggle_overview();
         } else if i.key_pressed(egui::Key::Escape) {
             if self.text_edit.is_some() {
                 self.finish_text();
@@ -359,7 +364,13 @@ impl FreeInkApp {
     /// The tools, the tabs and the page.
     fn draw_note(&mut self, ctx: &egui::Context) {
         let chosen = (self.color.clone(), self.width, self.font.clone());
-        ui::ribbon::draw_ribbon(self, ctx);
+        if self.overview.is_some() && self.tour.is_some() {
+            self.toggle_overview(); // the tour shows the tools
+        }
+        match self.overview {
+            Some(_) => ui::overview::draw_bar(self, ctx),
+            None => ui::ribbon::draw_ribbon(self, ctx),
+        }
         self.restyle.color |= self.color != chosen.0;
         self.restyle.size |= self.width != chosen.1;
         self.restyle.font |= self.font != chosen.2;
@@ -372,7 +383,7 @@ impl FreeInkApp {
         if ink != self.ink {
             ctx.request_repaint(); // the ribbon still shows the old color
         }
-        if self.views.is_empty() {
+        if self.views.is_empty() && self.overview.is_none() {
             self.set_zoom(
                 ((ctx.available_rect().width() - 44.)
                     / self.page_size(self.current_page_idx).0 as f32)
