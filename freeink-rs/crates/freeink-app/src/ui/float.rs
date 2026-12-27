@@ -170,6 +170,7 @@ fn quick_tools(app: &mut FreeInkApp, ui: &mut egui::Ui) {
             app.set_color(hex);
             app.restyle.color = true;
         }
+        ribbon::dash_button(app, ui);
         if sign_button(ui, false, true, app.t("Thinner")) {
             app.resize_tool(-1.);
         }

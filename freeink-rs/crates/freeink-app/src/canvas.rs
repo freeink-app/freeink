@@ -270,6 +270,7 @@ fn draw_canvas(app: &mut FreeInkApp, ctx: &egui::Context, fit: bool) {
                         true => Some(app.right_tool),
                         false => sample.eraser_tip.then_some(app.last_eraser),
                     };
+                    app.own_tool = None;
                     let free = fingers.is_none() && !popup_open && on_canvas && !in_text;
                     if free && app.on_ruler(pos, avail) {
                         app.hold_ruler(pos, avail);
@@ -295,6 +296,7 @@ fn draw_canvas(app: &mut FreeInkApp, ctx: &egui::Context, fit: bool) {
                         app.drawing = Some(sample.source);
                         continue;
                     }
+                    app.own_tool = own;
                     app.gesture_tool = own.unwrap_or(app.tool);
                     if app.gesture_tool == ActiveTool::Text && app.word.is_none() {
                         continue;
@@ -533,6 +535,13 @@ fn draw_canvas(app: &mut FreeInkApp, ctx: &egui::Context, fit: bool) {
             app.draw_word_text(ui, rect_of);
 
             crate::ui::float::draw_float(app, ctx, avail);
+            if let Some(tool) = app.passing_tool() {
+                let page = page_rect.min;
+                let pen = app.last_sample.filter(|_| app.drawing.is_some());
+                let pen = pen.map(|p| page + Vec2::new(p.x as f32, p.y as f32) * app.zoom);
+                let at = pen.or(ctx.pointer_latest_pos());
+                draw_tool_name(ui, tool, &app.t(tool.name()), at, avail);
+            }
 
             // Performance HUD
             if app.show_hud {
@@ -554,6 +563,33 @@ fn draw_canvas(app: &mut FreeInkApp, ctx: &egui::Context, fit: bool) {
                     });
             }
         });
+}
+
+impl FreeInkApp {
+    /// The tool that goes away with its key or button. Its name stands beside the pointer.
+    fn passing_tool(&self) -> Option<ActiveTool> {
+        let own = self.own_tool.filter(|_| self.drawing.is_some());
+        own.or(self.held_tool.map(|held| held.tool))
+    }
+}
+
+/// The icon and the name of a tool, above the pointer or at the top of the page area.
+fn draw_tool_name(ui: &egui::Ui, tool: ActiveTool, name: &str, at: Option<Pos2>, avail: Rect) {
+    let painter = ui.painter().with_clip_rect(avail);
+    let font = egui::FontId::proportional(13.);
+    let text = painter.layout_no_wrap(name.into(), font, Color32::WHITE);
+    let size = Vec2::new(text.size().x + 48., 34.);
+    let corner = match at.filter(|&at| avail.contains(at)) {
+        Some(at) => at + Vec2::new(18., -18. - size.y),
+        None => avail.center_top() + Vec2::new(-size.x / 2., 14.),
+    };
+    let room = Rect::from_min_max(avail.min, avail.max - size);
+    let rect = Rect::from_min_size(room.clamp(corner), size);
+    painter.rect_filled(rect, 9., Color32::from_rgb(0x26, 0x39, 0x52));
+    let icon = rect.left_center() + Vec2::new(8., -12.);
+    crate::ui::ribbon::tool_icon(&painter, icon, Some(tool), Color32::WHITE);
+    let text_at = Pos2::new(rect.left() + 38., rect.center().y - text.size().y / 2.);
+    painter.galley(text_at, text, Color32::WHITE);
 }
 
 #[cfg(test)]

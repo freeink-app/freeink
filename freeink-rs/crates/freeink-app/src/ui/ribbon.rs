@@ -1,7 +1,7 @@
 use crate::state::{ActiveTool, FreeInkApp, PALETTE};
 use crate::ui::tour::mark;
-use crate::ui::{bar, chevron, divider, field, motion};
-use egui::{vec2, Align2, Button, Color32, FontId, Pos2, Sense, Stroke, Ui};
+use crate::ui::{bar, chevron, divider, field, motion, muted};
+use egui::{vec2, Align2, Button, Color32, FontId, Pos2, RichText, Sense, Stroke, Ui};
 use freeink_core::{hsv_to_hex, parse_rgba8, tr, Figure, Language, ShapeKind};
 
 pub fn draw_ribbon(app: &mut FreeInkApp, ctx: &egui::Context) {
@@ -152,6 +152,65 @@ fn color_slider(ui: &mut Ui, value: &mut f32, max: f32, color: impl Fn(f32) -> C
     .inner
 }
 
+/// Not for tools without lines, and not in a Word file. Says whether it is there.
+pub fn dash_button(app: &mut FreeInkApp, ui: &mut Ui) -> bool {
+    let lines = matches!(
+        app.tool,
+        ActiveTool::Pen | ActiveTool::Pencil | ActiveTool::Shape
+    );
+    let lines = lines || app.tool.is_lasso() && !app.selection.is_empty();
+    if !lines || app.word.is_some() {
+        return false;
+    }
+    let dashed = app.dashed;
+    let name = app.t("Dashed line");
+    let mut button = Button::new("")
+        .min_size(vec2(34., 34.))
+        .stroke(Stroke::NONE);
+    if !dashed {
+        button = button.fill(Color32::TRANSPARENT);
+    }
+    let button = ui.add(button.selected(dashed));
+    let color = match dashed {
+        true => ui.visuals().hyperlink_color,
+        false => ui.visuals().text_color(),
+    };
+    for x in [-9., -2.5, 4.] {
+        let from = button.rect.center() + vec2(x, 0.);
+        let line = Stroke::new(2_f32, color);
+        ui.painter().line_segment([from, from + vec2(5., 0.)], line);
+    }
+    button.widget_info(|| {
+        let kind = egui::WidgetType::Checkbox;
+        egui::WidgetInfo::selected(kind, true, dashed, &name)
+    });
+    if button.on_hover_text(format!("{name}   D")).clicked() {
+        app.toggle_dashes();
+    }
+    true
+}
+
+fn line_kinds(app: &mut FreeInkApp, ui: &mut Ui) {
+    for (dashed, name) in [(false, "Solid line"), (true, "Dashed line")] {
+        let name = app.t(name);
+        if ui.selectable_label(app.dashed == dashed, name).clicked() {
+            if app.dashed != dashed {
+                app.toggle_dashes();
+            }
+            ui.close_menu();
+        }
+    }
+}
+
+/// A small line below the entries of a menu.
+fn note(ui: &mut Ui, text: String) {
+    ui.separator();
+    ui.horizontal(|ui| {
+        ui.add_space(10.);
+        ui.label(RichText::new(text).size(12.).color(muted(ui)));
+    });
+}
+
 /// The tools. `quick` is for the button that floats over the page: only those to write with.
 pub fn tools(app: &mut FreeInkApp, ui: &mut Ui, labels: bool, quick: bool) {
     use ActiveTool::*;
@@ -202,24 +261,27 @@ pub fn tools(app: &mut FreeInkApp, ui: &mut Ui, labels: bool, quick: bool) {
             Some(ObjectEraser | PixelEraser) => {
                 egui::menu::menu_custom_button(ui, button, |ui| {
                     crate::ui::roomy_menu(ui);
-                    for (kind, name) in [
-                        (ObjectEraser, "Object eraser"),
-                        (PixelEraser, "Pixel eraser"),
-                    ] {
-                        if ui
-                            .selectable_label(app.last_eraser == kind, tr(lang, name))
-                            .clicked()
-                        {
+                    for kind in [ObjectEraser, PixelEraser] {
+                        let name = tr(lang, kind.name());
+                        if ui.selectable_label(eraser == kind, name).clicked() {
                             app.last_eraser = kind;
                             app.tool = kind;
                             app.selection.clear();
                             ui.close_menu();
                         }
                     }
+                    note(ui, tr(lang, "Holding E uses this kind, too"));
                 })
                 .response
             }
             // The first click takes it, another one opens its menu.
+            Some(Pen | Pencil) if tool == Some(app.tool) && app.word.is_none() => {
+                egui::menu::menu_custom_button(ui, button, |ui| {
+                    crate::ui::roomy_menu(ui);
+                    line_kinds(app, ui);
+                })
+                .response
+            }
             Some(Highlighter) if app.tool == Highlighter => {
                 egui::menu::menu_custom_button(ui, button, |ui| {
                     crate::ui::roomy_menu(ui);
@@ -238,13 +300,15 @@ pub fn tools(app: &mut FreeInkApp, ui: &mut Ui, labels: bool, quick: bool) {
             Some(Lasso | SquareLasso) if app.tool.is_lasso() => {
                 egui::menu::menu_custom_button(ui, button, |ui| {
                     crate::ui::roomy_menu(ui);
-                    for (kind, name) in [(Lasso, "Free lasso"), (SquareLasso, "Square lasso")] {
-                        if ui.selectable_label(lasso == kind, tr(lang, name)).clicked() {
+                    for kind in [Lasso, SquareLasso] {
+                        let name = tr(lang, kind.name());
+                        if ui.selectable_label(lasso == kind, name).clicked() {
                             app.last_lasso = kind;
                             app.tool = kind;
                             ui.close_menu();
                         }
                     }
+                    note(ui, tr(lang, "Holding L uses this kind, too"));
                 })
                 .response
             }
@@ -255,6 +319,13 @@ pub fn tools(app: &mut FreeInkApp, ui: &mut Ui, labels: bool, quick: bool) {
                         app.tool = Shape;
                         app.selection.clear();
                         ui.close_menu();
+                    }
+                    if app.word.is_none() {
+                        ui.separator();
+                        ui.horizontal(|ui| {
+                            crate::ui::roomy_menu(ui);
+                            line_kinds(app, ui);
+                        });
                     }
                 })
                 .response
@@ -306,7 +377,9 @@ pub fn tools(app: &mut FreeInkApp, ui: &mut Ui, labels: bool, quick: bool) {
             Lasso,
             SquareLasso,
         ];
-        if tool.is_some_and(|tool| menus.contains(&tool)) {
+        // On a small button it would lie on the pen, and there the dashes are beside the width.
+        let has_lines = labels && matches!(tool, Some(Pen | Pencil)) && app.word.is_none();
+        if has_lines || tool.is_some_and(|tool| menus.contains(&tool)) {
             let x = if labels {
                 center.x + 21.
             } else {
@@ -315,9 +388,7 @@ pub fn tools(app: &mut FreeInkApp, ui: &mut Ui, labels: bool, quick: bool) {
             chevron(ui.painter(), Pos2::new(x, origin.y + 3.), color);
         }
         let name = match tool {
-            Some(ObjectEraser) => app.t("Object eraser"),
-            Some(PixelEraser) => app.t("Pixel eraser"),
-            Some(SquareLasso) => app.t("Square lasso"),
+            Some(kind @ (ObjectEraser | PixelEraser | SquareLasso)) => app.t(kind.name()),
             Some(Highlighter) if app.follow_text => app.t("Highlighter: along the text"),
             None => app.t("Ruler: draw straight lines"),
             _ => label,
@@ -409,7 +480,12 @@ pub fn tool_icon(p: &egui::Painter, origin: Pos2, tool: Option<ActiveTool>, colo
             line(&[[7, 14], [3, 18], [8, 18], [10, 17]]);
             line(&[[2, 21], [16, 21]]);
         }
-        Some(ObjectEraser | PixelEraser) => {
+        Some(eraser @ (ObjectEraser | PixelEraser)) => {
+            // The one that takes whole strokes has a cross.
+            if eraser == ObjectEraser {
+                line(&[[1, 3], [5, 7]]);
+                line(&[[5, 3], [1, 7]]);
+            }
             line(&[[7, 20], [2, 15], [14, 3], [21, 10], [11, 20], [7, 20]]);
             line(&[[7, 10], [14, 17]]);
             line(&[[11, 20], [22, 20]]);
@@ -592,37 +668,7 @@ fn ink_controls(app: &mut FreeInkApp, ui: &mut Ui) {
         ui.add(field).on_hover_text(label);
         return;
     }
-    let lines = matches!(
-        app.tool,
-        ActiveTool::Pen | ActiveTool::Pencil | ActiveTool::Shape
-    );
-    let lines = lines || app.tool.is_lasso() && !app.selection.is_empty();
-    if lines && app.word.is_none() {
-        let dashed = app.dashed;
-        let name = app.t("Dashed line");
-        let mut button = Button::new("")
-            .min_size(vec2(34., 34.))
-            .stroke(Stroke::NONE);
-        if !dashed {
-            button = button.fill(Color32::TRANSPARENT);
-        }
-        let button = ui.add(button.selected(dashed));
-        let color = match dashed {
-            true => ui.visuals().hyperlink_color,
-            false => ui.visuals().text_color(),
-        };
-        for x in [-9., -2.5, 4.] {
-            let from = button.rect.center() + vec2(x, 0.);
-            let line = Stroke::new(2_f32, color);
-            ui.painter().line_segment([from, from + vec2(5., 0.)], line);
-        }
-        button.widget_info(|| {
-            let kind = egui::WidgetType::Checkbox;
-            egui::WidgetInfo::selected(kind, true, dashed, &name)
-        });
-        if button.on_hover_text(format!("{name}   D")).clicked() {
-            app.toggle_dashes();
-        }
+    if dash_button(app, ui) {
         ui.add_space(4.);
     }
     let label = app.t("Width");
