@@ -64,6 +64,9 @@ pub fn draw_canvas_and_status(app: &mut FreeInkApp, ctx: &egui::Context) {
 
 /// The bar below the page. Returns whether the page should fit into the window.
 fn draw_status(app: &mut FreeInkApp, ctx: &egui::Context) -> bool {
+    if app.is_bare() {
+        return false;
+    }
     let mut fit = false;
     egui::TopBottomPanel::bottom("freeink_statusbar")
         .exact_height(FOOT_HEIGHT)

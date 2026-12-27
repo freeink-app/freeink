@@ -18,8 +18,7 @@ pub fn draw_ribbon(app: &mut FreeInkApp, ctx: &egui::Context) {
     } else {
         60.
     };
-    // The tour shows the tools in any case.
-    let open = !app.tools_hidden || app.tour.is_some();
+    let open = !app.is_compact();
     let ease = egui::emath::easing::cubic_out;
     let shown = ctx.animate_bool_with_easing(egui::Id::new("tools_shown"), open, ease);
     if shown == 0. {
@@ -49,6 +48,66 @@ pub fn draw_ribbon(app: &mut FreeInkApp, ctx: &egui::Context) {
                 });
             }
         });
+}
+
+/// All tools in the bar at the top. The colors and the width are beside them if that fits into
+/// `room`, or else below a button that shows the color. Without `most`, only some tools are there.
+pub fn compact_tools(app: &mut FreeInkApp, ui: &mut Ui, room: f32, most: f32) {
+    const TOOLS: f32 = 9. * 42.;
+    const INK: f32 = 480.;
+    let whole = room >= TOOLS + INK;
+    let few = most < TOOLS + 42.;
+    let width = match (whole, few) {
+        (true, _) => TOOLS + INK,
+        (_, false) => TOOLS + 42.,
+        _ if most < 5. * 42. + 42. => return, // the window is very small
+        _ => 6. * 42.,
+    };
+    let row = egui::Layout::left_to_right(egui::Align::Center);
+    ui.allocate_ui_with_layout(vec2(width, ui.available_height()), row, |ui| {
+        ui.scope(|ui| tools(app, ui, false, few));
+        if whole {
+            divider(ui);
+            let ink = ui.scope(|ui| ink_controls(app, ui));
+            mark(ui, "Colors", ink.response.rect);
+        } else {
+            ink_button(app, ui);
+        }
+    });
+}
+
+/// Shows the color, and opens what is beside the tools in the large toolbar.
+fn ink_button(app: &mut FreeInkApp, ui: &mut Ui) {
+    let [r, g, b, _] = parse_rgba8(&app.color);
+    let edge = Stroke::new(1_f32, ink_edge(ui.visuals()));
+    let name = app.t("Color and width");
+    let button = crate::ui::icon_button(ui, true, name, |p, c, stroke| {
+        p.circle(c - vec2(4., 0.), 8., Color32::from_rgb(r, g, b), edge);
+        chevron(p, c + vec2(11., 0.), stroke.color);
+    });
+    mark(ui, "Colors", button.rect);
+    if button.clicked() {
+        app.ink_open = !app.ink_open;
+    }
+    if !app.ink_open {
+        return;
+    }
+    let below = egui::Area::new(egui::Id::new("compact_ink"))
+        .order(egui::Order::Middle)
+        .pivot(Align2::CENTER_TOP)
+        .fixed_pos(button.rect.center_bottom() + vec2(0., 18.))
+        .constrain(true);
+    below.show(ui.ctx(), |ui| {
+        egui::Frame::popup(ui.style())
+            .inner_margin(10.)
+            .show(ui, |ui| {
+                ui.set_width((ui.ctx().screen_rect().width() - 40.).min(520.));
+                ui.horizontal(|ui| ink_controls(app, ui));
+            });
+    });
+    if app.drawing.is_some() {
+        app.ink_open = false; // the page is what counts now
+    }
 }
 
 /// Under the `+` button that opens it. Each slider shows the colors it leads to.

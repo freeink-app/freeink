@@ -59,6 +59,7 @@ const SHORTCUTS: &[(&str, Keys)] = &[
             ("Hold E / L / V", "Only while the key is down"),
             ("L / S / T / V", "Lasso / Shapes / Text / Pan"),
             ("G", "Show all pages"),
+            ("F11", "Full screen"),
             ("D", "Dashed line"),
             ("R", "Ruler: draw straight lines"),
             ("[ / ]", "Thinner / Thicker"),
@@ -217,6 +218,7 @@ pub fn draw_modals(app: &mut FreeInkApp, ctx: &egui::Context) {
     crate::ui::backup::draw_backup(app, ctx);
     crate::ui::cloud::draw_cloud(app, ctx);
     crate::ui::history::draw_history(app, ctx);
+    crate::ui::settings::draw_settings(app, ctx);
     crate::ui::help::draw_help(app, ctx);
     crate::ui::report::draw_report(app, ctx);
     crate::ui::print::draw_print(app, ctx);

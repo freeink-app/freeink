@@ -99,6 +99,14 @@ impl FreeInkApp {
 
         let dialog_open = self.is_dialog_open();
         let wants_kb = typing(ctx);
+        self.follow_full_screen(ctx);
+        let full = ctx.input(|i| {
+            let mac = i.modifiers.mac_cmd && i.modifiers.ctrl && i.key_pressed(egui::Key::F);
+            mac || i.key_pressed(egui::Key::F11)
+        });
+        if full && !dialog_open && self.drawing.is_none() {
+            self.toggle_full_screen(ctx);
+        }
         self.release_tool(ctx);
         if !dialog_open && self.drawing.is_none() {
             // A copy: opening a file dialog here must not hold on to egui's input.
@@ -165,6 +173,10 @@ impl FreeInkApp {
         let last_page = self.current_note().pages.len() - 1;
         if i.key_pressed(egui::Key::F1) {
             self.show_help = true;
+            return;
+        }
+        if i.modifiers.command && i.key_pressed(egui::Key::Comma) {
+            self.settings = Some(ui::settings::Group::General);
             return;
         }
         if i.modifiers.command && i.key_pressed(egui::Key::W) {
@@ -410,7 +422,9 @@ impl FreeInkApp {
         if !ctx.input(|i| i.pointer.any_down()) {
             self.restyle_selection(); // one step in the history for a whole pull at a slider
         }
-        ui::tabs::draw_tabs(self, ctx);
+        if !self.is_bare() {
+            ui::tabs::draw_tabs(self, ctx);
+        }
         let ink = self.ink;
         self.use_tool_ink();
         if ink != self.ink {
