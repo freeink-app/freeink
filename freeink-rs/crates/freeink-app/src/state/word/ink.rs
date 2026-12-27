@@ -179,31 +179,14 @@ impl WordDoc {
         Ok((new, left_out))
     }
 
-    /// The ink objects of which something is being erased or moved right now, and their other
-    /// strokes.
-    fn unfinished(
-        &self,
-        page: usize,
-        moved: Option<&HashSet<String>>,
-    ) -> (Vec<String>, Vec<Arc<Item>>) {
-        if moved.is_none() && !self.is_changed(page) {
-            return Default::default();
-        }
-        let now: HashSet<_> = self.note.pages[page]
-            .items
-            .iter()
-            .map(Arc::as_ptr)
-            .collect();
-        let stays = |it: &Arc<Item>| {
+    /// The ink that the document has on a page, without what is being erased or moved right now.
+    fn resting(&self, page: usize, moved: Option<&HashSet<String>>) -> Vec<Arc<Item>> {
+        let now = self.note.pages[page].items.iter();
+        let now: HashSet<_> = now.map(Arc::as_ptr).collect();
+        let rests = |it: &&Arc<Item>| {
             now.contains(&Arc::as_ptr(it)) && !moved.is_some_and(|ids| is_selected(ids, it))
         };
-        let gone = self.known[page].iter().filter(|it| !stays(it));
-        let hidden: HashSet<&String> = gone.filter_map(|it| self.owner(it)).collect();
-        let rest = self.known[page]
-            .iter()
-            .filter(|it| stays(it) && self.owner(it).is_some_and(|key| hidden.contains(key)));
-        let rest = rest.cloned().collect();
-        (hidden.into_iter().cloned().collect(), rest)
+        self.known[page].iter().filter(rests).cloned().collect()
     }
 
     /// The lines of a page that the document does not have yet.
@@ -345,15 +328,12 @@ impl FreeInkApp {
                 return false;
             }
         }
-        let (hidden, rest) = if idx == self.current_page_idx {
-            word.unfinished(idx, moved.then_some(&self.selection))
-        } else {
-            Default::default()
-        };
-        let Some(number) = word.session.paint(idx, scale, &hidden) else {
+        let moved = moved && idx == self.current_page_idx;
+        let ink = word.resting(idx, moved.then_some(&self.selection));
+        let Some(number) = word.session.paint(idx, scale) else {
             return false;
         };
-        view.orders.push((number, scale, rest));
+        view.orders.push((number, scale, ink));
         view.stale = false;
         true
     }
@@ -383,14 +363,15 @@ impl FreeInkApp {
             let Some(i) = view.orders.iter().position(|o| o.0 == page.number) else {
                 continue; // something newer is there already
             };
-            let (_, scale, rest) = view.orders.drain(..=i).next_back().expect("found above");
+            let (_, scale, ink) = view.orders.drain(..=i).next_back().expect("found above");
             if page.width == 0 {
                 continue; // the engine could not draw it
             }
             view.surface.resize(scale, size);
             view.surface.show_pixels(page.width, &page.pixels);
-            view.surface.draw_over(&rest);
-            view.surface.draw_over(&drawn.unwrap_or_default());
+            view.surface.draw_over(&ink, &mut self.resources);
+            let drawn = drawn.unwrap_or_default();
+            view.surface.draw_over(&drawn, &mut self.resources);
             view.changed = None;
             view.upload(ctx, view.surface.full_rect());
         }

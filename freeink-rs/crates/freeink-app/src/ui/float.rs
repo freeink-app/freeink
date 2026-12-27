@@ -55,10 +55,8 @@ pub fn draw_float(app: &mut FreeInkApp, ctx: &egui::Context, area: Rect) {
     if !app.float.shown {
         return;
     }
-    // Not in the way of a line that goes below it.
+    // A line that comes to it goes on below it.
     let writing = app.drawing.is_some();
-    let faded = ctx.animate_bool(Id::new("float_faded"), writing);
-    let opacity = 1. - 0.7 * faded;
     // Not `Foreground`: nothing can be drawn while a menu is open there.
     let layer = |id: &'static str| {
         Area::new(Id::new(id))
@@ -71,7 +69,6 @@ pub fn draw_float(app: &mut FreeInkApp, ctx: &egui::Context, area: Rect) {
         .default_size(place.size())
         .fixed_pos(place.min)
         .show(ctx, |ui| {
-            ui.set_opacity(opacity);
             let (rect, button) = ui.allocate_exact_size(place.size(), Sense::click_and_drag());
             round_button(app, ui, rect, button.hovered());
             let name = app.t(match app.float.open {
@@ -114,7 +111,7 @@ pub fn draw_float(app: &mut FreeInkApp, ctx: &egui::Context, area: Rect) {
         .fixed_pos(center + vec2(side * away, 0.))
         .constrain_to(area.shrink(4.))
         .show(ctx, |ui| {
-            ui.set_opacity(opacity * open);
+            ui.set_opacity(open);
             Frame::popup(ui.style())
                 .inner_margin(8.)
                 .corner_radius(16)

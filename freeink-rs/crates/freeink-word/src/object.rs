@@ -1,4 +1,4 @@
-//! An ink object: how the engine shows it, and how it is written for Word and read again.
+//! An ink object: how the engine places it, and how it is written for Word and read again.
 
 use crate::ink::{Ink, EMU_PER_DOT};
 use crate::package::{Package, Relation};
@@ -7,7 +7,7 @@ use crate::story::INK;
 use crate::xml::{replace, Tree};
 use crate::WordError;
 use freeink_core::BoxRect;
-use freeink_render::{strokes_png, strokes_svg};
+use freeink_render::{strokes_area, strokes_png};
 use yrs::Any;
 
 /// The picture that the engine has instead of ink begins so many dots above the paragraph and
@@ -29,7 +29,6 @@ pub struct InkObject {
     pub ink: Ink,
     /// Around the ink with its width, from the corner of its points.
     pub area: BoxRect,
-    pub svg: Vec<u8>,
     /// Its place in the XML that was opened.
     pub node: Option<usize>,
     /// From the left of the column and the top of the paragraph, for ink made here.
@@ -43,11 +42,10 @@ pub struct InkObject {
 
 impl InkObject {
     pub fn new(ink: Ink, node: Option<usize>) -> Option<Self> {
-        let (svg, area) = strokes_svg(&ink.strokes)?;
+        let area = strokes_area(&ink.strokes)?;
         Some(Self {
             ink,
             area,
-            svg: svg.into(),
             node,
             at: (0.0, 0.0),
             order: HEIGHT,

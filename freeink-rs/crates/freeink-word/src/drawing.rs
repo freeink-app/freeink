@@ -4,7 +4,7 @@ use crate::caret::INK as INK_LETTER;
 use crate::ink::Ink;
 use crate::object::InkObject;
 use crate::session::{failed, local, Place, Session};
-use crate::story::{ink_key, INK};
+use crate::story::ink_key;
 use crate::WordError;
 use docx_edit::{Position, SegmentContent, StoryRange};
 use freeink_core::{move_item, stroke_bounds, BoxRect, Item};
@@ -355,7 +355,6 @@ impl Session {
             .map_err(failed)?;
         self.made += 1;
         self.inks.insert(key.clone(), object);
-        self.unsent.push(format!("{INK}{key}"));
         Ok(key)
     }
 }

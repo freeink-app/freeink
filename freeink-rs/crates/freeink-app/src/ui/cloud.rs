@@ -1,15 +1,20 @@
 //! The window of FreeInk Cloud: signing in, and what goes on there.
 
-use crate::cloud::Way;
+mod auth;
+mod picture;
+
 use crate::state::{now_ms, FreeInkApp, View};
-use crate::ui::help::open_page;
-use crate::ui::{
-    bold, checkbox, choices, field, hint, modals::dialog, muted, primary, secondary, RED,
-};
+use crate::ui::{bold, checkbox, field, hint, modals::dialog, muted, primary, secondary, RED};
 use egui::{Align, Layout, RichText, ScrollArea, TextEdit, Ui};
 
 pub fn draw_cloud(app: &mut FreeInkApp, ctx: &egui::Context) {
     if !app.cloud.dialog_open {
+        return;
+    }
+    if app.cloud.code.is_none() && !app.cloud.is_on() {
+        if auth::draw_auth(app, ctx) {
+            app.cloud.close();
+        }
         return;
     }
     let mut done = false;
@@ -20,7 +25,7 @@ pub fn draw_cloud(app: &mut FreeInkApp, ctx: &egui::Context) {
         list.show(ui, |ui| {
             if app.cloud.code.is_some() {
                 recovery_code(app, ui);
-            } else if app.cloud.is_on() {
+            } else {
                 match app.cloud.view {
                     View::Overview => overview(app, ui),
                     View::Password => new_password(app, ui),
@@ -28,8 +33,6 @@ pub fn draw_cloud(app: &mut FreeInkApp, ctx: &egui::Context) {
                     View::Deleted => deleted_notes(app, ui),
                     View::Delete => delete_account(app, ui),
                 }
-            } else {
-                entrance(app, ui);
             }
         });
         if let Some(error) = &app.cloud.error {
@@ -47,10 +50,7 @@ pub fn draw_cloud(app: &mut FreeInkApp, ctx: &egui::Context) {
     // The code is shown only once: a click beside the window must not take it away.
     let may_close = app.cloud.code.is_none() && !app.cloud.is_changing();
     if done || close && may_close {
-        app.cloud.dialog_open = false;
-        app.cloud.code = None;
-        app.cloud.entry.password.clear();
-        app.cloud.show(View::Overview);
+        app.cloud.close();
     }
 }
 
@@ -77,22 +77,7 @@ fn buttons(app: &mut FreeInkApp, ui: &mut Ui) -> bool {
     if app.cloud.code.is_some() {
         return ui.add(primary(app.t("I have written it down"))).clicked();
     }
-    if !app.cloud.is_on() {
-        let entry = &app.cloud.entry;
-        let (text, ready) = match entry.way {
-            Way::SignIn => ("Sign in", true),
-            Way::Create => ("Create account", is_long(&entry.password)),
-            Way::Recover => (
-                "Sign in",
-                is_long(&entry.password) && !entry.code.is_empty(),
-            ),
-        };
-        let typed = ![&entry.server, &entry.user, &entry.password].contains(&&String::new());
-        let ready = ready && typed && !app.cloud.is_asking();
-        if ui.add_enabled(ready, primary(app.t(text))).clicked() {
-            app.enter_cloud();
-        }
-    } else if ![View::Overview, View::Deleted].contains(&app.cloud.view) {
+    if ![View::Overview, View::Deleted].contains(&app.cloud.view) {
         let form = &app.cloud.form;
         let ready = !form.password.is_empty() && !app.cloud.is_asking();
         let same = is_long(&form.new) && form.new == form.again;
@@ -144,85 +129,6 @@ fn recovery_code(app: &mut FreeInkApp, ui: &mut Ui) {
     if ui.button(app.t("Copy")).clicked() {
         ui.ctx().copy_text(code);
     }
-}
-
-/// Before somebody is signed in.
-fn entrance(app: &mut FreeInkApp, ui: &mut Ui) {
-    ui.label(app.t("Have the same notes on all your computers. FreeInk encrypts them before they leave this one, so nobody else can read them."));
-    ui.add_space(6.);
-    ui.label(app.t("The notes go through a server. The one of FreeInk is free, and you need an invitation. You can also use the one of somebody you know."));
-    ui.horizontal(|ui| {
-        if ui.link(app.t("How this works")).clicked() {
-            open_page(app, "guide.html", "#cloud");
-        }
-        ui.add_space(8.);
-        if ui.link(app.t("Privacy")).clicked() {
-            open_page(app, "privacy.html", "#cloud");
-        }
-        ui.add_space(8.);
-        if ui.link(app.t("Ask for an invitation")).clicked() {
-            app.ask_for_invitation();
-        }
-    });
-    ui.add_space(10.);
-    let (sign_in, create) = (app.t("Sign in"), app.t("New account"));
-    let enabled = !app.cloud.is_asking();
-    let texts = [
-        "Address of the server",
-        "User name",
-        "Password",
-        "New password, at least 10 letters",
-        "Invitation, if you have one",
-        "Recovery code",
-    ];
-    let [server, user, password, new_password, invite, code] = texts.map(|text| app.t(text));
-    let forgotten = app.t("I forgot my password");
-    let entry = &mut app.cloud.entry;
-    ui.add_enabled_ui(enabled, |ui| {
-        let mut tab = match entry.way {
-            Way::Create => Way::Create,
-            _ => Way::SignIn,
-        };
-        let before = tab;
-        choices(
-            ui,
-            &mut tab,
-            [(Way::SignIn, sign_in), (Way::Create, create)],
-        );
-        if tab != before {
-            entry.way = tab;
-        }
-        let example = "notes.example.org";
-        // Side by side, all of them are in view on a small screen.
-        if entry.way == Way::Create {
-            ui.columns(2, |ui| {
-                line(&mut ui[0], server, &mut entry.server, example, false);
-                line(&mut ui[1], invite, &mut entry.invite, "", false);
-            });
-        } else {
-            line(ui, server, &mut entry.server, example, false);
-        }
-        let password = match entry.way {
-            Way::SignIn => password,
-            _ => new_password,
-        };
-        ui.columns(2, |ui| {
-            line(&mut ui[0], user, &mut entry.user, "", false);
-            line(&mut ui[1], password, &mut entry.password, "", true);
-        });
-        match entry.way {
-            Way::SignIn => {
-                ui.add_space(4.);
-                if ui.link(forgotten).clicked() {
-                    entry.way = Way::Recover;
-                }
-            }
-            Way::Create => {}
-            Way::Recover => line(ui, code, &mut entry.code, "", false),
-        }
-    });
-    ui.add_space(8.);
-    small(ui, app.t("All notes of this computer go to the cloud, and those of your other devices come here."));
 }
 
 /// After somebody is signed in.
@@ -420,6 +326,7 @@ fn new_password(app: &mut FreeInkApp, ui: &mut Ui) {
 #[cfg(test)]
 pub mod tests {
     use super::*;
+    use crate::cloud::Way;
     use crate::state::tests::app;
     use egui::{vec2, Pos2, Rect, Shape, Vec2};
     use freeink_core::Language;
@@ -523,6 +430,8 @@ pub mod tests {
             let texts = |lang, size| texts(lang, size, "FreeInk Cloud", |app| open(app, state));
             for lang in [Language::En, Language::Vi] {
                 let button = match state {
+                    0 | 2 => "Sign in",
+                    1 => "Create account",
                     3 => "I have written it down",
                     5..=7 => "Cancel",
                     _ => "Close",
@@ -548,5 +457,120 @@ pub mod tests {
             assert_eq!(same.iter().filter(own).count(), 0, "{same:?}");
             assert!(all[0].len() > 4, "{all:?}");
         }
+    }
+
+    #[test]
+    fn the_way_in_shows_what_each_way_needs() {
+        use egui::{Event, PointerButton, RawInput};
+
+        let mut app = app();
+        app.cloud.dialog_open = true;
+        let ctx = egui::Context::default();
+        crate::ui::configure(&ctx, &app.resources);
+        ctx.all_styles_mut(|s| s.animation_time = 0.);
+
+        let run = |app: &mut FreeInkApp, size: Vec2, events: Vec<Event>| {
+            ctx.run(
+                RawInput {
+                    screen_rect: Some(Rect::from_min_size(Pos2::ZERO, size)),
+                    events,
+                    ..Default::default()
+                },
+                |ctx| app.frame(ctx),
+            )
+        };
+        let click_text = |app: &mut FreeInkApp, size: Vec2, label: &str| {
+            let output = run(app, size, vec![]);
+            let pos = output
+                .shapes
+                .iter()
+                .find_map(|s| match &s.shape {
+                    Shape::Text(t) if t.galley.text() == label => {
+                        Some(t.visual_bounding_rect().center())
+                    }
+                    _ => None,
+                })
+                .unwrap_or_else(|| {
+                    let all: Vec<_> = output
+                        .shapes
+                        .iter()
+                        .filter_map(|s| match &s.shape {
+                            Shape::Text(t) => Some(t.galley.text().to_string()),
+                            _ => None,
+                        })
+                        .collect();
+                    panic!("missing {label} in {all:?}")
+                });
+            for pressed in [true, false] {
+                run(
+                    app,
+                    size,
+                    vec![
+                        Event::PointerMoved(pos),
+                        Event::PointerButton {
+                            pos,
+                            button: PointerButton::Primary,
+                            pressed,
+                            modifiers: Default::default(),
+                        },
+                    ],
+                );
+            }
+        };
+        let visible_texts = |app: &mut FreeInkApp, size: Vec2| -> HashSet<String> {
+            run(app, size, vec![])
+                .shapes
+                .iter()
+                .filter_map(|s| match &s.shape {
+                    Shape::Text(t) => Some(t.galley.text().to_string()),
+                    _ => None,
+                })
+                .collect()
+        };
+
+        let desktop = vec2(1280., 800.);
+        for _ in 0..3 {
+            run(&mut app, desktop, vec![]);
+        }
+        // Server input starts collapsed for the default server, then expands on Change.
+        let initial = visible_texts(&mut app, desktop);
+        assert!(!initial.contains("Address of the server"), "{initial:?}");
+        click_text(&mut app, desktop, "Change");
+        let expanded = visible_texts(&mut app, desktop);
+        assert!(expanded.contains("Address of the server"), "{expanded:?}");
+        click_text(&mut app, desktop, "Done");
+        assert!(!visible_texts(&mut app, desktop).contains("Address of the server"));
+
+        // Switching to New account shows invitation and password length progress.
+        click_text(&mut app, desktop, "New account");
+        assert!(app.cloud.entry.way == Way::Create);
+        app.cloud.entry.password = "abcd".into();
+        // The button leads to what is still missing.
+        let focus = || ctx.memory(|m| m.focused());
+        click_text(&mut app, desktop, "Create account");
+        assert_eq!(focus(), Some(auth::field_id("user")));
+        app.cloud.entry.user = "an".into();
+        click_text(&mut app, desktop, "Create account");
+        assert_eq!(focus(), Some(auth::field_id("password")));
+        assert!(!app.cloud.is_asking());
+        let shown = visible_texts(&mut app, desktop);
+        assert!(shown.contains("Invitation, if you have one"));
+        assert!(shown.contains("4 of 10 letters"));
+        app.cloud.entry.password = "abcdefghij".into();
+        assert!(visible_texts(&mut app, desktop).contains("Password is long enough"));
+
+        // Switching back to Sign in, then into Recover and back again.
+        click_text(&mut app, desktop, "Sign in");
+        assert!(app.cloud.entry.way == Way::SignIn);
+        click_text(&mut app, desktop, "I forgot my password");
+        assert!(app.cloud.entry.way == Way::Recover);
+        assert!(visible_texts(&mut app, desktop).contains("Recover your account"));
+        click_text(&mut app, desktop, "Back to sign in");
+        assert!(app.cloud.entry.way == Way::SignIn);
+
+        // The password is hidden again when the window comes back.
+        app.cloud.form.show_password = true;
+        app.ask_for_invitation();
+        assert!(!app.cloud.form.show_password && app.cloud.entry.password.is_empty());
     }
 }

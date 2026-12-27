@@ -5,7 +5,7 @@ use crate::painter::{Desk, Order, Painted, Painter};
 use crate::story::INK;
 use crate::{Place, WordError};
 use docx_edit::{layout_request, EngineSession, GeometryRead};
-use docx_layout::display_list::{DecoKind, DisplayList, DisplayPage, ImagePrimitive, Primitive};
+use docx_layout::display_list::{DecoKind, DisplayList, DisplayPage, Primitive};
 use docx_layout::hit::{caret_rect, hit_test, range_rects, vertical_move, VerticalDirection};
 use docx_layout::MeasureFonts;
 use freeink_core::BoxRect;
@@ -37,12 +37,12 @@ pub struct View {
     orders: u64,
 }
 
-/// Ink among the other things on a page.
+/// Ink on a page. The engine only tells its place: the app draws it above the page, as it does on
+/// paper.
 struct Drawn {
     page: usize,
-    index: usize,
-    /// As the engine placed it.
-    image: ImagePrimitive,
+    /// Where the engine has it.
+    from: (f64, f64),
     seen: Shown,
 }
 
@@ -207,18 +207,14 @@ impl View {
         self.inks.retain(|ink| kept(&ink.page));
         let pages = self.list.pages.iter_mut().enumerate();
         for (page, content) in pages.filter(|(p, _)| is_new(p)) {
-            let all = std::mem::take(&mut content.primitives).into_iter();
-            for (index, primitive) in all.enumerate() {
-                match (ink_of(&primitive), primitive) {
-                    (Some(seen), Primitive::Image(image)) => self.inks.push(Drawn {
-                        page,
-                        index,
-                        image,
-                        seen,
-                    }),
-                    (_, other) => content.primitives.push(other),
-                }
-            }
+            content.primitives.retain(|primitive| {
+                let Some(seen) = ink_of(primitive) else {
+                    return true;
+                };
+                let from = (seen.area.x, seen.area.y);
+                self.inks.push(Drawn { page, from, seen });
+                false
+            });
         }
         Ok(())
     }
@@ -229,8 +225,8 @@ impl View {
         for ink in &mut self.inks {
             if let Some(to) = seen(&ink.seen.key) {
                 ink.seen.area = BoxRect {
-                    x: side(&ink.image.x) + to.x,
-                    y: side(&ink.image.y) + to.y,
+                    x: ink.from.0 + to.x,
+                    y: ink.from.1 + to.y,
                     ..to
                 };
             }
@@ -259,30 +255,10 @@ impl View {
         page.map_or((816.0, 1056.0), |p| (side(&p.width), side(&p.height)))
     }
 
-    /// Orders a picture of a page without some of its ink. It comes back from `finished` with the
-    /// number that this returns.
-    pub fn paint(
-        &mut self,
-        page: usize,
-        scale: f32,
-        pictures: Vec<(String, Vec<u8>)>,
-        without: &[String],
-    ) -> Option<u64> {
+    /// Orders a picture of a page without its ink. It comes back from `finished` with the number
+    /// that this returns.
+    pub fn paint(&mut self, page: usize, scale: f32) -> Option<u64> {
         let mut content = self.list.pages.get(page).filter(|p| !p.unbuilt)?.clone();
-        // From the first to the last, so that each comes to its old place.
-        for ink in self.inks.iter().filter(|i| i.page == page) {
-            let mut image = ink.image.clone();
-            let area = ink.seen.area;
-            let hidden = without.contains(&ink.seen.key);
-            let number = |v: f64| serde_json::Number::from_f64(v).unwrap_or(0.into());
-            image.x = number(area.x);
-            image.y = number(area.y);
-            image.w = number(if hidden { 0.0 } else { area.w });
-            image.h = number(if hidden { 0.0 } else { area.h });
-            content
-                .primitives
-                .insert(ink.index, Primitive::Image(image));
-        }
         join_highlights(&mut content.primitives);
         self.orders += 1;
         self.painter.order(Order {
@@ -292,7 +268,6 @@ impl View {
             content,
             chains: self.chains.clone(),
             fonts: std::mem::take(&mut self.fonts.waiting),
-            pictures,
         });
         Some(self.orders)
     }

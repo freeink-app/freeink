@@ -18,7 +18,7 @@ mod surface;
 pub use cosmic_text::{fontdb, Command as OutlineCommand};
 pub use draw::{draw_item, draw_paper_template, draw_stroke_on_pixmap};
 pub use pdf_pages::{guarded, pdf_page_infos, PdfPageInfo, PdfPictures, PROTECTED};
-pub use picture::{strokes_png, strokes_svg};
+pub use picture::{strokes_area, strokes_png};
 pub use resources::{ImageCache, RenderResources, TextCluster, TextEngine, TEXT_EM};
 pub use surface::{DirtyRect, Missing, WetDrySurface};
 

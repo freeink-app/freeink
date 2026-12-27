@@ -88,6 +88,8 @@ pub struct Form {
     pub again: String,
     /// Sign the other devices out.
     pub alone: bool,
+    pub show_password: bool,
+    pub edit_server: bool,
 }
 
 impl Cloud {
@@ -133,6 +135,13 @@ impl Cloud {
             alone,
             ..Form::default()
         };
+    }
+
+    pub fn close(&mut self) {
+        self.dialog_open = false;
+        self.code = None;
+        self.entry.password.clear();
+        self.show(View::Overview);
     }
 
     pub fn is_on(&self) -> bool {

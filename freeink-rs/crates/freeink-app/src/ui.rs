@@ -381,12 +381,19 @@ pub fn choices<T: PartialEq>(
 
 /// A text field: the only control with a border, so it does not look like a button.
 pub fn field(ui: &mut Ui, edit: TextEdit) -> Response {
+    field_with_room(ui, edit, 0)
+}
+
+/// With room at its right end for a button.
+pub fn field_with_room(ui: &mut Ui, edit: TextEdit, room: i8) -> Response {
     let line = ui.visuals().window_stroke;
     ui.scope(|ui| {
         let w = &mut ui.visuals_mut().widgets;
         w.inactive.bg_stroke = line;
         w.hovered.bg_stroke = line;
-        ui.add(edit.margin(Margin::symmetric(10, 9)))
+        let mut margin = Margin::symmetric(10, 9);
+        margin.right += room;
+        ui.add(edit.margin(margin))
     })
     .inner
 }

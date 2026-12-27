@@ -108,23 +108,14 @@ fn ink_can_be_drawn_in_a_cell_and_beside_a_long_paragraph() {
 }
 
 #[test]
-fn a_page_is_drawn_with_its_ink() {
+fn a_page_is_drawn_without_its_ink() {
     let mut session = open(BODY);
     session.draw(0, &[vec![line(300.0, 500.0)]]).unwrap();
-    session.paint(0, 2.0, &[]);
+    session.paint(0, 2.0);
     let page = session.view().unwrap().wait().unwrap();
-    let blue = |x: u32, y: u32| {
-        let at = ((y * page.width + x) * 4) as usize;
-        page.pixels[at + 2] > page.pixels[at].saturating_add(60)
-    };
     let (width, height) = session.view().unwrap().page_size(0);
     assert_eq!(page.width, (width * 2.0).ceil() as u32);
     assert_eq!(page.height, (height * 2.0).ceil() as u32);
-    assert!(blue(640, 1006) && !blue(640, 1040));
-
-    let key = session.ink_on(0).remove(0).0;
-    session.paint(0, 1.0, &[key]);
-    let page = session.view().unwrap().wait().unwrap();
     let mut colors = page.pixels.chunks(4);
     assert!(!colors.any(|p| p[2] > p[0].saturating_add(60)));
 
@@ -137,7 +128,7 @@ fn a_page_is_drawn_with_its_ink() {
     let color = Change::Highlight(Some("#00FF00".into()));
     session.format(&from, &to, &color).unwrap();
     session.layout().unwrap();
-    session.paint(0, 1.7, &[]);
+    session.paint(0, 1.7);
     let view = session.view().unwrap();
     let (page, area) = (view.wait().unwrap(), view.boxes(&from, &to)[0].1);
     let [left, right, middle] =
@@ -194,18 +185,20 @@ fn a_printed_page_looks_like_the_one_on_the_screen() {
 
     let mut resources = RenderResources::new();
     for (fonts, id, letters) in [(fonts, "a", true), (locked, "b", false)] {
-        let pages = pages_to_print(file.clone(), fonts, id).unwrap();
+        let mut pages = pages_to_print(file.clone(), fonts, id).unwrap();
         assert_eq!(pages.len(), 2);
         let pdf = pages[0].pdf.as_ref().unwrap().data.as_ref().unwrap();
         let has_letters = pdf.windows(10).any(|w| w == b"/FontFile2");
         assert_eq!(has_letters, letters);
         assert!(pages[0].height() < 600.0 && pages[1].height() > 1100.0);
-        for (i, page) in pages.iter().enumerate() {
+        for (i, page) in pages.iter_mut().enumerate() {
+            // The app draws the ink itself, here and there.
+            assert_eq!(std::mem::take(&mut page.items).len(), 1);
             let paper = ExportBackground::Paper;
             let printed = render_page(page, 1.0, paper, &mut resources).unwrap();
             session.show(i..i + 1).unwrap();
             let (width, _) = session.view().unwrap().page_size(i);
-            session.paint(i, 815.9 / width as f32, &[]); // rounded up
+            session.paint(i, 815.9 / width as f32); // rounded up
             let seen = session.view().unwrap().wait().unwrap();
             assert_eq!(seen.width, 816);
             let (printed, seen) = (darkness(printed.data()), darkness(&seen.pixels));
@@ -231,7 +224,7 @@ fn letters_in_a_text_box_have_a_font_too() {
             r#"<w:p><w:r><mc:AlternateContent xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"><mc:Choice Requires="wps"><w:drawing><wp:anchor xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" distT="0" distB="0" distL="0" distR="0" simplePos="0" relativeHeight="1" behindDoc="0" locked="0" layoutInCell="1" allowOverlap="1"><wp:simplePos x="0" y="0"/><wp:positionH relativeFrom="page"><wp:posOffset>1000000</wp:posOffset></wp:positionH><wp:positionV relativeFrom="page"><wp:posOffset>1000000</wp:posOffset></wp:positionV><wp:extent cx="1500000" cy="700000"/><wp:wrapNone/><wp:docPr id="1" name="Box"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.microsoft.com/office/word/2010/wordprocessingShape"><wps:wsp xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape"><wps:cNvSpPr txBox="1"/><wps:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="1500000" cy="700000"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></wps:spPr><wps:txbx><w:txbxContent><w:p><w:r><w:t>{letters}</w:t></w:r></w:p></w:txbxContent></wps:txbx><wps:bodyPr/></wps:wsp></a:graphicData></a:graphic></wp:anchor></w:drawing></mc:Choice></mc:AlternateContent></w:r></w:p>"#
         );
         let mut session = open(&xml);
-        session.paint(0, 1.0, &[]);
+        session.paint(0, 1.0);
         session.view().unwrap().wait().unwrap().pixels
     };
     assert!(picture("⇐⇐") != picture("⇒⇒"));
