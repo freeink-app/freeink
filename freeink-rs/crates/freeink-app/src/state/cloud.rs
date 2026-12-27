@@ -346,7 +346,8 @@ impl FreeInkApp {
     }
 
     fn take_cloud_news(&mut self) {
-        let (mut look, mut back) = (false, None);
+        // What `finish_writing` found to be gone is still in the list.
+        let (mut look, mut back) = (!self.cloud.old.is_empty(), None);
         loop {
             if let Some((id, written)) = self.cloud.writing.take() {
                 match written.try_recv() {

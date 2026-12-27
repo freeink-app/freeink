@@ -9,6 +9,7 @@ use freeink_io::NotebookStore;
 use std::net::{TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command};
+use std::sync::mpsc::channel;
 
 mod news;
 
@@ -876,4 +877,23 @@ fn page_changes_keep_the_view_and_require_a_complete_note() {
         [Some(2), None, Some(0)]
     );
     assert_eq!(note.pages, [page("c"), page("d"), edited]);
+}
+
+#[test]
+fn a_note_that_went_away_while_another_was_opened_leaves_the_list() {
+    let mut computer = Computer::new();
+    computer
+        .app
+        .create_note("Chemistry".into(), PageTemplate::Ruled);
+    let id = computer.app.notes[1].id.clone().unwrap();
+    // The thread deletes the closed note, and the window waits for that before it goes on.
+    let (done, written) = channel();
+    computer.app.cloud.writing = Some((id.clone(), written));
+    let library = NotebookStore::open_path(computer.folder.join("freeink.db")).unwrap();
+    library.delete_note(&id).unwrap();
+    done.send(Written::Deleted).unwrap();
+    computer.app.finish_edits();
+
+    computer.app.take_cloud_news();
+    computer.is_like_its_library();
 }
