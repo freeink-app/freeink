@@ -52,7 +52,9 @@ pub fn draw_topbar(app: &mut FreeInkApp, ctx: &egui::Context) {
             // The buttons first: the title gets what is left.
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 // In a narrow window the tools are worth more than what can be in the menu.
-                let tight = app.is_compact() && !wide;
+                let logo = if app.sidebar_open { 0. } else { 110. };
+                let full = if app.full_screen.is_some() { 45. } else { 0. };
+                let tight = app.is_compact() && ui.available_width() - logo - full < 920.;
                 options_menu(app, ui, tight);
                 if app.full_screen.is_some() {
                     full_screen_button(app, ui);
@@ -83,12 +85,12 @@ pub fn draw_topbar(app: &mut FreeInkApp, ctx: &egui::Context) {
                 let title = if app.sidebar_open { 180. } else { 290. };
                 if app.is_compact() {
                     divider(ui);
-                    let name = match tight {
-                        true => 0.,
-                        false => title_width(app, ui).min(220.) + 90.,
+                    let room = ui.available_width() - logo;
+                    let (name, short) = match tight {
+                        true => (0., 0.),
+                        false => (title_width(app, ui).min(220.) + 90., 180.),
                     };
-                    let before = if app.sidebar_open { 0. } else { 110. };
-                    compact_tools(app, ui, ui.available_width() - name - before);
+                    compact_tools(app, ui, room - name, room - short);
                 }
                 update_button(app, ui, ui.available_width() - title);
                 ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
@@ -420,6 +422,44 @@ fn history_button(ui: &mut egui::Ui, enabled: bool, name: String, sign: f32) -> 
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn the_tools_fit_beside_the_title_at_every_width() {
+        for (lang, sidebar, full) in [
+            (freeink_core::Language::En, true, false),
+            (freeink_core::Language::Vi, true, false),
+            (freeink_core::Language::Vi, false, true),
+        ] {
+            let mut app = crate::state::tests::app();
+            (app.lang, app.tools_hidden) = (lang, true);
+            app.notes[0].title = "A long name for a note about mathematics".into();
+            let ctx = egui::Context::default();
+            crate::ui::configure(&ctx, &app.resources);
+            if full {
+                app.toggle_full_screen(&ctx);
+            }
+            for width in (760..1800).step_by(20) {
+                let size = egui::vec2(width as f32, 600.);
+                let id = egui::Id::new(("tour", "Colors"));
+                ctx.data_mut(|d| d.remove::<egui::Rect>(id));
+                let input = egui::RawInput {
+                    screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, size)),
+                    ..Default::default()
+                };
+                let _ = ctx.run(input, |ctx| {
+                    app.sidebar_open = sidebar;
+                    app.draw_workspace(ctx);
+                });
+                let ink = ctx.data(|d| d.get_temp::<egui::Rect>(id));
+                let bar = egui::containers::panel::PanelState::load(&ctx, "freeink_topbar".into());
+                let bar = bar.unwrap().rect;
+                assert!(
+                    ink.is_some_and(|ink| bar.contains_rect(ink)),
+                    "{width} {lang:?}"
+                );
+            }
+        }
+    }
+
     use crate::state::tests::app;
     use egui::{pos2, vec2, Event, PointerButton, Pos2, RawInput, Rect};
 

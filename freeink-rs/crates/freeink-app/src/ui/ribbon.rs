@@ -50,17 +50,17 @@ pub fn draw_ribbon(app: &mut FreeInkApp, ctx: &egui::Context) {
         });
 }
 
-/// All tools in the bar at the top, as far as they fit into `room`. The colors and the width are
-/// beside them, or below a button that shows the color.
-pub fn compact_tools(app: &mut FreeInkApp, ui: &mut Ui, room: f32) {
+/// All tools in the bar at the top. The colors and the width are beside them if that fits into
+/// `room`, or else below a button that shows the color. Without `most`, only some tools are there.
+pub fn compact_tools(app: &mut FreeInkApp, ui: &mut Ui, room: f32, most: f32) {
     const TOOLS: f32 = 9. * 42.;
     const INK: f32 = 480.;
     let whole = room >= TOOLS + INK;
-    let few = room < TOOLS + 42.;
+    let few = most < TOOLS + 42.;
     let width = match (whole, few) {
         (true, _) => TOOLS + INK,
         (_, false) => TOOLS + 42.,
-        _ if room < 5. * 42. + 42. => return, // the window is very small
+        _ if most < 5. * 42. + 42. => return, // the window is very small
         _ => 6. * 42.,
     };
     let row = egui::Layout::left_to_right(egui::Align::Center);
@@ -68,7 +68,8 @@ pub fn compact_tools(app: &mut FreeInkApp, ui: &mut Ui, room: f32) {
         ui.scope(|ui| tools(app, ui, false, few));
         if whole {
             divider(ui);
-            ui.scope(|ui| ink_controls(app, ui));
+            let ink = ui.scope(|ui| ink_controls(app, ui));
+            mark(ui, "Colors", ink.response.rect);
         } else {
             ink_button(app, ui);
         }
@@ -84,6 +85,7 @@ fn ink_button(app: &mut FreeInkApp, ui: &mut Ui) {
         p.circle(c - vec2(4., 0.), 8., Color32::from_rgb(r, g, b), edge);
         chevron(p, c + vec2(11., 0.), stroke.color);
     });
+    mark(ui, "Colors", button.rect);
     if button.clicked() {
         app.ink_open = !app.ink_open;
     }
