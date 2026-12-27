@@ -64,7 +64,8 @@ impl FreeInkApp {
         let error = match answer {
             Answer::Entered(Ok((account, code))) => {
                 self.cloud = Cloud {
-                    dialog_open: self.cloud.dialog_open,
+                    // The code is shown only once, so also if the window was closed meanwhile.
+                    dialog_open: self.cloud.dialog_open || code.is_some(),
                     code,
                     ..Cloud::new(Some(account))
                 };

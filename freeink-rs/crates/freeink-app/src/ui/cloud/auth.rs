@@ -1,10 +1,10 @@
 //! The sign-in, sign-up and account recovery window for FreeInk Cloud.
 
-use crate::cloud::{Way, PUBLIC_SERVER};
+use crate::cloud::Way;
 use crate::state::FreeInkApp;
 use crate::ui::help::open_page;
 use crate::ui::{
-    bold, choices, draw_lines, field, hint, icon_button, motion, muted, primary, secondary, BLUE,
+    bold, choices, draw_lines, field, icon_button, motion, muted, primary, secondary, BLUE,
 };
 use egui::{
     pos2, vec2, Align, Align2, Color32, CornerRadius, Frame, Id, Layout, Margin, Painter, Pos2,
@@ -34,14 +34,7 @@ pub(super) fn draw_auth(app: &mut FreeInkApp, ctx: &egui::Context) -> bool {
     let appear = motion::appear(ctx, id);
     let below = 16. * (1. - appear);
     let screen = ctx.screen_rect();
-    let wide = screen.width() >= 680.;
     let compact = screen.height() < 520.;
-    let total_width = if wide {
-        LEFT_WIDTH + RIGHT_WIDTH
-    } else {
-        (screen.width() - 48.).clamp(320., 420.)
-    };
-
     let mut done = false;
     let place = egui::Modal::default_area(id).anchor(Align2::CENTER_CENTER, [0., below]);
     let frame = Frame::window(&ctx.style()).inner_margin(0);
@@ -51,29 +44,12 @@ pub(super) fn draw_auth(app: &mut FreeInkApp, ctx: &egui::Context) -> bool {
         .backdrop_color(backdrop)
         .frame(frame)
         .show(ctx, |ui| {
-            ui.set_width(total_width);
+            ui.set_width(LEFT_WIDTH + RIGHT_WIDTH);
             ui.multiply_opacity(appear);
-            if wide {
-                done = split_layout(app, ui, screen.height(), compact, appear);
-            } else {
-                done = stacked_layout(app, ui, screen.height(), compact, appear);
-            }
+            done = split_layout(app, ui, screen.height(), compact, appear);
         });
 
-    let close = done || (response.should_close() && !app.cloud.is_asking());
-    if close {
-        clear_temp_state(ctx);
-    }
-    close
-}
-
-fn clear_temp_state(ctx: &egui::Context) {
-    ctx.data_mut(|d| {
-        d.remove_temp::<bool>(Id::new("cloud_show_password"));
-        d.remove_temp::<bool>(Id::new("cloud_server_open"));
-        d.remove_temp::<WayMotion>(Id::new("cloud_way_motion"));
-        d.remove_temp::<ErrorMotion>(Id::new("cloud_error_motion"));
-    });
+    done || (response.should_close() && !app.cloud.is_asking())
 }
 
 fn split_layout(
@@ -95,7 +71,7 @@ fn split_layout(
             });
             ui.vertical(|ui| {
                 ui.set_width(RIGHT_WIDTH);
-                done = form_panel(app, ui, screen_h, compact, false);
+                done = form_panel(app, ui, screen_h, compact);
             });
         })
         .response
@@ -103,38 +79,6 @@ fn split_layout(
 
     let left_rect = Rect::from_min_max(full.min, pos2(full.left() + LEFT_WIDTH, full.bottom()));
     paint_brand_backdrop(ui, left_rect, bg_idx, line_idx);
-    done
-}
-
-fn stacked_layout(
-    app: &mut FreeInkApp,
-    ui: &mut Ui,
-    screen_h: f32,
-    compact: bool,
-    appear: f32,
-) -> bool {
-    let mut done = false;
-    let pad = if compact { 16 } else { 22 };
-    Frame::NONE
-        .inner_margin(Margin::symmetric(24, pad))
-        .show(ui, |ui| {
-            ui.horizontal(|ui| {
-                cloud_emblem(ui, 36., appear);
-                ui.add_space(6.);
-                ui.vertical(|ui| {
-                    ui.label(RichText::new("FreeInk Cloud").font(bold(19.)));
-                    ui.label(
-                        RichText::new(app.t(
-                            "Have the same notes on all your computers. FreeInk encrypts them before they leave this one, so nobody else can read them.",
-                        ))
-                        .size(12.)
-                        .color(muted(ui)),
-                    );
-                });
-            });
-            ui.add_space(if compact { 8. } else { 14. });
-            done = form_panel(app, ui, screen_h - 110., compact, true);
-        });
     done
 }
 
@@ -156,22 +100,8 @@ fn paint_brand_backdrop(
         ne: 0,
         se: 0,
     };
-    let rule = if dark {
-        Color32::from_rgba_unmultiplied(137, 185, 255, 11)
-    } else {
-        Color32::from_rgba_unmultiplied(38, 101, 211, 14)
-    };
-    let mut shapes = vec![egui::Shape::rect_filled(rect, radius, fill)];
-    // Subtle notebook rules echo FreeInk's paper identity without visual noise.
-    let mut y = rect.top() + 28.;
-    while y < rect.bottom() - 16. {
-        shapes.push(egui::Shape::line_segment(
-            [pos2(rect.left() + 14., y), pos2(rect.right() - 14., y)],
-            Stroke::new(1_f32, rule),
-        ));
-        y += 24.;
-    }
-    ui.painter().set(bg_idx, egui::Shape::Vec(shapes));
+    ui.painter()
+        .set(bg_idx, egui::Shape::rect_filled(rect, radius, fill));
     let edge = ui.visuals().window_stroke;
     ui.painter().set(
         line_idx,
@@ -255,19 +185,9 @@ fn cloud_emblem(ui: &mut Ui, size: f32, appear: f32) {
     draw_lines(p, c, Stroke::new(2.1 * s, BLUE), &mark);
 }
 
-fn form_panel(
-    app: &mut FreeInkApp,
-    ui: &mut Ui,
-    screen_h: f32,
-    compact: bool,
-    embedded: bool,
-) -> bool {
+fn form_panel(app: &mut FreeInkApp, ui: &mut Ui, screen_h: f32, compact: bool) -> bool {
     let mut done = false;
-    let margin = if embedded {
-        Margin::ZERO
-    } else {
-        Margin::symmetric(24, if compact { 16 } else { 22 })
-    };
+    let margin = Margin::symmetric(24, if compact { 16 } else { 22 });
     Frame::NONE.inner_margin(margin).show(ui, |ui| {
         let enabled = !app.cloud.is_asking();
         mode_header(app, ui, enabled);
@@ -301,7 +221,11 @@ fn form_panel(
         ui.add_space(if compact { 10. } else { 14. });
         let (cta_text, ready) = cta_state(app);
         let cta = primary(app.t(cta_text)).min_size(vec2(ui.available_width(), 38.));
-        if (ui.add_enabled(ready, cta).clicked() || (submit && ready)) && ready {
+        let clicked = ui
+            .vertical_centered_justified(|ui| ui.add_enabled(ready, cta))
+            .inner
+            .clicked();
+        if ready && (clicked || submit) {
             app.enter_cloud();
         }
 
@@ -459,15 +383,15 @@ fn form_fields(
             })
             .show(ui, |ui| {
                 ui.set_width(ui.available_width());
-                let entry = &mut app.cloud.entry;
+                let (entry, form) = (&mut app.cloud.entry, &mut app.cloud.form);
 
                 // 1. User name
-                submit |= text_field(ui, user_lbl, &mut entry.user, "", false);
+                submit |= text_field(ui, user_lbl, &mut entry.user);
 
                 // 2. Recovery code (Recover mode only)
                 if entry.way == Way::Recover {
                     ui.add_space(gap);
-                    submit |= text_field(ui, code_lbl, &mut entry.code, "", false);
+                    submit |= text_field(ui, code_lbl, &mut entry.code);
                 }
 
                 // 3. Password (with visibility toggle + forgot link or strength bar)
@@ -477,8 +401,10 @@ fn form_fields(
                     _ => new_pass_lbl,
                 };
                 let mut forgot_clicked = false;
+                let mut label = None;
                 ui.horizontal(|ui| {
-                    ui.label(RichText::new(&label_text).size(13.));
+                    ui.spacing_mut().interact_size.y = 18.;
+                    label = Some(ui.label(RichText::new(label_text).size(13.)).id);
                     if entry.way == Way::SignIn {
                         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                             if ui.link(RichText::new(forgotten_lbl).size(12.5)).clicked() {
@@ -487,25 +413,25 @@ fn form_fields(
                         });
                     }
                 });
-                let show_id = Id::new("cloud_show_password");
-                let mut show = ui
-                    .ctx()
-                    .data(|d| d.get_temp::<bool>(show_id).unwrap_or(false));
                 ui.horizontal(|ui| {
                     ui.spacing_mut().item_spacing.x = 6.;
-                    let input_w = (ui.available_width() - 40.).max(100.);
+                    // The button with its gap, and the margins of the field.
+                    let input_w = ui.available_width() - 40. - 20.;
                     let edit = TextEdit::singleline(&mut entry.password)
-                        .password(!show)
+                        .password(!form.show_password)
                         .char_limit(256)
                         .desired_width(input_w);
-                    let resp = field(ui, edit);
+                    let mut resp = field(ui, edit);
+                    if let Some(label) = label {
+                        resp = resp.labelled_by(label);
+                    }
                     if resp.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) {
                         submit = true;
                     }
-                    let tip = if show { hide_lbl } else { show_lbl };
-                    if icon_button(ui, true, tip, |p, c, s| eye_icon(p, c, s, show)).clicked() {
-                        show = !show;
-                        ui.ctx().data_mut(|d| d.insert_temp(show_id, show));
+                    let shown = form.show_password;
+                    let tip = if shown { hide_lbl } else { show_lbl };
+                    if icon_button(ui, true, tip, |p, c, s| eye_icon(p, c, s, shown)).clicked() {
+                        form.show_password = !shown;
                     }
                 });
                 if matches!(entry.way, Way::Create | Way::Recover) {
@@ -515,7 +441,7 @@ fn form_fields(
                 // 4. Invitation (Create mode only)
                 if entry.way == Way::Create {
                     ui.add_space(gap);
-                    submit |= text_field(ui, invite_lbl, &mut entry.invite, "", false);
+                    submit |= text_field(ui, invite_lbl, &mut entry.invite);
                 }
 
                 // 5. Server selector (compact by default when using PUBLIC_SERVER)
@@ -523,6 +449,7 @@ fn form_fields(
                 submit |= server_section(
                     ui,
                     &mut entry.server,
+                    &mut form.edit_server,
                     &server_short,
                     &server_lbl,
                     &change_lbl,
@@ -538,11 +465,9 @@ fn form_fields(
     submit
 }
 
-fn text_field(ui: &mut Ui, label: String, text: &mut String, example: &str, secret: bool) -> bool {
+fn text_field(ui: &mut Ui, label: String, text: &mut String) -> bool {
     let lbl = ui.label(RichText::new(label).size(13.));
     let edit = TextEdit::singleline(text)
-        .hint_text(hint(ui, example.into()))
-        .password(secret)
         .char_limit(256)
         .desired_width(f32::INFINITY);
     let resp = field(ui, edit).labelled_by(lbl.id);
@@ -558,6 +483,11 @@ fn password_meter(
 ) {
     let len = password.chars().count();
     let target = (len as f32 / 10.).clamp(0., 1.);
+    let green = if ui.visuals().dark_mode {
+        Color32::from_rgb(92, 206, 138)
+    } else {
+        Color32::from_rgb(30, 130, 72)
+    };
     let time = ui.ctx().style().animation_time;
     let fill_ratio = ui
         .ctx()
@@ -568,11 +498,7 @@ fn password_meter(
     ui.painter().rect_filled(rect, 2., track);
     if fill_ratio > 0.01 {
         let color = if len >= 10 {
-            if ui.visuals().dark_mode {
-                Color32::from_rgb(92, 206, 138)
-            } else {
-                Color32::from_rgb(38, 153, 86)
-            }
+            green
         } else {
             ui.visuals().hyperlink_color
         };
@@ -585,15 +511,7 @@ fn password_meter(
         } else {
             count_text(len)
         };
-        let color = if len >= 10 {
-            if ui.visuals().dark_mode {
-                Color32::from_rgb(92, 206, 138)
-            } else {
-                Color32::from_rgb(30, 130, 72)
-            }
-        } else {
-            muted(ui)
-        };
+        let color = if len >= 10 { green } else { muted(ui) };
         ui.label(RichText::new(note).size(11.5).color(color));
     }
 }
@@ -601,16 +519,15 @@ fn password_meter(
 fn server_section(
     ui: &mut Ui,
     server: &mut String,
+    edit: &mut bool,
     server_short: &str,
     server_lbl: &str,
     change_lbl: &str,
     done_lbl: &str,
 ) -> bool {
     let open_id = Id::new("cloud_server_open");
-    let is_custom = server.trim() != PUBLIC_SERVER;
-    let mut open = ui
-        .ctx()
-        .data(|d| d.get_temp::<bool>(open_id).unwrap_or(is_custom));
+    // Without an address nothing can be sent, so the field stays.
+    let open = *edit || server.trim().is_empty();
 
     let mut submit = false;
     ui.horizontal(|ui| {
@@ -619,8 +536,7 @@ fn server_section(
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
             let toggle = if open { done_lbl } else { change_lbl };
             if ui.link(RichText::new(toggle).size(12.5)).clicked() {
-                open = !open;
-                ui.ctx().data_mut(|d| d.insert_temp(open_id, open));
+                *edit = !open;
             }
             ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
                 let shown = server.trim().trim_start_matches("https://");
@@ -644,7 +560,7 @@ fn server_section(
         ui.add_space(4. * expand);
         ui.scope(|ui| {
             ui.multiply_opacity(expand);
-            submit = text_field(ui, server_lbl.into(), server, "notes.example.org", false);
+            submit = text_field(ui, server_lbl.into(), server);
         });
     }
     submit

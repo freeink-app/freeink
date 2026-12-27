@@ -12,9 +12,7 @@ pub fn draw_cloud(app: &mut FreeInkApp, ctx: &egui::Context) {
     }
     if app.cloud.code.is_none() && !app.cloud.is_on() {
         if auth::draw_auth(app, ctx) {
-            app.cloud.dialog_open = false;
-            app.cloud.entry.password.clear();
-            app.cloud.show(View::Overview);
+            app.cloud.close();
         }
         return;
     }
@@ -51,10 +49,7 @@ pub fn draw_cloud(app: &mut FreeInkApp, ctx: &egui::Context) {
     // The code is shown only once: a click beside the window must not take it away.
     let may_close = app.cloud.code.is_none() && !app.cloud.is_changing();
     if done || close && may_close {
-        app.cloud.dialog_open = false;
-        app.cloud.code = None;
-        app.cloud.entry.password.clear();
-        app.cloud.show(View::Overview);
+        app.cloud.close();
     }
 }
 
@@ -114,7 +109,7 @@ fn buttons(app: &mut FreeInkApp, ui: &mut Ui) -> bool {
     ui.add(secondary(app.t("Close"))).clicked()
 }
 
-pub(super) fn is_long(password: &str) -> bool {
+fn is_long(password: &str) -> bool {
     password.chars().count() >= 10
 }
 
@@ -462,7 +457,7 @@ pub mod tests {
     }
 
     #[test]
-    fn auth_page_switches_modes_toggles_server_and_fits_narrow_screens() {
+    fn the_way_in_shows_what_each_way_needs() {
         use egui::{Event, PointerButton, RawInput};
 
         let mut app = app();
@@ -562,13 +557,9 @@ pub mod tests {
         click_text(&mut app, desktop, "Back to sign in");
         assert!(app.cloud.entry.way == Way::SignIn);
 
-        // Stacked layout fits inside a narrow window too.
-        let narrow = vec2(520., 440.);
-        for _ in 0..5 {
-            run(&mut app, narrow, vec![]);
-        }
-        let window = egui::AreaState::load(&ctx, egui::Id::new("FreeInk Cloud")).unwrap();
-        let screen = Rect::from_min_size(Pos2::ZERO, narrow);
-        assert!(screen.contains_rect(window.rect()), "{:?}", window.rect());
+        // The password is hidden again when the window comes back.
+        app.cloud.form.show_password = true;
+        app.ask_for_invitation();
+        assert!(!app.cloud.form.show_password && app.cloud.entry.password.is_empty());
     }
 }

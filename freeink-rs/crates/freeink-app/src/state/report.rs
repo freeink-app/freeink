@@ -75,7 +75,7 @@ impl FreeInkApp {
         }
         self.report.needs_email = true;
         self.report.open = true;
-        self.cloud.dialog_open = false;
+        self.cloud.close();
     }
 
     /// The file with the last crashes, if there were any.

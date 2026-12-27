@@ -603,6 +603,7 @@ fn an_old_version_comes_back_as_another_note() {
     let Some((_server, [mut first, mut second])) = two_computers() else {
         return;
     };
+    first.app.cloud.close();
     assert!(second.open_history().versions.as_ref().unwrap().is_empty());
     second.app.cloud.history = None;
 
@@ -727,6 +728,7 @@ impl Computer {
             new: new.into(),
             again: new.into(),
             alone,
+            ..Form::default()
         };
         self.app.change_password();
         self.answer();
@@ -739,6 +741,10 @@ fn a_new_password_and_a_new_code_replace_the_old_ones() {
     let Some((server, [mut first, mut second])) = two_computers() else {
         return;
     };
+    assert!(
+        first.app.cloud.dialog_open,
+        "the code is shown even if the window was closed"
+    );
     let code = first.app.cloud.code.take().unwrap();
     let error = second.change_password("wrong password", "battery staple", true);
     assert_eq!(error.unwrap(), "The password or the code is wrong");
