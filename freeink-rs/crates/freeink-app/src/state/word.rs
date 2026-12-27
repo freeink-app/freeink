@@ -30,6 +30,8 @@ pub enum Edit {
 pub struct WordDoc {
     /// There are edits that the note in the library does not have yet.
     pub dirty: bool,
+    /// The last save took so long that it can be noticed.
+    pub is_slow: bool,
     pub session: Session,
     /// The pages, for the tools: the ink of those in view as items. It is never drawn from here,
     /// the ink is a part of the document. Its id is that of the note in the library.
@@ -93,6 +95,7 @@ impl FreeInkApp {
         note.id = id;
         let mut word = WordDoc {
             dirty: false,
+            is_slow: false,
             session,
             note,
             known: Vec::new(),
@@ -352,7 +355,18 @@ mod tests {
             path.file_stem().unwrap().to_str().unwrap()
         );
         typed(&mut app, "new ");
-        assert!(app.save_due.unwrap() > Instant::now() + Duration::from_secs(4));
+        let seconds = |app: &FreeInkApp| {
+            let wait = app.save_due.unwrap() - Instant::now();
+            wait.as_secs_f32().ceil()
+        };
+        assert_eq!(seconds(&app), 5.);
+        // A file that takes long to save is saved less often, but still while somebody types on.
+        app.word.as_mut().unwrap().is_slow = true;
+        app.touch_current();
+        assert_eq!(seconds(&app), 30.);
+        app.unsaved_since = Instant::now().checked_sub(Duration::from_secs(290));
+        app.touch_current();
+        assert_eq!(seconds(&app), 10.);
         // Another note, and back.
         assert!(app.switch_note(1) && app.word.is_none());
         assert!(

@@ -11,6 +11,8 @@ use super::{new_id, now_ms, FreeInkApp, PageView, WordDoc};
 
 /// The note that is about to be shown for the first time.
 const OPENING: &str = "opening_note_id";
+/// Somebody who writes on notices a longer save.
+const SLOW: Duration = Duration::from_millis(50);
 
 impl FreeInkApp {
     pub fn snapshot(&self) -> HistorySnapshot {
@@ -120,11 +122,11 @@ impl FreeInkApp {
             text.link_was_saved = false; // something else changed
         }
         self.unsaved.insert(id.to_string());
-        // A Word file is always written as a whole.
-        let (pause, at_last) = if self.word.is_some() {
-            (5, 60)
-        } else {
-            (1, 10)
+        // A Word file is always written as a whole, and the window stands still meanwhile.
+        let (pause, at_last) = match &self.word {
+            Some(word) if word.is_slow => (30, 300),
+            Some(_) => (5, 60),
+            None => (1, 10),
         };
         let now = Instant::now();
         let since = *self.unsaved_since.get_or_insert(now);
@@ -169,6 +171,8 @@ impl FreeInkApp {
         if self.unsaved.iter().any(|id| self.is_writing(id)) {
             self.finish_writing();
         }
+        let start = Instant::now();
+        let writes_word = self.word.as_ref().is_some_and(|w| w.dirty);
         let mut error = self.keep_word().err().map(|e| e.to_string());
         let links = self.linked_files.iter();
         let changed: Vec<_> = links.filter(|(_, l)| l.dirty).map(|(id, _)| id).collect();
@@ -206,6 +210,9 @@ impl FreeInkApp {
                 }
                 Err(e) => error = Some(e),
             }
+        }
+        if let Some(word) = self.word.as_mut().filter(|_| writes_word) {
+            word.is_slow = start.elapsed() > SLOW;
         }
         self.unsaved_since = None;
         // A failed save is tried again, but not on every frame.
