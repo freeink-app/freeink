@@ -462,6 +462,7 @@ pub fn validate_page(json: &str) -> Result<Page, RuntimeError> {
         template,
         items,
         pdf,
+        printed_height: None,
     })
 }
 

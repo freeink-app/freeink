@@ -124,6 +124,8 @@ pub fn draw_paper_template(pixmap: &mut Pixmap, template: PageTemplate, scale: f
         Color::WHITE
     };
     pixmap.fill(bg);
+    // Longer for a printer with a longer paper.
+    let height = (pixmap.height() as f32 / scale).max(PAGE_H as f32);
     let tf = Transform::from_scale(scale, scale);
     let stroke = Stroke {
         width: 1.0,
@@ -138,7 +140,7 @@ pub fn draw_paper_template(pixmap: &mut Pixmap, template: PageTemplate, scale: f
         PageTemplate::Ruled => {
             let mut pb = PathBuilder::new();
             let mut y = 31.5_f32;
-            while y < PAGE_H as f32 {
+            while y < height {
                 pb.move_to(0.0, y);
                 pb.line_to(PAGE_W as f32, y);
                 y += 32.0;
@@ -148,7 +150,7 @@ pub fn draw_paper_template(pixmap: &mut Pixmap, template: PageTemplate, scale: f
             }
             let mut margin_pb = PathBuilder::new();
             margin_pb.move_to(72.0, 0.0);
-            margin_pb.line_to(72.0, PAGE_H as f32);
+            margin_pb.line_to(72.0, height);
             let mut margin_paint = Paint::default();
             margin_paint.set_color_rgba8(0xff, 0xce, 0xd0, 0xff);
             if let Some(p) = margin_pb.finish() {
@@ -160,11 +162,11 @@ pub fn draw_paper_template(pixmap: &mut Pixmap, template: PageTemplate, scale: f
             let mut x = 0.5_f32;
             while x < PAGE_W as f32 {
                 pb.move_to(x, 0.0);
-                pb.line_to(x, PAGE_H as f32);
+                pb.line_to(x, height);
                 x += 32.0;
             }
             let mut y = 0.5_f32;
-            while y < PAGE_H as f32 {
+            while y < height {
                 pb.move_to(0.0, y);
                 pb.line_to(PAGE_W as f32, y);
                 y += 32.0;
@@ -179,7 +181,7 @@ pub fn draw_paper_template(pixmap: &mut Pixmap, template: PageTemplate, scale: f
             dot_paint.anti_alias = true;
             let mut pb = PathBuilder::new();
             let mut y = 12.0_f32;
-            while y < PAGE_H as f32 {
+            while y < height {
                 let mut x = 12.0_f32;
                 while x < PAGE_W as f32 {
                     pb.push_circle(x, y, 1.15);
@@ -194,7 +196,7 @@ pub fn draw_paper_template(pixmap: &mut Pixmap, template: PageTemplate, scale: f
         PageTemplate::Music => {
             let mut pb = PathBuilder::new();
             let mut y0 = 19.5_f32;
-            while y0 < PAGE_H as f32 {
+            while y0 < height {
                 for t in 0..5 {
                     let y = y0 + t as f32 * 12.0;
                     pb.move_to(0.0, y);

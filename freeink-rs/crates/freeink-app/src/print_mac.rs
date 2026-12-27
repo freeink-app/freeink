@@ -313,6 +313,7 @@ pub fn look(name: Option<String>, set: Option<Printer>, wide: bool) -> Found {
         wide,
         sheet,
         area,
+        dots_per_mm: 100.,
         driver: Vec::new(),
     };
     Ok((all.into_iter().map(|(name, _)| name).collect(), printer))
@@ -323,7 +324,7 @@ pub struct Job {
     queue: CString,
     title: CString,
     options: Vec<(&'static CStr, CString)>,
-    /// The upright paper and the part of it that the printer reaches.
+    /// The upright paper and where the pages go on it.
     sheet: [f32; 2],
     area: [f32; 4],
 }

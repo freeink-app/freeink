@@ -1,12 +1,13 @@
 //! The print window: the paper on the left, the choices for the printer on the right.
 
-use crate::print::{fit, picture, PrintDialog, Printer, Sides};
+use crate::print::{fit, longer, picture, PrintDialog, Printer, Sides};
 use crate::state::{FreeInkApp, PdfScope};
 use crate::ui::{
     choices, field, hint, modals::dialog, muted, page_arrows, primary, secondary, sign_button,
 };
 use egui::{pos2, vec2, Align, Color32, ColorImage, Layout, Rect, RichText, ScrollArea, Sense, Ui};
 use freeink_core::{tr, tr_message, Language, PAGE_W};
+use std::ops::RangeInclusive;
 
 const CHOICES_WIDTH: f32 = 320.;
 
@@ -51,7 +52,7 @@ pub fn draw_print(app: &mut FreeInkApp, ctx: &egui::Context) {
                     ui.set_width(CHOICES_WIDTH - 12.); // room for the scroll bar
                     ui.spacing_mut().item_spacing = vec2(6., 6.);
                     let error = pages.as_ref().err();
-                    next = printer_choices(lang, &mut state, error, ui);
+                    next = printer_choices(lang, &mut state, &mut app.print_margin, error, ui);
                 });
             });
         });
@@ -178,17 +179,27 @@ fn preview(app: &mut FreeInkApp, state: &mut PrintDialog, pages: &[usize], ui: &
     let page = &state.pages[index];
     // Until the printer answers: A4.
     let printer = state.printer.as_ref();
-    let (sheet, area) = match printer {
-        Some(printer) => (printer.sheet, printer.area),
-        None if PAGE_W > page.height() => ([297., 210.], [4., 4., 289., 202.]),
-        None => ([210., 297.], [4., 4., 202., 289.]),
+    let (sheet, area, place) = match printer {
+        Some(printer) => {
+            let place = printer.place(app.print_margin, state.size);
+            (printer.sheet, printer.area, place)
+        }
+        None if PAGE_W > page.height() => {
+            ([297., 210.], [4., 4., 289., 202.], [4., 4., 289., 202.])
+        }
+        None => ([210., 297.], [4., 4., 202., 289.], [4., 4., 202., 289.]),
     };
     let gray = printer.is_some_and(|p| !p.color);
     let room = rect.shrink(18.).size();
     let scale = (room.x / sheet[0]).min(room.y / sheet[1]);
     let paper = Rect::from_center_size(rect.center(), vec2(sheet[0], sheet[1]) * scale);
-    let [left, top, w, h] = area.map(|side| side * scale);
-    let area = Rect::from_min_size(paper.min + vec2(left, top), vec2(w, h));
+    let on_paper = |place: [f32; 4]| {
+        let [left, top, w, h] = place.map(|side| side * scale);
+        Rect::from_min_size(paper.min + vec2(left, top), vec2(w, h))
+    };
+    let (area, place) = (on_paper(area), on_paper(place));
+    let (w, h) = (place.width(), place.height());
+    let page = &longer(page, [0., 0., w, h]);
 
     let (zoom, turn) = fit(page, w, h);
     let dots = ui.ctx().pixels_per_point();
@@ -216,8 +227,9 @@ fn preview(app: &mut FreeInkApp, state: &mut PrintDialog, pages: &[usize], ui: &
             vec2(long, short)
         };
         let whole = Rect::from_min_max(pos2(0., 0.), pos2(1., 1.));
-        let place = Rect::from_center_size(area.center(), size);
+        let place = Rect::from_center_size(place.center(), size);
         ui.painter()
+            .with_clip_rect(area.intersect(ui.clip_rect()))
             .image(texture.id(), place, whole, Color32::WHITE);
     }
 
@@ -229,6 +241,7 @@ fn preview(app: &mut FreeInkApp, state: &mut PrintDialog, pages: &[usize], ui: &
 fn printer_choices(
     lang: Language,
     state: &mut PrintDialog,
+    margin: &mut Option<u16>,
     range_error: Option<&String>,
     ui: &mut Ui,
 ) -> Next {
@@ -291,22 +304,9 @@ fn printer_choices(
         return next;
     };
     if printer.max_copies > 1 {
-        ui.add_space(8.);
-        ui.horizontal(|ui| {
-            ui.label(tr(lang, "Copies"));
-            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                let more = printer.copies < printer.max_copies;
-                if sign_button(ui, true, more, tr(lang, "One copy more")) {
-                    printer.copies += 1;
-                }
-                let copies =
-                    egui::DragValue::new(&mut printer.copies).range(1..=printer.max_copies);
-                ui.add_sized(vec2(46., 34.), copies);
-                if sign_button(ui, false, printer.copies > 1, tr(lang, "One copy less")) {
-                    printer.copies -= 1;
-                }
-            });
-        });
+        let names = ["Copies", "One copy less", "One copy more"];
+        let copies = 1..=printer.max_copies;
+        amount(ui, lang, names, &mut printer.copies, copies, 1, "");
     }
     if printer.papers.len() > 1 {
         title(ui, "Paper size");
@@ -314,6 +314,30 @@ fn printer_choices(
         if choose(ui, "paper", &mut printer.paper, papers) {
             next = Next::Ask(None);
         }
+    }
+    title(ui, "Margins");
+    let own = margin.filter(|millimetres| *millimetres > 0).unwrap_or(10);
+    let margins = [
+        (Some(0), tr(lang, "None")),
+        (None, tr(lang, "Normal")),
+        (Some(own), tr(lang, "Choose")),
+    ];
+    ui.vertical_centered_justified(|ui| choices(ui, margin, margins));
+    if let Some(millimetres) = margin.as_mut().filter(|millimetres| **millimetres > 0) {
+        let names = ["Width of the margins", "Narrower margins", "Wider margins"];
+        amount(ui, lang, names, millimetres, 1..=50, 1, " mm");
+    }
+    let names = ["Size of the pages", "Smaller pages", "Larger pages"];
+    amount(ui, lang, names, &mut state.size, 50..=150, 5, "%");
+    let [left, top, w, h] = printer.place(*margin, state.size);
+    let [area_left, area_top, area_w, area_h] = printer.area;
+    if left < area_left
+        || top < area_top
+        || left + w > area_left + area_w + 1.
+        || top + h > area_top + area_h + 1.
+    {
+        let text = tr(lang, "Printers leave a thin edge of the paper empty. What lies there is not printed: look at the preview.");
+        ui.label(RichText::new(text).size(12.5).color(muted(ui)));
     }
     if printer.can_color {
         title(ui, "Color");
@@ -341,6 +365,33 @@ fn printer_choices(
         ui.label(RichText::new(text).size(12.5).color(muted(ui)));
     }
     next
+}
+
+/// A number with buttons for less and more. The names are those of the row and of the two buttons.
+fn amount(
+    ui: &mut Ui,
+    lang: Language,
+    [name, less, more]: [&str; 3],
+    value: &mut u16,
+    range: RangeInclusive<u16>,
+    step: u16,
+    unit: &str,
+) {
+    let (least, most) = (*range.start(), *range.end());
+    ui.add_space(8.);
+    ui.horizontal(|ui| {
+        ui.label(tr(lang, name));
+        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+            if sign_button(ui, true, *value < most, tr(lang, more)) {
+                *value = (*value + step).min(most);
+            }
+            let number = egui::DragValue::new(value).range(range).suffix(unit);
+            ui.add_sized(vec2(58., 34.), number);
+            if sign_button(ui, false, *value > least, tr(lang, less)) {
+                *value = value.saturating_sub(step).max(least);
+            }
+        });
+    });
 }
 
 /// A list that opens. Returns whether another entry was chosen.

@@ -215,6 +215,8 @@ pub struct FreeInkApp {
     pub last_sheet_on_top: bool,
     /// The printer of the last job, until the app closes.
     pub last_printer: Option<String>,
+    /// Millimetres between the edge of the paper and the pages. `None` is what the printer needs.
+    pub print_margin: Option<u16>,
     /// Ids of notes with changes not yet in the database.
     pub unsaved: HashSet<String>,
     /// When the oldest unsaved change was made.
@@ -486,6 +488,7 @@ impl FreeInkApp {
             print_backs: None,
             last_sheet_on_top: false,
             last_printer: None,
+            print_margin: None,
             unsaved: HashSet::new(),
             unsaved_since: None,
             backup: backup::Backup::new(),

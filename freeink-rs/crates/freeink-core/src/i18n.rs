@@ -224,6 +224,18 @@ pub fn tr(lang: Language, key: &str) -> String {
         "One copy more" => "Thêm một bản",
         "One copy less" => "Bớt một bản",
         "Paper size" => "Khổ giấy",
+        "Margins" => "Lề",
+        "None" => "Không",
+        "Normal" => "Thường",
+        "Width of the margins" => "Độ rộng của lề",
+        "Narrower margins" => "Lề hẹp hơn",
+        "Wider margins" => "Lề rộng hơn",
+        "Size of the pages" => "Độ lớn của trang",
+        "Smaller pages" => "Trang nhỏ hơn",
+        "Larger pages" => "Trang lớn hơn",
+        "Printers leave a thin edge of the paper empty. What lies there is not printed: look at the preview." => {
+            "Máy in luôn chừa trống một mép giấy mỏng. Phần nằm ở đó sẽ không được in: hãy nhìn hình xem trước."
+        }
         "Color" => "Màu",
         "In color" => "In màu",
         "Black and white" => "Đen trắng",

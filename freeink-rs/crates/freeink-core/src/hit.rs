@@ -331,6 +331,7 @@ where
         id: Some(next_id()),
         template: page.template,
         pdf: page.pdf.clone(),
+        printed_height: None,
         items: page
             .items
             .iter()

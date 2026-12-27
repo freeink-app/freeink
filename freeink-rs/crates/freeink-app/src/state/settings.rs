@@ -28,6 +28,7 @@ pub struct Settings {
     /// None follows the system.
     dark: Option<bool>,
     float: FloatTools,
+    print_margin: Option<u16>,
 }
 
 impl Default for Settings {
@@ -47,6 +48,7 @@ impl Default for Settings {
             pressure: true,
             dark: None,
             float: FloatTools::default(),
+            print_margin: None,
         }
     }
 }
@@ -116,6 +118,7 @@ impl FreeInkApp {
             pressure: self.pressure,
             dark: self.dark,
             float: self.float.clone(),
+            print_margin: self.print_margin,
         }
     }
 
@@ -150,6 +153,7 @@ impl FreeInkApp {
         self.pressure = s.pressure;
         self.dark = s.dark;
         self.float = s.float;
+        self.print_margin = s.print_margin;
         self.saved_settings = self.settings();
     }
 
@@ -239,6 +243,7 @@ mod tests {
         app.follow_text = false;
         app.dark = Some(false);
         app.float.at = (0.25, 0.);
+        app.print_margin = Some(12);
         app.last_eraser = ActiveTool::PixelEraser;
         app.save_settings();
         let app = FreeInkApp::with_store(app.store.map_err(IoError::Invalid), Vec::new());
@@ -247,6 +252,7 @@ mod tests {
         assert_eq!(app.color, "#db464c");
         assert!(!app.follow_text && !app.pressure && app.last_eraser == ActiveTool::PixelEraser);
         assert_eq!((app.dark, app.float.at), (Some(false), (0.25, 0.)));
+        assert_eq!(app.print_margin, Some(12));
 
         // Unreadable settings fall back to the defaults.
         app.store

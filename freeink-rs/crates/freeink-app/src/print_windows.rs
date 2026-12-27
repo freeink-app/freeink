@@ -189,7 +189,7 @@ fn read(name: &str, mut driver: Vec<u64>) -> Result<Printer, String> {
     if device.is_invalid() {
         return Err(Error::from_win32().message());
     }
-    let device = Job(device);
+    let device = Device(device);
     let size = |what| unsafe { GetDeviceCaps(device.0, what) } as f32;
     // SAFETY: these are plain numbers.
     let (mode, sheet) = unsafe { (&settings, &settings.Anonymous1.Anonymous1) };
@@ -219,15 +219,19 @@ fn read(name: &str, mut driver: Vec<u64>) -> Result<Printer, String> {
             size(HORZRES),
             size(VERTRES),
         ],
+        dots_per_mm: size(LOGPIXELSX) / 25.4,
         driver,
     })
 }
 
 /// A printer to draw on. Any thread may use it, one at a time.
-pub struct Job(HDC);
-unsafe impl Send for Job {}
+struct Device(HDC);
+unsafe impl Send for Device {}
 
-impl Drop for Job {
+/// The printer, and where the pages go: counted from the first dot that it can print.
+pub struct Job(Device, [f32; 4]);
+
+impl Drop for Device {
     fn drop(&mut self) {
         let _ = unsafe { DeleteDC(self.0) };
     }
@@ -245,7 +249,13 @@ fn start_into(printer: &Printer, title: &str, file: Option<&str>) -> Result<Opti
     if device.is_invalid() {
         return Err(Error::from_win32().message());
     }
-    let job = Job(device);
+    let device = Device(device);
+    let size = |what| unsafe { GetDeviceCaps(device.0, what) } as f32;
+    // The last choices may have changed how fine it prints.
+    let dots = size(PHYSICALWIDTH) / printer.sheet[0];
+    let [left, top, w, h] = printer.area.map(|side| side * dots);
+    let (left, top) = (left - size(PHYSICALOFFSETX), top - size(PHYSICALOFFSETY));
+    let job = Job(device, [left, top, w, h]);
     let title = HSTRING::from(title);
     let file = file.map(HSTRING::from);
     let document = DOCINFOW {
@@ -254,7 +264,7 @@ fn start_into(printer: &Printer, title: &str, file: Option<&str>) -> Result<Opti
         lpszOutput: file.as_ref().map_or(PCWSTR::null(), |f| PCWSTR(f.as_ptr())),
         ..Default::default()
     };
-    if unsafe { StartDocW(job.0, &document) } > 0 {
+    if unsafe { StartDocW(job.0 .0, &document) } > 0 {
         return Ok(Some(job));
     }
     let error = Error::from_win32();
@@ -269,20 +279,20 @@ impl Job {
         let mut resources = RenderResources::new();
         for side in sides {
             if let Err(e) = self.print_side(side, gray, &mut resources) {
-                unsafe { AbortDoc(self.0) };
+                unsafe { AbortDoc(self.0 .0) };
                 return Err(e);
             }
         }
-        ok(unsafe { EndDoc(self.0) })
+        ok(unsafe { EndDoc(self.0 .0) })
     }
 
     fn print_side(&self, side: &Side, gray: bool, r: &mut RenderResources) -> Result<(), String> {
+        let device = self.0 .0;
         let Some(page) = &side.page else {
-            return unsafe { ok(StartPage(self.0)).and_then(|()| ok(EndPage(self.0))) };
+            return unsafe { ok(StartPage(device)).and_then(|()| ok(EndPage(device))) };
         };
-        let size = |cap| unsafe { GetDeviceCaps(self.0, cap) } as f32;
-        let (paper_w, paper_h) = (size(HORZRES), size(VERTRES));
-        let (scale, turn) = fit(page, paper_w, paper_h);
+        let [left, top, place_w, place_h] = self.1;
+        let (scale, turn) = fit(page, place_w, place_h);
         // Up to 384 dots per inch: at 600, a page would take 130 MB.
         let ([w, h], mut dots) = picture(page, scale, turn, gray, r)?;
         if side.upside_down {
@@ -304,14 +314,14 @@ impl Job {
             },
             ..Default::default()
         };
-        let fit = (paper_w / w as f32).min(paper_h / h as f32);
+        let fit = (place_w / w as f32).min(place_h / h as f32);
         let (print_w, print_h) = (w as f32 * fit, h as f32 * fit);
         unsafe {
-            ok(StartPage(self.0))?;
+            ok(StartPage(device))?;
             ok(StretchDIBits(
-                self.0,
-                ((paper_w - print_w) / 2.0) as i32,
-                ((paper_h - print_h) / 2.0) as i32,
+                device,
+                (left + (place_w - print_w) / 2.0) as i32,
+                (top + (place_h - print_h) / 2.0) as i32,
                 print_w as i32,
                 print_h as i32,
                 0,
@@ -323,7 +333,7 @@ impl Job {
                 DIB_RGB_COLORS,
                 SRCCOPY,
             ))?;
-            ok(EndPage(self.0))
+            ok(EndPage(device))
         }
     }
 }
@@ -340,7 +350,8 @@ fn ok(result: i32) -> Result<(), String> {
 mod tests {
     use super::*;
     use crate::print::tests::slide;
-    use freeink_core::Note;
+    use freeink_core::{Note, Page, PageTemplate, PdfPage, PAGE_W};
+    use freeink_render::{render_page, ExportBackground};
 
     /// Windows prints into a PDF, which shows what a printer would get.
     #[test]
@@ -363,10 +374,12 @@ mod tests {
         let is_a5 = |(_, name): &&(i16, String)| name.starts_with("A5");
         printer.paper = printer.papers.iter().find(is_a5).unwrap().0;
         printer.wide = true;
-        let (_, printer) = look(None, Some(printer), true).unwrap();
+        let (_, mut printer) = look(None, Some(printer), true).unwrap();
         assert!(printer.wide && printer.sheet[0] > printer.sheet[1]);
         let ratio = printer.sheet[0] / printer.sheet[1];
         assert!((ratio - 210. / 148.).abs() < 0.02, "{:?}", printer.sheet);
+
+        printer.area = printer.place(Some(20), 100);
 
         let mut note = Note::welcome("n".into(), 0);
         note.pages.push(slide());
@@ -400,6 +413,29 @@ mod tests {
             std::thread::sleep(std::time::Duration::from_millis(500));
         }
         assert_eq!(pdf.unwrap().get_pages().len(), 4);
+
+        // Nothing is printed in the margin.
+        let mut sheet = Page::new(PageTemplate::Blank);
+        sheet.pdf = Some(PdfPage {
+            file: String::new(),
+            page: 1,
+            height: PAGE_W * 148. / 210.,
+            parts: Vec::new(),
+            data: Some(std::sync::Arc::new(std::fs::read(&file).unwrap())),
+        });
+        let paper = ExportBackground::Paper;
+        let sheet = render_page(&sheet, 1., paper, &mut RenderResources::new()).unwrap();
+        let (w, h) = (sheet.width(), sheet.height());
+        let edge = w * 19 / 210;
+        let (mut inside, mut outside) = (0, 0);
+        for (i, dot) in (0..).zip(sheet.pixels()) {
+            let (x, y) = (i % w, i / w);
+            let is_inside = (edge..w - edge).contains(&x) && (edge..h - edge).contains(&y);
+            if dot.green() < 200 {
+                *(if is_inside { &mut inside } else { &mut outside }) += 1;
+            }
+        }
+        assert!(inside > 100 && outside == 0, "{inside} {outside}");
         if let Some(keep) = std::env::var_os("FREEINK_KEEP_PRINT") {
             std::fs::copy(&file, keep).unwrap();
         }

@@ -310,6 +310,9 @@ pub struct Page {
     pub items: Vec<Arc<Item>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pdf: Option<PdfPage>,
+    /// Its height while it is printed on a longer paper.
+    #[serde(skip)]
+    pub printed_height: Option<f64>,
 }
 
 impl Page {
@@ -335,12 +338,14 @@ impl Page {
             template,
             items: Vec::new(),
             pdf: None,
+            printed_height: None,
         }
     }
 
     /// Every page is `PAGE_W` wide.
     pub fn height(&self) -> f64 {
-        self.pdf.as_ref().map_or(PAGE_H, |p| p.height)
+        let own = self.printed_height.unwrap_or(PAGE_H);
+        self.pdf.as_ref().map_or(own, |p| p.height)
     }
 }
 

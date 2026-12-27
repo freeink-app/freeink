@@ -1,7 +1,7 @@
 //! Writes ink, shapes, paper and text as PDF drawing commands.
 
 use super::PdfWriter;
-use freeink_core::{parse_rgba8, PageTemplate, ShapeKind, PAGE_H, PAGE_W};
+use freeink_core::{parse_rgba8, PageTemplate, ShapeKind, PAGE_W};
 use freeink_ink::{outline, Point2, RawSample, Ribbon, StrokeStyle, PATH_BATCH_SIZE};
 use freeink_render::{OutlineCommand, TextCluster, TEXT_EM};
 use std::collections::HashMap;
@@ -211,35 +211,35 @@ pub(super) fn pressure_stroke_stream(
     s
 }
 
-pub(super) fn paper_stream(template: PageTemplate, include_bg: bool) -> String {
+pub(super) fn paper_stream(template: PageTemplate, height: f64, include_bg: bool) -> String {
     if !include_bg {
-        return "q 1 1 1 rg 0 0 816 1056 re f\nQ\n".into();
+        return format!("q 1 1 1 rg 0 0 816 {height} re f\nQ\n");
     }
     let mut s = if template == PageTemplate::Dark {
-        "q .141 .2 .251 rg 0 0 816 1056 re f\n".to_string()
+        format!("q .141 .2 .251 rg 0 0 816 {height} re f\n")
     } else {
-        "q 1 1 1 rg 0 0 816 1056 re f\n".to_string()
+        format!("q 1 1 1 rg 0 0 816 {height} re f\n")
     };
     match template {
         PageTemplate::Blank | PageTemplate::Dark => {}
         PageTemplate::Ruled => {
             s.push_str(".847 .902 .969 RG .75 w\n");
             let mut y = 31.5;
-            while y < PAGE_H {
+            while y < height {
                 let _ = writeln!(s, "0 {} m 816 {} l S", fmt(y), fmt(y));
                 y += 32.0;
             }
-            s.push_str("1 .808 .816 RG .75 w 72 0 m 72 1056 l S\n");
+            let _ = writeln!(s, "1 .808 .816 RG .75 w 72 0 m 72 {height} l S");
         }
         PageTemplate::Graph => {
             s.push_str(".875 .91 .961 RG .75 w\n");
             let mut x = 0.5;
             while x < PAGE_W {
-                let _ = writeln!(s, "{} 0 m {} 1056 l S", fmt(x), fmt(x));
+                let _ = writeln!(s, "{} 0 m {} {height} l S", fmt(x), fmt(x));
                 x += 32.0;
             }
             let mut y = 0.5;
-            while y < PAGE_H {
+            while y < height {
                 let _ = writeln!(s, "0 {} m 816 {} l S", fmt(y), fmt(y));
                 y += 32.0;
             }
@@ -247,7 +247,7 @@ pub(super) fn paper_stream(template: PageTemplate, include_bg: bool) -> String {
         PageTemplate::Dots => {
             s.push_str(".722 .804 .898 rg\n");
             let mut y = 12.0;
-            while y < PAGE_H {
+            while y < height {
                 let mut x = 12.0;
                 while x < PAGE_W {
                     let _ = writeln!(s, "{} {} 2.2 2.2 re f", fmt(x - 1.1), fmt(y - 1.1));
@@ -259,7 +259,7 @@ pub(super) fn paper_stream(template: PageTemplate, include_bg: bool) -> String {
         PageTemplate::Music => {
             s.push_str(".847 .902 .969 RG .75 w\n");
             let mut y0 = 19.5;
-            while y0 < PAGE_H {
+            while y0 < height {
                 for k in 0..5 {
                     let y = y0 + k as f64 * 12.0;
                     let _ = writeln!(s, "0 {} m 816 {} l S", fmt(y), fmt(y));

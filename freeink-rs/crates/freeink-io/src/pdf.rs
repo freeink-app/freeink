@@ -315,8 +315,9 @@ pub fn create_vector_pdf(
         let mut stream = match page.pdf {
             Some(_) => "q\n".into(),
             None => format!(
-                "q .75 0 0 -.75 0 792 cm\n{}",
-                paper_stream(page.template, options.include_background)
+                "q .75 0 0 -.75 0 {} cm\n{}",
+                height * 0.75,
+                paper_stream(page.template, height, options.include_background)
             ),
         };
 
@@ -477,7 +478,7 @@ pub fn create_vector_pdf(
             .join(" ");
         w.put(
             page_id,
-            format!("<</Type /Page /Parent {pages_id} 0 R /MediaBox [0 0 612 792] /Resources <</Font {fonts_id} 0 R /ExtGState <</GS100 {gs100} 0 R /GS72 {gs72} 0 R /GS28 {gs28} 0 R /GS28M {gs28m} 0 R {gs_extra}>> /XObject <<{xobj_str}>>>> /Contents {content_id} 0 R>>"),
+            format!("<</Type /Page /Parent {pages_id} 0 R /MediaBox [0 0 612 {}] /Resources <</Font {fonts_id} 0 R /ExtGState <</GS100 {gs100} 0 R /GS72 {gs72} 0 R /GS28 {gs28} 0 R /GS28M {gs28m} 0 R {gs_extra}>> /XObject <<{xobj_str}>>>> /Contents {content_id} 0 R>>", height * 0.75),
             None,
         );
         kids.push(format!("{page_id} 0 R"));

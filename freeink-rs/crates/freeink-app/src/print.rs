@@ -2,7 +2,7 @@
 //! the printers.
 
 use crate::state::{FreeInkApp, PdfScope};
-use freeink_core::{parse_page_range, tr_message, Page, PAGE_W};
+use freeink_core::{parse_page_range, tr_message, Page, PAGE_H, PAGE_W};
 use freeink_render::{render_page, ExportBackground, RenderResources};
 use freeink_word::WordError;
 use std::sync::mpsc::{Receiver, TryRecvError};
@@ -39,9 +39,38 @@ pub struct Printer {
     pub sheet: [f32; 2],
     /// Where the printer can print on it: left, top, width, height.
     pub area: [f32; 4],
+    pub dots_per_mm: f32,
     /// All settings, in the form of its driver. Empty on the Mac.
     #[cfg_attr(not(windows), allow(dead_code))]
     pub driver: Vec<u64>,
+}
+
+impl Printer {
+    /// Where the pages go: into the whole area of the printer, or this many millimetres from the
+    /// edge of the paper. The size is in percent. What lies outside of the area is not printed.
+    pub fn place(&self, margin: Option<u16>, size: u16) -> [f32; 4] {
+        let [w, h] = self.sheet;
+        let [left, top, place_w, place_h] = margin.map_or(self.area, |millimetres| {
+            // A label is smaller than the widest margins.
+            let edge = (f32::from(millimetres) * self.dots_per_mm).min(w.min(h) * 0.4);
+            [edge, edge, w - 2. * edge, h - 2. * edge]
+        });
+        let size = f32::from(size) / 100.;
+        let (new_w, new_h) = (place_w * size, place_h * size);
+        let (left, top) = (left + (place_w - new_w) / 2., top + (place_h - new_h) / 2.);
+        [left, top, new_w, new_h]
+    }
+}
+
+/// The page as it is printed there. The paper of a note goes on down to the end of a sheet that is
+/// longer than its pages, such as A4; a roll has no end.
+pub fn longer(page: &Page, [_, _, w, h]: [f32; 4]) -> Page {
+    let height = PAGE_W * f64::from(h.max(w) / h.min(w));
+    let fits = (PAGE_H..PAGE_H * 1.5).contains(&height);
+    Page {
+        printed_height: fits.then_some(height),
+        ..page.clone()
+    }
 }
 
 /// One side of a sheet.
@@ -103,6 +132,8 @@ pub struct PrintDialog {
     pub answer: Option<Receiver<Found>>,
     pub scope: PdfScope,
     pub range: String,
+    /// The size of the pages in percent. The margin is `print_margin` of the app.
+    pub size: u16,
     /// Which of the printed pages the preview shows.
     pub shown: usize,
     /// The preview, and what it was drawn for.
@@ -143,6 +174,7 @@ impl FreeInkApp {
             answer: None,
             scope: PdfScope::All,
             range: format!("1-{}", self.current_note().pages.len()),
+            size: 100,
             shown: self.current_page_idx,
             preview: None,
         });
@@ -222,10 +254,17 @@ impl FreeInkApp {
             return;
         }
         let title = self.library_note().title.clone();
-        let Some(printer) = self.print_dialog.as_mut().and_then(|d| d.printer.take()) else {
+        let Some(dialog) = self.print_dialog.take() else {
             return;
         };
-        self.print_dialog = None;
+        let Some(mut printer) = dialog.printer else {
+            return;
+        };
+        printer.area = printer.place(self.print_margin, dialog.size);
+        let copies: Vec<_> = copies
+            .iter()
+            .map(|page| longer(page, printer.area))
+            .collect();
         self.last_printer = Some(printer.name.clone());
         if printer.sides == Sides::One || printer.can_duplex || pages.len() < 2 {
             let side = |page| Side {
@@ -504,6 +543,7 @@ pub mod tests {
             wide: false,
             sheet: [4960., 7016.],
             area: [100., 100., 4760., 6816.],
+            dots_per_mm: 600. / 25.4,
             driver: Vec::new(),
         }
     }
@@ -592,6 +632,32 @@ pub mod tests {
             app.poll_printing();
             assert_eq!(app.asks_for_backs(), asks);
         }
+    }
+
+    #[test]
+    fn the_margin_and_the_size_say_where_the_pages_go() {
+        let near = |a: [f32; 4], b: [f32; 4]| a.iter().zip(b).all(|(a, b)| (a - b).abs() < 1.);
+        let mut printer = printer();
+        assert_eq!(printer.place(None, 100), printer.area);
+        assert_eq!(printer.place(Some(0), 100), [0., 0., 4960., 7016.]);
+        assert!(near(
+            printer.place(Some(10), 100),
+            [236., 236., 4488., 6544.]
+        ));
+        // It grows around its middle, over the edge of the paper.
+        assert!(near(
+            printer.place(Some(0), 120),
+            [-496., -702., 5952., 8419.]
+        ));
+        // A page of a note becomes as long as the paper, a slide does not.
+        for page in [Page::new(PageTemplate::Ruled), slide()] {
+            let printed = longer(&page, printer.place(None, 100));
+            let (zoom, turn) = fit(&printed, 4760., 6816.);
+            let filled = printed.height() as f32 * zoom > 6815.;
+            assert_eq!((filled, turn), (page.pdf.is_none(), page.pdf.is_some()));
+        }
+        printer.sheet = [600., 1200.];
+        assert!(printer.place(Some(50), 100).iter().all(|side| *side > 0.));
     }
 
     #[test]

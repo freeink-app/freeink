@@ -357,6 +357,7 @@ impl FreeInkApp {
                 template: first.template,
                 items: Vec::new(),
                 pdf,
+                printed_height: None,
             }
         });
         let mut new_pages: Vec<Page> = new_pages.collect();
