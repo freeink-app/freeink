@@ -403,14 +403,12 @@ fn draw_canvas(app: &mut FreeInkApp, ctx: &egui::Context, fit: bool) {
                 }
             }
 
-            // Render the pages in view, keep one more ready on each side, free the rest
+            // Render the pages in view, get those ready that are less than a screen away, and free
+            // the rest: zoomed in, a page takes over 100 MB.
             let first = app.page_at(0.);
             let last = app.page_at(avail.height());
-            // Not when zoomed in: a spare page takes over 100 MB there, and scrolling is slower.
-            let spare = usize::from(app.zoom * ctx.pixels_per_point() <= 2.0);
-            let end = (last + spare).min(app.current_note().pages.len() - 1);
-            let near = first.saturating_sub(spare)..=end;
-            app.show_word_pages(*near.start()..end + 1);
+            let near = app.page_at(-avail.height())..=app.page_at(avail.height() * 2.);
+            app.show_word_pages(*near.start()..near.end() + 1);
             let current = app.current_page_idx;
             app.views
                 .retain(|idx, _| near.contains(idx) || *idx == current);
@@ -439,8 +437,8 @@ fn draw_canvas(app: &mut FreeInkApp, ctx: &egui::Context, fit: bool) {
                 }
             }
             // One spare page per frame, but not in one that had to draw a page in view, and never while
-            // the pen is down.
-            if !resp.is_pointer_button_down_on()
+            // something is drawn. A hand that moves the page needs the next one, too.
+            if app.drawing.is_none()
                 && (drawn || near.into_iter().any(|i| app.prepare_spare_page(ctx, i)))
             {
                 ctx.request_repaint();

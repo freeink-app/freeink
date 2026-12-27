@@ -77,6 +77,17 @@ fn long_notes_scroll_through_every_page() {
     let height = app.views[&9].surface.full_rect().h;
     assert!((2040..=2048).contains(&height), "{height}");
 
+    // Zoomed in, the next page is drawn before it comes into view, or scrolling stops there. Not
+    // much earlier: it takes a lot of memory.
+    app.set_zoom(3.0);
+    app.go_to_page(5);
+    frame(&mut app, vec![]);
+    assert!(!app.views.contains_key(&6));
+    app.pan.y = app.view_size.y * 1.5 - app.page_top(6);
+    (0..3).for_each(|_| frame(&mut app, vec![]));
+    assert_eq!(app.page_at(app.view_size.y), 5);
+    assert!(app.views[&6].texture.is_some());
+
     // Ink lands on the page under the pen, not on the page last used.
     app.set_zoom(0.4);
     app.go_to_page(3);
