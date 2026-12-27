@@ -1,9 +1,9 @@
 //! The window with all settings: a list of groups on the left, and what is in one on the right.
 
 use crate::state::{ActiveTool, FreeInkApp};
-use crate::ui::topbar::MOD;
+use crate::ui::icons::{self, Icon};
 use crate::ui::{bold, choices, modals::dialog, motion, muted, secondary, update};
-use egui::{vec2, Align, Button, Color32, FontId, Layout, RichText, Sense, Stroke, Ui};
+use egui::{vec2, Align, Color32, FontId, Layout, RichText, Sense, Stroke, Ui};
 use freeink_core::Language;
 use freeink_ink::SmoothingLevel;
 
@@ -15,11 +15,11 @@ pub enum Group {
     Notes,
 }
 
-const GROUPS: [(Group, &str); 4] = [
-    (Group::General, "General"),
-    (Group::View, "Screen"),
-    (Group::Writing, "Pen and writing"),
-    (Group::Notes, "Backup and sync"),
+const GROUPS: [(Group, Icon, &str); 4] = [
+    (Group::General, Icon::Sliders, "General"),
+    (Group::View, Icon::Screen, "Screen"),
+    (Group::Writing, Icon::Pencil, "Pen and writing"),
+    (Group::Notes, Icon::Cloud, "Backup and sync"),
 ];
 
 const HEIGHT: f32 = 380.;
@@ -34,7 +34,7 @@ pub fn draw_settings(app: &mut FreeInkApp, ctx: &egui::Context) {
     let close = dialog(ctx, app.t("Settings"), (screen.x - 90.).min(700.), |ui| {
         ui.horizontal_top(|ui| {
             ui.spacing_mut().item_spacing.x = 22.;
-            ui.allocate_ui(vec2(160., height), |ui| groups(app, ui, &mut group));
+            ui.allocate_ui(vec2(192., height), |ui| groups(app, ui, &mut group));
             ui.vertical(|ui| {
                 ui.set_min_height(height);
                 let list = egui::ScrollArea::vertical().id_salt(group as u8);
@@ -65,14 +65,15 @@ fn groups(app: &FreeInkApp, ui: &mut Ui, current: &mut Group) {
         ui.visuals_mut().widgets.inactive.weak_bg_fill = Color32::TRANSPARENT;
         let below = ui.painter().add(egui::Shape::Noop);
         let start = ui.max_rect();
-        for (group, name) in GROUPS {
+        for (group, icon, name) in GROUPS {
             let chosen = *current == group;
             let name = app.t(name);
-            let text = RichText::new(&name).font(match chosen {
-                true => bold(14.),
-                false => FontId::proportional(14.),
-            });
-            let button = ui.add(Button::new(text).stroke(Stroke::NONE));
+            let (font, color) = match chosen {
+                true => (bold(14.), ui.visuals().hyperlink_color),
+                false => (FontId::proportional(14.), muted(ui)),
+            };
+            let text = RichText::new(&name).font(font);
+            let button = icons::row(ui, true, (icon, color), text, "");
             button.widget_info(|| {
                 let kind = egui::WidgetType::SelectableLabel;
                 egui::WidgetInfo::selected(kind, true, chosen, &name)
@@ -88,28 +89,43 @@ fn groups(app: &FreeInkApp, ui: &mut Ui, current: &mut Group) {
 }
 
 /// A name with what it means, and below or beside it what can be chosen.
-fn heading(ui: &mut Ui, name: String, about: Option<String>) {
-    ui.label(RichText::new(name).font(bold(14.)));
-    if let Some(about) = about {
-        ui.add_space(-4.);
-        ui.label(RichText::new(about).size(12.5).color(muted(ui)));
+fn heading(ui: &mut Ui, icon: Icon, name: String, about: Option<String>) {
+    ui.horizontal_top(|ui| {
+        ui.spacing_mut().item_spacing.x = 9.;
+        let (place, _) = ui.allocate_exact_size(vec2(16., 18.), Sense::hover());
+        let line = Stroke::new(icons::THIN, muted(ui));
+        icons::draw(ui.painter(), place.center(), icon, line);
+        ui.vertical(|ui| {
+            ui.label(RichText::new(name).font(bold(14.)));
+            if let Some(about) = about {
+                ui.add_space(-4.);
+                ui.label(RichText::new(about).size(12.5).color(muted(ui)));
+            }
+        });
+    });
+}
+
+/// A thin line between two entries, and none above the first one.
+fn gap(ui: &mut Ui) {
+    if ui.min_rect().height() > 0. {
+        ui.add_space(13.);
+        let line = ui.visuals().widgets.noninteractive.bg_stroke;
+        let y = ui.cursor().top();
+        ui.painter().hline(ui.max_rect().x_range(), y, line);
+        ui.add_space(14.);
     }
 }
 
-fn gap(ui: &mut Ui) {
-    ui.add_space(14.);
-}
-
 /// A name on the left, and something to click on the right.
-fn row(ui: &mut Ui, name: String, about: String, control: impl FnOnce(&mut Ui)) {
+fn row(ui: &mut Ui, icon: Icon, name: String, about: String, control: impl FnOnce(&mut Ui)) {
+    gap(ui);
     ui.horizontal(|ui| {
         ui.vertical(|ui| {
             ui.set_width(ui.available_width() - 100.);
-            heading(ui, name, Some(about));
+            heading(ui, icon, name, Some(about));
         });
         ui.with_layout(Layout::right_to_left(Align::Center), control);
     });
-    gap(ui);
 }
 
 fn switch(ui: &mut Ui, on: &mut bool, name: &str) {
@@ -136,14 +152,14 @@ fn switch(ui: &mut Ui, on: &mut bool, name: &str) {
 }
 
 fn general(app: &mut FreeInkApp, ui: &mut Ui) {
-    heading(ui, app.t("Language"), None);
+    heading(ui, Icon::Globe, app.t("Language"), None);
     let languages = [
         (Language::Vi, "Tiếng Việt".into()),
         (Language::En, "English".into()),
     ];
     choices(ui, &mut app.lang, languages);
     gap(ui);
-    heading(ui, app.t("Theme"), None);
+    heading(ui, Icon::Theme, app.t("Theme"), None);
     let themes = [
         (None, app.t("System")),
         (Some(false), app.t("Light")),
@@ -151,22 +167,22 @@ fn general(app: &mut FreeInkApp, ui: &mut Ui) {
     ];
     choices(ui, &mut app.dark, themes);
     gap(ui);
-    heading(ui, app.t("Version of FreeInk"), None);
+    heading(ui, Icon::Info, app.t("Version of FreeInk"), None);
     ui.horizontal(|ui| update::update_entry(app, ui));
 }
 
 fn view(app: &mut FreeInkApp, ui: &mut Ui) {
     heading(
         ui,
+        Icon::Toolbar,
         app.t("Toolbar"),
         Some(app.t("In one row, the tools are at the top beside the name of the note")),
     );
     let kinds = [(false, app.t("With names")), (true, app.t("In one row"))];
     choices(ui, &mut app.tools_hidden, kinds);
-    gap(ui);
     let name = app.t("Floating button with quick tools");
     let about = app.t("Pens and colors beside your hand. Drag it where you like");
-    row(ui, name.clone(), about, |ui| {
+    row(ui, Icon::Dots, name.clone(), about, |ui| {
         switch(ui, &mut app.float.shown, &name);
     });
     let keys = match cfg!(target_os = "macos") {
@@ -174,7 +190,7 @@ fn view(app: &mut FreeInkApp, ui: &mut Ui) {
         false => "F11",
     };
     let about = app.tf("Only the page and the tools ({keys})", "keys", keys);
-    row(ui, app.t("Full screen"), about, |ui| {
+    row(ui, Icon::FullScreen, app.t("Full screen"), about, |ui| {
         let mut on = app.full_screen.is_some();
         switch(ui, &mut on, &app.t("Full screen"));
         if on != app.full_screen.is_some() {
@@ -183,26 +199,31 @@ fn view(app: &mut FreeInkApp, ui: &mut Ui) {
     });
     let name = app.t("Show drawing speed");
     let about = app.t("Numbers for a report when drawing is slow");
-    row(ui, name.clone(), about, |ui| {
+    row(ui, Icon::Speed, name.clone(), about, |ui| {
         switch(ui, &mut app.show_hud, &name);
     });
 }
 
 fn writing(app: &mut FreeInkApp, ui: &mut Ui) {
-    heading(ui, app.t("Ink smoothing"), None);
+    heading(ui, Icon::Wave, app.t("Ink smoothing"), None);
     let levels = [
         (SmoothingLevel::Off, app.t("Off")),
         (SmoothingLevel::Natural, app.t("Natural")),
         (SmoothingLevel::Smooth, app.t("Smooth")),
     ];
     choices(ui, &mut app.smoothing, levels);
-    gap(ui);
     let name = app.t("Pen pressure");
     let about = app.t("Off draws every stroke at one width");
-    row(ui, name.clone(), about, |ui| {
+    row(ui, Icon::Pressure, name.clone(), about, |ui| {
         switch(ui, &mut app.pressure, &name);
     });
-    heading(ui, app.t("While the right button is held"), None);
+    gap(ui);
+    heading(
+        ui,
+        Icon::Mouse,
+        app.t("While the right button is held"),
+        None,
+    );
     use ActiveTool::{Lasso, ObjectEraser, PixelEraser, SquareLasso};
     for kinds in [[PixelEraser, ObjectEraser], [Lasso, SquareLasso]] {
         let kinds = kinds.map(|kind| (kind, app.t(kind.name())));
@@ -217,13 +238,13 @@ fn notes(app: &mut FreeInkApp, ui: &mut Ui) {
     }
     let about = app.t("The same notes on all your computers");
     let mut open = None;
-    row(ui, "FreeInk Cloud".into(), about, |ui| {
+    row(ui, Icon::Cloud, "FreeInk Cloud".into(), about, |ui| {
         if ui.button(app.t("Open…")).clicked() {
             open = Some(FreeInkApp::open_cloud_dialog as fn(&mut _));
         }
     });
     let about = app.t("A copy of all notes every day, also on a USB drive");
-    row(ui, app.t("Automatic backup"), about, |ui| {
+    row(ui, Icon::Disk, app.t("Automatic backup"), about, |ui| {
         if ui.button(app.t("Open…")).clicked() {
             open = Some(FreeInkApp::open_backup_dialog);
         }
@@ -231,18 +252,6 @@ fn notes(app: &mut FreeInkApp, ui: &mut Ui) {
     if let Some(open) = open {
         app.settings = None;
         open(app);
-    }
-}
-
-/// What opens the window, with its keys.
-pub fn settings_entry(app: &mut FreeInkApp, ui: &mut Ui) {
-    let keys = RichText::new(format!("{MOD}+,")).color(muted(ui));
-    if ui
-        .add(Button::new(app.t("Settings…")).shortcut_text(keys))
-        .clicked()
-    {
-        app.settings = Some(Group::General);
-        ui.memory_mut(|m| m.close_popup());
     }
 }
 
@@ -258,7 +267,7 @@ mod tests {
             app.lang = lang;
             let ctx = egui::Context::default();
             crate::ui::configure(&ctx, &app.resources);
-            for (group, name) in GROUPS {
+            for (group, _, name) in GROUPS {
                 app.settings = Some(group);
                 // From a larger window to a small one.
                 for size in [vec2(1420., 920.), vec2(600., 440.)] {

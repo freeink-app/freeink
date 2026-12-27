@@ -209,6 +209,18 @@ impl FreeInkApp {
         }
     }
 
+    /// A color for the selection and for what is written next. Who takes one with the eraser or the
+    /// hand wants to write again.
+    pub fn pick_color(&mut self, hex: &str) {
+        use ActiveTool::{Hand, Highlighter, ObjectEraser, Pen, Pencil, PixelEraser};
+        if matches!(self.tool, ObjectEraser | PixelEraser | Hand) {
+            self.tool = [Pen, Pencil, Highlighter, Pen][self.ink];
+            self.use_tool_ink();
+        }
+        self.set_color(hex);
+        self.restyle.color = true;
+    }
+
     pub fn sync_picker_hex(&mut self) {
         let hex = hsv_to_hex(
             self.color_picker.h as f64,
@@ -248,8 +260,22 @@ mod tests {
         assert_eq!(pick(ActiveTool::Text, None).1, 22.0, "letter size");
         assert_eq!(pick(ActiveTool::Pen, None), red());
 
-        // Also after a restart, whichever tool was in use.
+        // A color taken with the eraser is for the pen that was used before it.
         pick(ActiveTool::Highlighter, None);
+        pick(ActiveTool::PixelEraser, None);
+        app.pick_color("#00ff00");
+        assert_eq!((app.tool, app.width), (ActiveTool::Highlighter, 7.0));
+        let mut pick = |tool| {
+            app.tool = tool;
+            app.use_tool_ink();
+            app.color.clone()
+        };
+        assert_eq!(
+            (pick(ActiveTool::Pen), pick(ActiveTool::Highlighter)),
+            (red().0, "#00ff00".into())
+        );
+
+        // Also after a restart, whichever tool was in use.
         app.save_settings();
         app.load_settings();
         app.tool = ActiveTool::Pen;

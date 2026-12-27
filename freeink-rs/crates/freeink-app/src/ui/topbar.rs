@@ -1,13 +1,13 @@
 use crate::state::{doc_stem, FreeInkApp};
+use crate::ui::icons::{self, entry, Icon};
 use crate::ui::ribbon::compact_tools;
-use crate::ui::settings::settings_entry;
+use crate::ui::settings::Group;
 use crate::ui::tour::mark;
 use crate::ui::update::{update_button, update_entry};
 use crate::ui::{
-    bar, divider, draw_lines, icon_button, menu_arrow, menu_title, muted, primary, right_menu,
-    HEAD_HEIGHT,
+    bar, divider, icon_button, menu_arrow, menu_title, muted, primary, right_menu, HEAD_HEIGHT,
 };
-use egui::{vec2, Button, Color32, RichText, Stroke};
+use egui::{vec2, Button, Color32, RichText};
 use freeink_core::tr_message;
 
 pub const MOD: &str = if cfg!(target_os = "macos") {
@@ -229,37 +229,40 @@ fn options_menu(app: &mut FreeInkApp, ui: &mut egui::Ui, tight: bool) {
         if app.word.is_none() && !app.is_home() {
             page_actions(app, ui);
         }
+        let mut open = None;
         if tight {
-            for (name, key, open) in [
-                ("Import", "O", FreeInkApp::open_file_dialog as fn(&mut _)),
-                ("Export", "E", FreeInkApp::open_export_modal),
-            ] {
-                let keys = RichText::new(format!("{MOD}+{key}")).color(muted(ui));
-                let works = name == "Import" || app.word.is_none();
-                let entry = Button::new(app.t(name)).shortcut_text(keys);
-                if ui.add_enabled(works, entry).clicked() {
-                    open(app);
-                    ui.memory_mut(|m| m.close_popup());
-                }
+            let keys = format!("{MOD}+O");
+            if entry(ui, true, Icon::Import, app.t("Import"), &keys).clicked() {
+                open = Some(FreeInkApp::open_file_dialog as fn(&mut _));
+            }
+            let (works, keys) = (app.word.is_none(), format!("{MOD}+E"));
+            if entry(ui, works, Icon::Export, app.t("Export"), &keys).clicked() {
+                open = Some(FreeInkApp::open_export_modal);
             }
             ui.separator();
         }
-        let full = app.t(match app.full_screen {
-            Some(_) => "Leave full screen",
-            None => "Full screen",
-        });
-        let keys = RichText::new("F11").color(muted(ui));
-        if ui.add(Button::new(full).shortcut_text(keys)).clicked() {
+        let (full, name) = match app.full_screen {
+            Some(_) => (Icon::LeaveFullScreen, "Leave full screen"),
+            None => (Icon::FullScreen, "Full screen"),
+        };
+        if entry(ui, true, full, app.t(name), "F11").clicked() {
             app.toggle_full_screen(ui.ctx());
             ui.memory_mut(|m| m.close_popup());
         }
-        settings_entry(app, ui);
-        if app.library_path().is_some() && ui.button("FreeInk Cloud…").clicked() {
-            app.open_cloud_dialog();
-            ui.memory_mut(|m| m.close_popup());
+        let keys = format!("{MOD}+,");
+        if entry(ui, true, Icon::Sliders, app.t("Settings…"), &keys).clicked() {
+            open = Some(|app| app.settings = Some(Group::General));
         }
-        if ui.button(app.t("Help")).clicked() {
-            app.show_help = true;
+        if app.library_path().is_some()
+            && entry(ui, true, Icon::Cloud, "FreeInk Cloud…", "").clicked()
+        {
+            open = Some(FreeInkApp::open_cloud_dialog);
+        }
+        if entry(ui, true, Icon::Help, app.t("Help"), "F1").clicked() {
+            open = Some(|app| app.show_help = true);
+        }
+        if let Some(open) = open {
+            open(app);
             ui.memory_mut(|m| m.close_popup());
         }
         update_entry(app, ui);
@@ -268,15 +271,14 @@ fn options_menu(app: &mut FreeInkApp, ui: &mut egui::Ui, tight: bool) {
 
 fn page_actions(app: &mut FreeInkApp, ui: &mut egui::Ui) {
     let mut action = None;
-    if ui.button(app.t("Duplicate page")).clicked() {
+    if entry(ui, true, Icon::Copy, app.t("Duplicate page"), "").clicked() {
         action = Some(FreeInkApp::duplicate_page as fn(&mut _));
     }
-    if ui.button(app.t("Clear page")).clicked() {
+    if entry(ui, true, Icon::Sheet, app.t("Clear page"), "").clicked() {
         action = Some(FreeInkApp::clear_page);
     }
-    let delete = Button::new(app.t("Delete page")).stroke(Stroke::NONE);
     let several = app.current_note().pages.len() > 1;
-    if ui.add_enabled(several, delete).clicked() {
+    if entry(ui, several, Icon::Bin, app.t("Delete page"), "").clicked() {
         action = Some(FreeInkApp::delete_page);
     }
     if let Some(action) = action {
@@ -382,17 +384,13 @@ pub fn redo_button(app: &mut FreeInkApp, ui: &mut egui::Ui) {
 
 /// Four corners: they point outwards, or inwards to leave it.
 pub fn full_screen_button(app: &mut FreeInkApp, ui: &mut egui::Ui) {
-    let (name, tip) = match app.full_screen {
-        Some(_) => ("Leave full screen", 3.),
-        None => ("Full screen", 8.),
+    let (name, icon) = match app.full_screen {
+        Some(_) => ("Leave full screen", Icon::LeaveFullScreen),
+        None => ("Full screen", Icon::FullScreen),
     };
     let name = format!("{}   F11", app.t(name));
     let button = icon_button(ui, true, name, |p, c, stroke| {
-        let bend = 11. - tip;
-        for (x, y) in [(-1., -1.), (1., -1.), (1., 1.), (-1., 1.)] {
-            let corner = [[bend * x, tip * y], [tip * x, tip * y], [tip * x, bend * y]];
-            draw_lines(p, c, stroke, &[&corner]);
-        }
+        icons::draw(p, c, icon, stroke)
     });
     if button.clicked() {
         app.toggle_full_screen(ui.ctx());

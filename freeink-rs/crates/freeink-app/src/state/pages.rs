@@ -13,6 +13,8 @@ pub struct PageView {
     pub surface: WetDrySurface,
     pub texture: Option<TextureHandle>,
     pub(super) stale: bool,
+    /// There was no time yet for all of its ink.
+    partial: bool,
     /// The part of a Word page that ink was added to, which is not on screen yet.
     pub(super) changed: Option<DirtyRect>,
     /// The PDF behind the page is still being drawn.
@@ -37,6 +39,7 @@ impl PageView {
             surface: WetDrySurface::new(scale),
             texture: None,
             stale: true,
+            partial: false,
             changed: None,
             waiting: false,
             orders: Vec::new(),
@@ -114,15 +117,30 @@ impl FreeInkApp {
         scale.min(gpu_limit).clamp(least, 4.0)
     }
 
-    /// Render the page if needed. Returns whether it had to.
-    pub fn prepare_page(&mut self, ctx: &egui::Context, idx: usize) -> bool {
-        self.prepare_page_until(ctx, idx, None)
+    /// Render a page in view if needed. Returns whether it had to. A page that scrolls into view, or
+    /// gets sharp after zooming, stops at `by`, and the next frames draw the rest of its ink.
+    pub fn prepare_page(
+        &mut self,
+        ctx: &egui::Context,
+        idx: usize,
+        by: Instant,
+        moving: bool,
+    ) -> bool {
+        let scale = self.page_scale(ctx, idx);
+        let in_steps = self.drawing.is_none()
+            && match self.views.get(&idx) {
+                Some(view) if view.texture.is_some() => view.partial || view.surface.scale != scale,
+                Some(view) => view.partial || moving,
+                None => moving,
+            };
+        self.prepare_page_until(ctx, idx, in_steps.then_some(by), true)
     }
 
     /// For a page that is not in view yet: works on it only for a moment, or scrolling would
     /// stop at every full page.
     pub fn prepare_spare_page(&mut self, ctx: &egui::Context, idx: usize) -> bool {
-        self.prepare_page_until(ctx, idx, Some(Instant::now() + Duration::from_millis(4)))
+        let until = Instant::now() + Duration::from_millis(4);
+        self.prepare_page_until(ctx, idx, Some(until), false)
     }
 
     fn prepare_page_until(
@@ -130,6 +148,7 @@ impl FreeInkApp {
         ctx: &egui::Context,
         idx: usize,
         until: Option<Instant>,
+        in_view: bool,
     ) -> bool {
         if self.word.is_some() {
             return self.prepare_word_page(ctx, idx);
@@ -141,14 +160,14 @@ impl FreeInkApp {
             .views
             .entry(idx)
             .or_insert_with(|| PageView::new(scale));
-        if !view.stale {
-            if view.surface.scale == scale {
-                return false;
-            }
-            if !settle.is_zero() {
-                ctx.request_repaint_after(settle); // stretch the old picture meanwhile
-                return false;
-            }
+        if !view.stale && view.surface.scale == scale {
+            return false;
+        }
+        // An edit is drawn at once, but not a picture that the next step of the zoom replaces.
+        let unchanged = !view.stale || (view.partial && view.texture.is_some());
+        if unchanged && view.surface.scale != scale && !settle.is_zero() {
+            ctx.request_repaint_after(settle); // stretch the old picture meanwhile
+            return false;
         }
         view.surface.resize(scale, (PAGE_W, page.height()));
         // Finished pictures are not shown while the pen is down, so do not start one then.
@@ -165,11 +184,23 @@ impl FreeInkApp {
         }
         let (part, missing) = view.surface.update(&page, &mut self.resources, wait, until);
         view.stale = missing == Missing::Items;
+        view.partial = view.stale;
         view.waiting = missing == Missing::Pdf;
-        if view.texture.is_none() && !view.stale {
-            view.upload(ctx, view.surface.full_rect());
-        } else if let (Some(part), Some(_)) = (part, &view.texture) {
-            view.upload(ctx, part);
+        let full = view.surface.full_rect();
+        let size = [full.w as usize, full.h as usize];
+        match &view.texture {
+            Some(texture) if texture.size() == size => {
+                if let Some(part) = part {
+                    view.upload(ctx, part);
+                }
+            }
+            // An old picture is replaced by a whole one. Without one, some of the ink is better than
+            // an empty place.
+            old => {
+                if !view.stale || (old.is_none() && in_view) {
+                    view.upload(ctx, full);
+                }
+            }
         }
         true
     }
@@ -394,7 +425,7 @@ mod tests {
         let red = |app: &mut FreeInkApp, ctx: &egui::Context, idx: usize| {
             for _ in 0..500 {
                 app.receive_pdf_pages();
-                app.prepare_page(ctx, idx);
+                app.prepare_page(ctx, idx, Instant::now(), false);
                 if !app.views[&idx].waiting {
                     break;
                 }
@@ -423,5 +454,46 @@ mod tests {
         assert_eq!(app.complete_note(1).unwrap().files().len(), 1);
         app.switch_note(1);
         assert!(frame(&mut app, 1));
+    }
+
+    #[test]
+    fn a_full_page_scrolls_into_view_in_steps() {
+        let mut app = app();
+        let lines = (0..100).map(|i| {
+            let line = [100., 300.].map(|x| (x, 50. + i as f64 * 8.));
+            Arc::new(freeink_core::line_ink(None, &line, "#000000", 3.))
+        });
+        app.current_page_mut().items = lines.collect();
+        let ctx = egui::Context::default();
+        let step = |app: &mut FreeInkApp, moving| {
+            let mut drawn = false;
+            let _ = ctx.run(Default::default(), |ctx| {
+                drawn = app.prepare_page(ctx, 0, Instant::now(), moving);
+            });
+            let view = &app.views[&0];
+            let at = |y: f64| (y * f64::from(view.surface.scale)) as u32;
+            let last = view.surface.dry.pixel(at(200.), at(50. + 99. * 8.));
+            let size = view.texture.as_ref().map(|t| t.size()[0] as u32);
+            (drawn, last.unwrap().red() < 90, size)
+        };
+        app.zoom = 1.;
+        let width = Some(PAGE_W as u32);
+        assert_eq!(step(&mut app, true), (true, false, width), "its first ink");
+        // It goes on when the page has stopped.
+        let steps = (0..9).take_while(|_| step(&mut app, false).0).count();
+        assert_eq!(step(&mut app, false), (false, true, width));
+        assert!((2..9).contains(&steps), "{steps}");
+
+        // After zooming, the old picture stays until all of the new one is there.
+        app.zoom = 1.5;
+        app.zoomed_at -= Duration::from_secs(1);
+        assert_eq!(step(&mut app, false), (true, false, width));
+        while step(&mut app, false).0 {}
+        assert_eq!(step(&mut app, false), (false, true, Some(1224)));
+        // An edit is never shown in steps, and neither is a page that did not move.
+        app.rebuild_page();
+        assert!(step(&mut app, true).1);
+        app.views.clear();
+        assert!(step(&mut app, false).1);
     }
 }

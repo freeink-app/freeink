@@ -63,6 +63,7 @@ const SHORTCUTS: &[(&str, Keys)] = &[
             ("D", "Dashed line"),
             ("R", "Ruler: draw straight lines"),
             ("[ / ]", "Thinner / Thicker"),
+            ("1 – 8", "Colors"),
         ],
     ),
     (

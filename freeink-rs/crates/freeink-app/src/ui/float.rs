@@ -167,8 +167,7 @@ fn quick_tools(app: &mut FreeInkApp, ui: &mut egui::Ui) {
     ui.horizontal(|ui| {
         ui.spacing_mut().interact_size.y = 34.;
         if let Some(hex) = ribbon::palette(app, ui, &app.color) {
-            app.set_color(hex);
-            app.restyle.color = true;
+            app.pick_color(hex);
         }
         ribbon::dash_button(app, ui);
         if sign_button(ui, false, true, app.t("Thinner")) {

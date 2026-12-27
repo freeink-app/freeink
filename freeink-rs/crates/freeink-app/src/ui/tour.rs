@@ -21,12 +21,12 @@ const STEPS: [(&[&str], &str, &str); 12] = [
     (
         &["Colors"],
         "Color and width",
-        "Press + for any other color. The keys [ and ] make the line thinner or thicker.",
+        "Press + for any other color. The keys 1 to 8 take the colors, [ and ] make the line thinner or thicker.",
     ),
     (
         &["Eraser"],
         "Two erasers",
-        "Click the eraser to choose: one removes whole strokes, the other only what it touches. The eraser end of a pen works, too.",
+        "One click takes the eraser, another one shows both kinds: one removes whole strokes, the other only what it touches. The eraser end of a pen works, too.",
     ),
     (
         &["Lasso"],
@@ -36,7 +36,7 @@ const STEPS: [(&[&str], &str, &str); 12] = [
     (
         &["Shapes"],
         "Shapes and straight lines",
-        "Click Shapes for 15 of them, as pictures. The ruler at the end of this row lies on the page: drag it, turn it by its ends, and draw along its sides.",
+        "Click Shapes, and once more to see 15 of them as pictures. The ruler at the end of this row lies on the page: drag it, turn it by its ends, and draw along its sides.",
     ),
     (
         &["Text"],

@@ -823,6 +823,7 @@ fn held_keys_the_right_button_and_the_ruler() {
             frame(app, 0.02, vec![Event::PointerMoved(pos)]);
             let own = (which == PointerButton::Secondary).then_some(app.right_tool);
             assert_eq!(app.passing_tool(), own, "its name is shown");
+            assert_eq!(app.hand_at(&ctx), Some(pos), "beside the pointer");
         }
         frame(app, 0.02, vec![button(last, which, false)]);
         frame(app, 0.02, vec![]);

@@ -77,6 +77,12 @@ impl eframe::App for FreeInkApp {
     }
 }
 
+/// The colors of the toolbar, from left to right.
+const COLOR_KEYS: [egui::Key; 8] = {
+    use egui::Key::*;
+    [Num1, Num2, Num3, Num4, Num5, Num6, Num7, Num8]
+};
+
 /// Whether the keyboard writes into a text field. A focused button does not count.
 fn typing(ctx: &egui::Context) -> bool {
     let focused = ctx.memory(|m| m.focused());
@@ -262,6 +268,8 @@ impl FreeInkApp {
             self.resize_tool(-1.0);
         } else if i.key_pressed(egui::Key::CloseBracket) {
             self.resize_tool(1.0);
+        } else if let Some(color) = COLOR_KEYS.iter().position(|key| i.key_pressed(*key)) {
+            self.pick_color(state::PALETTE[color]);
         } else if i.key_pressed(egui::Key::K) {
             self.tool = ActiveTool::Pencil;
         } else if i.key_pressed(egui::Key::H) {
@@ -699,6 +707,11 @@ mod tests {
         app.tool = ActiveTool::PixelEraser;
         press(&mut app, Key::CloseBracket, none);
         assert_eq!((app.width, app.eraser_width), (1.0, 24.0));
+        press(&mut app, Key::Num2, none);
+        assert_eq!(
+            (app.tool, app.color.as_str()),
+            (ActiveTool::Pen, state::PALETTE[1])
+        );
         app.tool = ActiveTool::Pencil;
         press(&mut app, Key::Enter, none);
         assert_ne!(app.sidebar_open, open);
