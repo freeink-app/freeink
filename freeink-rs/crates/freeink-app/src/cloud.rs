@@ -2,13 +2,14 @@
 //! `state/cloud.rs` begins it, and answers when it wants to write a note.
 
 pub mod history;
+pub mod news;
 
 use crate::updater::CURRENT_VERSION;
 use freeink_core::{Item, Page};
 use freeink_io::{IoError, NotebookStore};
 use freeink_library::{Gate, Notebook, Release};
 use freeink_sync::api::{Api, Http, Request, Secret};
-use freeink_sync::client::{Change, Client, Report};
+use freeink_sync::client::{Change, Client, Library, Report};
 use freeink_sync::content::Reader;
 use freeink_sync::crypto::Key;
 use freeink_sync::wire::{self, Problem, MANIFEST, PROTOCOL};
@@ -23,7 +24,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{channel, Receiver, Sender};
 use std::sync::Arc;
 use std::thread::JoinHandle;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 use uuid::Uuid;
 
 /// No answer is larger: a list of changes, or one object.
@@ -87,18 +88,25 @@ fn address(typed: &str) -> Option<String> {
     (is_good && (kind == "https" || kind == "http" && is_here)).then_some(address)
 }
 
-struct Net {
+pub struct Net {
     agent: ureq::Agent,
     server: String,
     stop: Arc<AtomicBool>,
+    /// How long the server may say nothing.
+    read: Duration,
 }
 
 impl Net {
     fn new(server: &str, stop: &Arc<AtomicBool>) -> Self {
+        // A dead connection must be noticed within a minute.
+        Self::with(server, stop, Duration::from_secs(45))
+    }
+
+    pub fn with(server: &str, stop: &Arc<AtomicBool>, read: Duration) -> Self {
         let agent = ureq::AgentBuilder::new()
             .user_agent(&format!("FreeInk/{CURRENT_VERSION}"))
             .timeout_connect(Duration::from_secs(10))
-            .timeout_read(Duration::from_secs(60))
+            .timeout_read(read)
             .timeout_write(Duration::from_secs(60))
             // Nothing may go to an address that the user did not type.
             .redirects(0)
@@ -107,17 +115,41 @@ impl Net {
             agent,
             server: server.into(),
             stop: stop.clone(),
+            read,
         }
     }
 }
 
 impl Http for Net {
     fn send(&mut self, request: Request) -> Result<(u16, Vec<u8>), String> {
+        // `ureq` forgets its own limits when it uses a connection again, and would wait at a dead one
+        // for hours. So the whole request gets one. Even a slow network sends 16 KB in a second.
+        let limit = self.read + Duration::from_secs(request.body.len() as u64 >> 14);
+        let begin = Instant::now();
+        let answer = self.send_within(&request, Some(limit));
+        // Or much is on its way. A new connection has the limits for each part of it.
+        let is_late = answer.is_err() && begin.elapsed() >= limit;
+        match is_late && request.method == "GET" {
+            true => self.send_within(&request, None),
+            false => answer,
+        }
+    }
+}
+
+impl Net {
+    fn send_within(
+        &self,
+        request: &Request,
+        limit: Option<Duration>,
+    ) -> Result<(u16, Vec<u8>), String> {
         if self.stop.load(Ordering::Relaxed) {
             return Err("stopped".into());
         }
         let address = format!("{}{}", self.server, request.path);
         let mut call = self.agent.request(request.method, &address);
+        if let Some(limit) = limit {
+            call = call.timeout(limit);
+        }
         if let Some(token) = request.token {
             call = call.set("Authorization", &format!("Bearer {token}"));
         }

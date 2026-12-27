@@ -16,6 +16,7 @@ use std::time::{Duration, Instant};
 
 use super::FreeInkApp;
 use crate::cloud::history::Back;
+use crate::cloud::news::{Heard, Listener};
 use crate::cloud::{self, Account, Changed, Entry, Job, News, Question, Working, Written};
 
 /// So long an open Word file waits: all of its text is sent again after every change.
@@ -44,6 +45,10 @@ pub struct Cloud {
     pub is_bringing: bool,
 
     working: Option<Working>,
+    /// Since the first look that worked.
+    listener: Option<Listener>,
+    /// The server tells it when another device has sent something.
+    is_told: bool,
     /// The thread wants to write into the open note, and somebody is writing there now.
     question: Option<Question>,
     /// The closed note that the thread writes now.
@@ -101,6 +106,8 @@ impl Cloud {
             back: None,
             is_bringing: false,
             working: None,
+            listener: None,
+            is_told: false,
             question: None,
             writing: None,
             old: Vec::new(),
@@ -210,6 +217,9 @@ impl Cloud {
             return last + seconds(60 << (self.failures - 1).min(4)).min(seconds(600));
         }
         match self.unsent {
+            // The other devices have it a moment later.
+            Some((first, last)) if self.is_told => (last + seconds(1)).min(first + seconds(10)),
+            None if self.is_told => last + seconds(600),
             // After a pause, and in between when somebody writes for a long time. The server keeps
             // every version for a day, so not much more often.
             Some((first, last)) => (last + seconds(4)).min(first + seconds(30)),
@@ -223,10 +233,10 @@ impl Cloud {
 impl FreeInkApp {
     pub fn poll_cloud(&mut self, ctx: &egui::Context) {
         self.take_cloud_answer();
+        self.listen();
         self.take_cloud_news();
         self.take_old_versions();
-        // A new version must not change the library before it was seen to work.
-        if !self.cloud.is_on() || self.cloud.is_leaving() || self.starting.is_some() {
+        if !self.may_look() {
             return;
         }
         if ctx.input(|i| i.focused && !i.events.is_empty()) {
@@ -236,13 +246,44 @@ impl FreeInkApp {
             if self.cloud.question.is_some() {
                 ctx.request_repaint_after(Duration::from_secs(1));
             }
-            return;
-        }
-        let wait = self.cloud.due().saturating_duration_since(Instant::now());
-        if wait.is_zero() {
+        } else if self.cloud.due() <= Instant::now() {
             self.start_cloud(false);
-        } else {
-            ctx.request_repaint_after(wait);
+        }
+    }
+
+    /// A new version must not change the library before it was seen to work.
+    fn may_look(&self) -> bool {
+        self.cloud.is_on() && !self.cloud.is_leaving() && self.starting.is_none()
+    }
+
+    /// Comes back when it is time to look. Call this at the end of a frame, which may have saved.
+    pub fn wake_for_cloud(&self, ctx: &egui::Context) {
+        if self.may_look() && !self.cloud.is_working() {
+            let due = self.cloud.due();
+            ctx.request_repaint_after(due.saturating_duration_since(Instant::now()));
+        }
+    }
+
+    /// Hears whether another device has sent something.
+    fn listen(&mut self) {
+        let cloud = &mut self.cloud;
+        if !cloud.is_on() {
+            cloud.listener = None;
+        }
+        let Some(listener) = &cloud.listener else {
+            return cloud.is_told = false;
+        };
+        // The server also tells what this device sent just now. A look that is on its way brings the
+        // rest, or the listener asks again after it.
+        let is_working = cloud.working.is_some();
+        for heard in listener.heard.try_iter() {
+            if let Heard::Waits(waits) = heard {
+                cloud.is_told = waits;
+            }
+            // Also if the server can be reached again.
+            if !is_working && (heard == Heard::News || cloud.is_told && cloud.failures > 0) {
+                cloud.last_try = None;
+            }
         }
     }
 
@@ -534,6 +575,13 @@ impl FreeInkApp {
 
     fn cloud_done(&mut self, done: Result<Report, Error>) {
         self.cloud.working = None;
+        if let Some(listener) = &self.cloud.listener {
+            listener.looked();
+        } else if let (Ok(_), Some(account)) = (&done, &self.cloud.account) {
+            let library = self.library_path();
+            let start = |library| Listener::start(account, library, self.wake());
+            self.cloud.listener = library.map(start);
+        }
         if self.cloud.back.is_none() && std::mem::take(&mut self.cloud.is_bringing) {
             // It ended before it came to that.
             if let Err(error) = &done {

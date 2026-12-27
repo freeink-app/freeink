@@ -152,6 +152,7 @@ impl FreeInkApp {
 
         self.draw_workspace(ctx);
         self.autosave(ctx);
+        self.wake_for_cloud(ctx);
         self.back_up_daily(ctx);
         if !ctx.input(|i| i.pointer.any_down()) {
             self.save_settings();

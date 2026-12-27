@@ -10,9 +10,13 @@ use std::net::{TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command};
 
+mod news;
+
 pub struct Server {
     program: Child,
+    /// Where the computers find it.
     address: String,
+    place: String,
     folder: PathBuf,
 }
 
@@ -38,31 +42,37 @@ impl Server {
         let place = free.local_addr().unwrap().to_string();
         drop(free);
         let folder = new_folder();
+        Some(Self {
+            program: Self::run(&program, &folder, &place),
+            address: format!("http://{place}"),
+            place,
+            folder,
+        })
+    }
+
+    fn run(program: &std::ffi::OsStr, folder: &Path, place: &str) -> Child {
         let program = Command::new(program)
             .arg("serve")
-            .env("FREEINK_DATA", &folder)
-            .env("FREEINK_BIND", &place)
+            .env("FREEINK_DATA", folder)
+            .env("FREEINK_BIND", place)
             .env("FREEINK_REGISTRATION", "open")
             .env("FREEINK_LOG", "error")
             .spawn()
             .unwrap();
         for _ in 0..500 {
-            if TcpStream::connect(&place).is_ok() {
+            if TcpStream::connect(place).is_ok() {
                 break;
             }
             std::thread::sleep(Duration::from_millis(10));
         }
-        Some(Self {
-            program,
-            address: format!("http://{place}"),
-            folder,
-        })
+        program
     }
 }
 
 pub struct Computer {
     app: FreeInkApp,
     pub folder: PathBuf,
+    window: news::Window,
 }
 
 impl Drop for Computer {
@@ -81,8 +91,14 @@ pub fn open(folder: &Path) -> FreeInkApp {
 impl Computer {
     fn new() -> Self {
         let folder = new_folder();
-        let app = open(&folder);
-        Self { app, folder }
+        let mut app = open(&folder);
+        let window = news::Window::default();
+        app.resources.pdfs.wake = Some(window.wake());
+        Self {
+            app,
+            folder,
+            window,
+        }
     }
 
     fn enter(&mut self, server: &Server, way: cloud::Way, password: &str) {
@@ -178,7 +194,10 @@ fn texts(page: &Page) -> String {
 
 /// Two computers with the same account and an open note on both, which has a page with `a`.
 pub fn two_computers() -> Option<(Server, [Computer; 2])> {
-    let server = Server::start()?;
+    Some(two_computers_of(Server::start()?))
+}
+
+fn two_computers_of(server: Server) -> (Server, [Computer; 2]) {
     let mut both = [Computer::new(), Computer::new()];
     let [first, second] = &mut both;
     first
@@ -194,7 +213,7 @@ pub fn two_computers() -> Option<(Server, [Computer; 2])> {
     assert_eq!(second.titles(), ["Chemistry", "Welcome to FreeInk"]);
     second.open("Chemistry");
     assert_eq!(second.pages(), ["a"]);
-    Some((server, both))
+    (server, both)
 }
 
 #[test]
@@ -273,6 +292,13 @@ fn another_computer_has_a_line_within_seconds() {
     assert_eq!(wait(&cloud), 30);
     cloud.failures = 1;
     assert_eq!(wait(&cloud), 60);
+    // The server tells of news.
+    (cloud.is_told, cloud.failures) = (true, 0);
+    assert_eq!(wait(&cloud), 10);
+    cloud.unsent = Some((now, now));
+    assert_eq!(wait(&cloud), 1);
+    cloud.unsent = None;
+    assert_eq!(wait(&cloud), 600);
 }
 
 #[test]
