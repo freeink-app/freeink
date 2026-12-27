@@ -11,11 +11,27 @@ async function send(report, { allowed = true, broken = false, method = 'POST', t
     LIMIT: { limit: async () => ({ success: allowed }) },
     EMAIL: { send: async mail => { if (broken) throw Error('down'); sent.push(mail); } },
   };
-  const body = method === 'POST' ? typeof report === 'string' ? report : JSON.stringify(report) : undefined;
+  const raw = typeof report === 'string' || report instanceof ReadableStream;
+  const body = method === 'POST' ? (raw ? report : JSON.stringify(report)) : undefined;
   const headers = { 'Content-Type': type, 'User-Agent': 'Browser' };
-  const request = new Request('https://example.com/freeink/api/report', { method, headers, body });
+  const request = new Request('https://example.com/freeink/api/report', { method, headers, body, duplex: 'half' });
   return { status: (await worker.fetch(request, env)).status, mail: sent[0] };
 }
+
+test('the limit counts bytes across chunks, including a split Vietnamese character', async () => {
+  const body = new TextEncoder().encode(JSON.stringify({ message: 'ế' }));
+  const split = body.indexOf(0xe1) + 1;
+  const stream = size => new ReadableStream({
+    start(controller) {
+      controller.enqueue(body.slice(0, split));
+      controller.enqueue(body.slice(split));
+      controller.enqueue(new Uint8Array(size - body.length).fill(32));
+      controller.close();
+    },
+  });
+  assert.match((await send(stream(64_000))).mail.text, /^ế/);
+  assert.deepEqual(await send(stream(64_001)), { status: 413, mail: undefined });
+});
 
 test('a report becomes one e-mail to the maintainer', async () => {
   const report = { source: 'app', message: 'Bút không vẽ\nđược', email: 'a@b.vn', version: '1.13.0', system: 'windows', log: 'panicked' };

@@ -14,11 +14,19 @@ export default {
     const { success } = await env.LIMIT.limit({ key: request.headers.get('CF-Connecting-IP') ?? '' });
     if (!success) return answer(429);
 
-    // Not every request tells its length before.
-    const sent = await request.text();
-    if (sent.length > LONGEST) return answer(413);
+    // Count bytes before decoding, even when the request has no Content-Length.
+    if (!request.body) return answer(400);
+    const bytes = new Uint8Array(LONGEST);
+    let size = 0;
     let report;
-    try { report = JSON.parse(sent); } catch { return answer(400); }
+    try {
+      for await (const chunk of request.body) {
+        if (size + chunk.byteLength > LONGEST) return answer(413);
+        bytes.set(chunk, size);
+        size += chunk.byteLength;
+      }
+      report = JSON.parse(new TextDecoder().decode(bytes.subarray(0, size)));
+    } catch { return answer(400); }
     const message = text(report?.message, 5_000), email = text(report?.email, 254);
     if (!message || email && !/^[^\s@<>,;"]+@[^\s@<>,;"]+\.[^\s@<>,;"]+$/.test(email)) return answer(400);
     // A field that people do not see. Only programs fill it in.
