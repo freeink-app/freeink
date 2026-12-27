@@ -12,7 +12,7 @@
     "release:win": "electron-builder --win --publish never"
   },
   "devDependencies": {
-    "electron": "^36.0.0",
+    "electron": "^42.11.16",
     "electron-builder": "^26.0.12"
   },
   "build": {
