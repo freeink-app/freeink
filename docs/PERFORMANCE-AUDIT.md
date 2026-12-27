@@ -17,6 +17,7 @@ It takes the versions from their tags and leaves this checkout and your own note
 | File | What it does |
 | --- | --- |
 | [run.mjs](../bench/run.mjs) | Runs three rounds, every second one backwards, and writes the results. Measures the start, memory and idle processor of the released app, without a network so that it cannot update itself. |
+| [screen.swift](../bench/screen.swift) | Makes macOS open these windows on a screen with 60 Hz, where all versions were measured. On another one, start, memory and pictures a second differ. |
 | [workload.mjs](../bench/workload.mjs) | The handwriting, the worksheet and the two PDFs that every version gets. |
 | [prepare.mjs](../bench/prepare.mjs) | Builds a version from its tag, together with the two files below. |
 | [native.rs](../bench/native.rs) | Works in a native version with input events, frame by frame and without a window. `@since` marks what older versions do not have. |

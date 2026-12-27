@@ -54,7 +54,12 @@ async function alone(){
   for(let i=0;i<12&&idle()<20;i++)await wait(5000);
 }
 
-const windowTool=work+'/window';
+const windowTool=work+'/window',screenTool=work+'/screen';
+/// Keeps the windows that follow on a screen with 60 Hz until its answer is called.
+const screen=()=>new Promise((a,b)=>{
+  const child=spawn(screenTool);process.once('exit',()=>child.kill());
+  child.stdout.once('data',()=>a(()=>child.kill()));child.once('exit',()=>b(Error('no screen with 60 Hz')));
+});
 const shown=pid=>new Promise(r=>{const c=spawn(windowTool,[String(pid)]);let t='';c.stdout.on('data',d=>t+=d);c.on('exit',()=>r(+t))});
 const tree=pid=>{const rows=sh('ps','-axo','pid=,ppid=').trim().split('\n').map(l=>l.trim().split(/\s+/).map(Number)),ids=[pid];for(const id of ids)ids.push(...rows.filter(r=>r[1]===id).map(r=>r[0]));return ids};
 const sum=(pids,of)=>pids.reduce((all,pid)=>all+of(pid),0);
@@ -118,7 +123,7 @@ async function text(version,folder,tell){
 }
 
 fs.mkdirSync(work,{recursive:true});await files(work+'/files');
-if(!fs.existsSync(windowTool))sh('swiftc','-O',here+'window.swift','-o',windowTool);
+for(const [tool,source] of [[windowTool,'window'],[screenTool,'screen']])if(!fs.existsSync(tool))sh('swiftc','-O',`${here}${source}.swift`,'-o',tool);
 releases();machine();keep();
 // 1.0.1 also reads the text of the PDFs.
 for(const v of new Set(['1.0.1',...versions])){say('prepare',v);prepare(work,v)}
@@ -130,16 +135,16 @@ for(let round=0;round<rounds;round++)for(const version of round%2?[...versions].
   for(const part of parts)for(let left=2;left--;){
     say(`round ${round+1}`,version,part);
     // Only a part that got to its end counts. One more try, as a real window can be disturbed.
-    const got=[],tell=(...one)=>got.push(one);tell.failed=keepTo.failed;
+    const got=[],tell=(...one)=>got.push(one);tell.failed=keepTo.failed;let free=()=>{};
     try{
-      if(['live','start'].includes(part))await alone();
+      if(['live','start'].includes(part)){await alone();free=await screen()}
       if(part==='start')await start(version,folder,tell);
       else if(isWeb(version)){fs.rmSync(work+'/profile',{recursive:true,force:true});await measure(folder,work+'/profile',part,work+'/files',folder+'/out',tell)}
       else if(part==='live')await live(folder,tell);
       else await native(version,folder,part,tell);
       if(part==='documents'&&round===0)await text(version,folder,tell);
       got.forEach(one=>keepTo(...one));keep();break;
-    }catch(error){say('FAILED',version,part,error.message)}
+    }catch(error){say('FAILED',version,part,error.message)}finally{free()}
   }
 }
 data.measured=new Date().toISOString().slice(0,10);keep();say('done');process.exit();
