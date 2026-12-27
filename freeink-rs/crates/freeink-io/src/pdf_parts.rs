@@ -1,18 +1,12 @@
 //! Export of a PDF page with room in it: the original page is drawn once for each of its parts,
 //! moved and clipped, so its text and drawings stay what they are.
 
-use crate::IoError;
 use freeink_core::room::PdfPart;
 use freeink_core::{PdfPage, PAGE_W};
 use freeink_render::pdf_pages::{PdfPageInfo, PdfPictures};
 use lopdf::{Dictionary, Document, Object, ObjectId, Stream};
 use std::collections::BTreeMap;
 use std::fmt::Write;
-
-/// Links and form fields as they were in the original, and whether they are on a page yet.
-// shortcut: a copy of the page without room shares them, so its links move, too. Give it its own
-// when someone needs that.
-pub(crate) type Moved = BTreeMap<ObjectId, (Dictionary, bool)>;
 
 /// As in PDF: a point is a row in front of it.
 type Matrix = [f64; 6];
@@ -105,7 +99,7 @@ impl<'a> Layout<'a> {
         &self,
         doc: &mut Document,
         annotations: Vec<Object>,
-        moved: &mut Moved,
+        mut reuse: Option<&mut BTreeMap<ObjectId, Object>>,
     ) -> Vec<Object> {
         let place = back(self.to_pdf);
         let mut here = Vec::new();
@@ -113,11 +107,6 @@ impl<'a> Layout<'a> {
             let Ok((id, Object::Dictionary(annotation))) = doc.dereference(&object) else {
                 continue;
             };
-            let mut annotation = annotation.clone();
-            if let Some(id) = id {
-                let first = moved.entry(id).or_insert_with(|| (annotation, false));
-                annotation = first.0.clone();
-            }
             let rect = annotation.get(b"Rect").and_then(Object::as_array).ok();
             let rect: Vec<f64> = rect.into_iter().flatten().filter_map(number).collect();
             let [x1, y1, x2, y2] = rect[..] else {
@@ -129,6 +118,7 @@ impl<'a> Layout<'a> {
             let Some(part) = self.pdf.parts.iter().find(holds) else {
                 continue;
             };
+            let mut annotation = annotation.clone();
             let down = part.at - part.top;
             if down != 0.0 {
                 let by = (self.to_pdf[2] * down, self.to_pdf[3] * down);
@@ -139,16 +129,15 @@ impl<'a> Layout<'a> {
                 }
             }
             annotation.remove(b"P");
-            // The first one keeps its number, by which a form knows its fields.
-            let first = id.and_then(|id| Some((id, moved.get_mut(&id)?)));
-            here.push(match first.filter(|(_, (_, used))| !used) {
-                Some((id, (_, used))) => {
-                    *used = true;
-                    doc.objects.insert(id, annotation.into());
-                    id.into()
+            // A form knows its fields by number. Defer changes until all copies have read them.
+            if let Some((id, moved)) = id.zip(reuse.as_deref_mut()) {
+                if let std::collections::btree_map::Entry::Vacant(slot) = moved.entry(id) {
+                    slot.insert(annotation.into());
+                    here.push(id.into());
+                    continue;
                 }
-                None => doc.add_object(annotation).into(),
-            });
+            }
+            here.push(doc.add_object(annotation).into());
         }
         here
     }
@@ -172,11 +161,7 @@ fn shift(places: &mut Object, by: (f64, f64)) {
 }
 
 /// The original page as an object that other pages can draw.
-pub(crate) fn drawing_of(
-    doc: &mut Document,
-    id: ObjectId,
-    page: &Dictionary,
-) -> Result<ObjectId, IoError> {
+pub(crate) fn drawing_of(doc: &mut Document, id: ObjectId, page: &Dictionary) -> ObjectId {
     let mut form = Dictionary::new();
     form.set("Type", "XObject");
     form.set("Subtype", "Form");
@@ -187,7 +172,7 @@ pub(crate) fn drawing_of(
     }
     let mut stream = Stream::new(form, doc.get_page_content(id));
     let _ = stream.compress(); // it may be small already
-    Ok(doc.add_object(stream))
+    doc.add_object(stream)
 }
 
 #[cfg(test)]
@@ -273,6 +258,7 @@ mod tests {
         };
         let parts = make_room(height, &[area], &[room]);
         assert_eq!(parts.len(), 2);
+        let plain = note.pages[0].clone();
         note.pages.push(note.pages[0].clone());
         for (page, parts) in note.pages.iter_mut().zip(parts) {
             page.pdf.as_mut().unwrap().parts = parts;
@@ -286,5 +272,15 @@ mod tests {
         let forms = forms
             .filter(|s| s.dict.get(b"Subtype").and_then(Object::as_name).ok() == Some(b"Form"));
         assert_eq!(forms.count(), 1);
+
+        // An unchanged copy keeps its own links in either page order.
+        for at in [0, 2] {
+            let mut pages = note.pages.clone();
+            pages.insert(at, plain.clone());
+            let out = create_vector_pdf(&pages, &mut engine, options).unwrap();
+            let mut expected = vec![vec![75, 450], vec![600 - 375 + 68]];
+            expected.insert(at, vec![75, 300, 600]);
+            assert_eq!(links(&Document::load_mem(&out).unwrap()), expected);
+        }
     }
 }

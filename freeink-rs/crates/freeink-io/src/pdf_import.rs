@@ -1,7 +1,7 @@
 //! Imported PDFs keep their original file: pages are shown under the ink, and exported as they
 //! were with the ink added on top.
 
-use crate::pdf_parts::{drawing_of, Layout, Moved};
+use crate::pdf_parts::{drawing_of, Layout};
 use crate::IoError;
 use freeink_core::{Note, Page, PageTemplate, PdfPage, MAX_PAGE_H, PAGE_W};
 use freeink_render::pdf_pages::PdfPictures;
@@ -104,11 +104,14 @@ fn dict(doc: &Document, object: Option<&Object>) -> Dictionary {
 
 /// A copy of a page with everything it gets from the page tree above it written into it.
 fn standalone_page(doc: &Document, id: ObjectId) -> Result<Dictionary, IoError> {
-    let mut page = doc.get_dictionary(id).map_err(broken)?.clone();
-    let mut above = page.clone();
+    let mut above = doc.get_dictionary(id).map_err(broken)?;
+    let mut page = above.clone();
     // A damaged file may contain a loop.
     for _ in 0..64 {
-        above = dict(doc, above.get(b"Parent").ok());
+        let Ok(parent) = doc.get_dict_in_dict(above, b"Parent") else {
+            break;
+        };
+        above = parent;
         for key in ["Resources", "MediaBox", "CropBox", "Rotate"] {
             if let (false, Ok(value)) = (page.has(key.as_bytes()), above.get(key.as_bytes())) {
                 page.set(key, value.clone());
@@ -140,7 +143,14 @@ fn merge(ink: &[u8], pages: &[Page]) -> Result<Vec<u8>, IoError> {
     let mut kids: Vec<Object> = Vec::with_capacity(pages.len());
     let mut finished = Vec::with_capacity(pages.len());
     let mut drawings_of = BTreeMap::new();
-    let mut moved = Moved::new();
+    let mut moved = BTreeMap::new();
+    // Unchanged copies keep the original links and form fields, whatever the page order.
+    let plain: BTreeSet<_> = pages
+        .iter()
+        .filter_map(|p| p.pdf.as_ref())
+        .filter(|pdf| pdf.parts.is_empty())
+        .filter_map(|pdf| Some((Arc::as_ptr(pdf.data.as_ref()?), pdf.page)))
+        .collect();
     let mut pictures = PdfPictures::default();
 
     for (page, &ink_page) in pages.iter().zip(&ink_pages) {
@@ -194,12 +204,9 @@ fn merge(ink: &[u8], pages: &[Page]) -> Result<Vec<u8>, IoError> {
         let mut original = standalone_page(&out, id)?;
         original.set("Parent", tree);
         if let Some(layout) = Layout::new(pdf, info) {
-            let drawing = match drawings_of.get(&id) {
-                Some(drawing) => *drawing,
-                None => *drawings_of
-                    .entry(id)
-                    .or_insert(drawing_of(&mut out, id, &original)?),
-            };
+            let drawing = *drawings_of
+                .entry(id)
+                .or_insert_with(|| drawing_of(&mut out, id, &original));
             let content = layout.content("FreeInkPage", &mut pictures);
             original.set("Contents", add_stream(&mut out, &content));
             let drawing = Dictionary::from_iter([("FreeInkPage", drawing.into())]);
@@ -209,7 +216,8 @@ fn merge(ink: &[u8], pages: &[Page]) -> Result<Vec<u8>, IoError> {
             );
             let there = original.get(b"Annots").and_then(|a| out.dereference(a));
             let there = there.and_then(|(_, a)| a.as_array().cloned());
-            let there = layout.annotations(&mut out, there.unwrap_or_default(), &mut moved);
+            let reuse = (!plain.contains(&(key, pdf.page))).then_some(&mut moved);
+            let there = layout.annotations(&mut out, there.unwrap_or_default(), reuse);
             original.set("Annots", there);
             original.remove(b"StructParents"); // the marks for it are in the drawing now
         }
@@ -269,6 +277,7 @@ fn merge(ink: &[u8], pages: &[Page]) -> Result<Vec<u8>, IoError> {
     }
     // Only now: a page that is there twice must not get the ink of its first copy.
     out.objects.extend(finished);
+    out.objects.extend(moved);
 
     // Pages left out must not stay hidden in the file through links or bookmarks.
     for (ids, _) in sources.values() {
