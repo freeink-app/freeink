@@ -12,7 +12,7 @@ Use [Publish FreeInk Release](https://github.com/freeink-app/freeink/actions/wor
 
 ## Test and publish
 
-`main` takes only commits that have passed all jobs of [Rust CI](../.github/workflows/rust-ci.yml) in a pull request. After the merge they run once more on `main`. If the version in `Cargo.toml` has no release yet, the last job starts the workflow below, which publishes it. So **merging a new version publishes it**, and a merge with the old number publishes nothing.
+`main` takes only commits that have passed all jobs of [Rust CI](../.github/workflows/rust-ci.yml) in a pull request. After the merge they run once more on `main`, if the app changed. If the version in `Cargo.toml` has no release yet, the last job starts the workflow below, which publishes it. So **merging a new version publishes it**, and a merge with the old number publishes nothing.
 
 Start the workflow by hand for a test, or if something in `legacy-electron` has changed. Do that before the merge, with **bridge** on.
 

@@ -7,12 +7,8 @@ on:
       - 'assets/**'
       - 'report-server/**'
       - '.github/workflows/rust-ci.yml'
+  # For every change: `main` takes none without these checks.
   pull_request:
-    paths:
-      - 'freeink-rs/**'
-      - 'assets/**'
-      - 'report-server/**'
-      - '.github/workflows/rust-ci.yml'
   workflow_dispatch:
 
 permissions:
