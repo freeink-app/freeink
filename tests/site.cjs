@@ -38,7 +38,7 @@ async function check(page) {
       }
     }
     const steps = await page.locator('[data-step]').evaluateAll(nodes => nodes.map(n => n.dataset.step));
-    assert.equal(steps.length, 7);
+    assert.equal(steps.length, 9);
     for (const id of steps) {
       await page.click('.film-next');
       await page.waitForSelector(`[data-step="${id}"][aria-current="step"]`);
@@ -98,12 +98,12 @@ async function check(page) {
   await page.goto(root + '?lang=vi');
   const scenes = await page.locator('.feature-card').evaluateAll(cards => cards.map(card =>
     [card.querySelector('[data-scene]').dataset.scene, new URL(card.href).hash.slice(1)]));
-  assert.equal(scenes.length, 6);
+  assert.equal(scenes.length, 8);
   for (const [scene, feature] of scenes) assert.equal(scene, feature);
   assert.equal(await page.locator('.view [data-plate$="word2"]').getAttribute('src'), 'assets/tour/word2-vi.webp');
   const inked = () => page.locator('.view .ink').evaluateAll(all => all.map(canvas =>
     canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data.some(value => value)));
-  assert.deepEqual(await inked(), [true, true, true, true]);
+  assert.deepEqual(await inked(), Array(8).fill(true));
   assert.equal(await page.locator('.nib:visible').count(), 0);
 
   // With motion, the window at the top writes by itself, and a card when it comes into view.

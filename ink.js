@@ -3,6 +3,7 @@
 // Positions are pixels of the page in the 1300 x 900 app window of assets/tour.
 
 const PAGE = { x: 358, y: 142, w: 816, h: 708 };
+const TAB = { dx: 16, dy: 36 }; // on the pictures with tabs, the page is here instead
 const clamp = x => Math.min(1, Math.max(0, x));
 const ease = x => x < .5 ? 4 * x ** 3 : 1 - (2 - 2 * x) ** 3 / 2;
 const mix = (a, b, t) => a + (b - a) * t;
@@ -167,9 +168,27 @@ function paintSheet(canvas, graph) {
   paintNote(ctx);
 }
 
-function paintNote(ctx) {
-  for (const part of ['marker', 'title', 'drawing', 'formula']) draw(ctx, ink[part], 1);
+/** The whole note, or without its last line. */
+function paintNote(ctx, { dx, dy } = { dx: 0, dy: 0 }, isWhole = true) {
+  ctx.save();
+  ctx.translate(dx, dy);
+  for (const part of ['marker', 'title', 'drawing']) draw(ctx, ink[part], 1);
+  if (isWhole) draw(ctx, ink.formula, 1);
+  ctx.restore();
 }
+
+/** The note on the other computer, and the line that comes later. */
+function paintOther(other) {
+  const [note, late] = other.querySelectorAll('canvas');
+  for (const canvas of [note, late]) sizeCanvas(canvas, PAGE.w, PAGE.h, 1.5);
+  paintNote(note.getContext('2d'), TAB, false);
+  const ctx = late.getContext('2d');
+  ctx.translate(TAB.dx, TAB.dy);
+  draw(ctx, ink.formula, 1);
+}
+
+/** Where the lock is on its way from one computer to the other. */
+const flight = t => `translate(${mix(950, 1590, t)}px,${mix(470, 1010, t) - Math.sin(t * Math.PI) * 170}px)`;
 
 /** The exported page around x, y through a magnifier. */
 function paintLens(canvas, x, y, zoom = 5) {

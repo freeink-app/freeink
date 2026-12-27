@@ -33,14 +33,17 @@ const CAMERA = [
   [4.12, 880, 0, 430, 270], [4.2, 880, 0, 430, 270], [4.32, 330, 250, 640, 400], [4.46, 330, 250, 640, 400], [4.66, 230, 60, 1060, 960], [4.96, 290, 90, 940, 900],
   [5.14, 330, 40, 470, 300], [5.22, 330, 40, 470, 300], [5.38, 430, 300, 640, 400], [5.96, 430, 300, 640, 400],
   [6.14, 430, 40, 560, 470], [6.96, 430, 40, 560, 470],
-  [7.12, 800, 0, 430, 270], [7.2, 800, 0, 430, 270], [7.34, 330, 220, 640, 460], [7.62, 330, 220, 640, 460], [7.84, -190, -110, 1680, 1120],
+  [7.14, 256, 56, 700, 330], [7.5, 256, 56, 700, 330], [7.68, 256, 50, 1040, 830], [7.96, 256, 50, 1040, 830],
+  [8.2, -20, -20, 1980, 1480], [8.96, -20, -20, 1980, 1480],
+  [9.12, 800, 0, 430, 270], [9.2, 800, 0, 430, 270], [9.34, 330, 220, 640, 460], [9.62, 330, 220, 640, 460], [9.84, -190, -110, 1680, 1120],
 ];
 // [from, to, x, y, width, height]: what is bright while the rest is dark.
 const SPOTS = [
   [1.05, 1.28, 245, 67, 128, 46], [2.05, 2.24, 414, 69, 42, 42], [3.05, 3.26, 404, 855, 234, 40], [4.05, 4.24, 1148, 8, 100, 45],
-  [5.05, 5.25, 497, 69, 42, 42], [6.42, 6.62, 646, 69, 112, 42], [7.05, 7.24, 976, 8, 102, 45],
+  [5.05, 5.25, 497, 69, 42, 42], [6.42, 6.62, 646, 69, 112, 42], [7.06, 7.3, 268, 119, 660, 38], [9.05, 9.24, 976, 8, 102, 45],
 ];
-const CLICKS = [1.18, 2.17, 3.19, 4.17, 4.44, 5.18, 5.36, 6.54, 7.17, 7.6];
+const CLICKS = [1.18, 2.17, 3.19, 4.17, 4.44, 5.18, 5.36, 6.54, 7.3, 7.52, 9.17, 9.6];
+const ARRIVED = 8.76;              // the other computer has what was written
 let pointerKeys, lineEnd, shiftPerEnter = 29;
 
 let focus, unit, lastCanvas = '';
@@ -56,9 +59,10 @@ function measure() {
 const moved = p => move(p, 2.62, 2.8);
 
 function renderInk(p, written) {
-  const note = p < 5.06, times = [
+  const note = p < 5.06, tabs = p > 7.02 && p < 9.02, times = [
     note ? written : 2, part(p, 1.32, 1.68), part(p, 1.68, 1.86), part(p, 1.87, 1.93), part(p, 2.36, 2.52), moved(p),
-    part(p, 5.64, 5.88), part(p, 6.68, 6.86), note ? 1 - part(p, 4.98, 5.06) : 1 - part(p, 5.98, 6.04), part(p, 6.98, 7),
+    part(p, 5.64, 5.88), part(p, 6.68, 6.86), note ? 1 - part(p, 4.98, 5.06) : 1 - part(p, 5.98, 6.04), 1 - part(p, 6.98, 7.02) + part(p, 9.02, 9.03),
+    part(p, 7.52, 7.54) - part(p, 8.98, 9.02), part(p, 8.3, 8.6), tabs,
   ];
   const canvas = $('.ink'), key = times.join();
   if (key === lastCanvas) return renderInk.pen;
@@ -96,7 +100,16 @@ function renderInk(p, written) {
     ctx.globalAlpha = times[8];
     line(ink.answer, times[6]);
     ctx.globalAlpha = 1;
-  } else line(ink.notes, times[7]);
+  } else if (tabs) {
+    ctx.globalAlpha = times[10];
+    paintNote(ctx, TAB, false);
+    line(ink.formula, times[11], TAB.dx, TAB.dy);
+    ctx.globalAlpha = 1;
+  } else {
+    ctx.globalAlpha = times[9];
+    line(ink.notes, times[7]);
+    ctx.globalAlpha = 1;
+  }
   return renderInk.pen = pen;
 }
 
@@ -121,7 +134,7 @@ function render(p, written) {
   const lean = 1 - move(p, 0, .75), rise = 1 - ease(written);
   camera.style.transform = `translate(${focus.x + focus.w / 2 - (x + w / 2) * scale}px,${focus.y + focus.h / 2 - (y + h / 2) * scale + rise * 90}px) scale(${scale})`;
   const back = move(p, 4.48, 4.66) * (1 - move(p, 4.98, 5.1)); // the window steps back for the sheet
-  const last = move(p, 7.68, 7.86);
+  const last = move(p, 9.68, 9.86);
   put(app, (1 - .72 * back) * clamp(written * 2.5), `perspective(2400px) translateZ(${-260 * back}px) rotateX(${lean * 13 + rise * 14}deg) rotateY(${lean * -17}deg)`);
 
   shots.forEach((shot, i) => {
@@ -152,6 +165,16 @@ function render(p, written) {
   put(plates.word1, p > 6.2 ? 1 : 0);
   plates.word1.style.clipPath = p < 6.38 ? `inset(430px ${1300 - picked}px 420px 451px)` : 'none';
   put(plates.word2, move(p, 6.545, 6.56));
+  const tabs = part(p, 6.98, 7.05) * (1 - part(p, 9, 9.06));
+  put(plates.tab0, p < 7.6 ? tabs : 0);
+  put(plates.tab2, p > 7.3 && p < 7.6 ? tabs : 0);
+  put(plates.tab1, p > 7.52 ? tabs : 0);
+
+  // The other computer, and what is on its way to it
+  const near = move(p, 8.02, 8.24) * (1 - move(p, 8.97, 9.08)), way = move(p, 8.63, ARRIVED);
+  put($('.other'), near, `translate(${(1 - near) * 260}px,${(1 - near) * 120}px)`);
+  put($('.other .late'), near * move(p, ARRIVED, ARRIVED + .03));
+  put($('.parcel'), during(p, 8.62, ARRIVED + .03, .03), flight(way));
 
   const pen = renderInk(p, clamp((written - .45) / .55));
   const away = 1 - moved(p);
@@ -161,9 +184,9 @@ function render(p, written) {
   put($('.caret'), p > 5.365 && p < 5.66 && (down % shiftPerEnter || p * 40 % 1 < .7) ? 1 : 0, `translate(${lineEnd + (down ? 448 - lineEnd : 0)}px,${391 + down}px)`);
 
   // Dialogs
-  const dialog = Math.max(during(p, 4.2, 4.5, .04), during(p, 7.2, 7.66, .04));
+  const dialog = Math.max(during(p, 4.2, 4.5, .04), during(p, 9.2, 9.66, .04));
   put($('.veil'), dialog);
-  for (const [name, from, to] of [['export', 4.2, 4.5], ['backup', 7.2, 7.66]]) {
+  for (const [name, from, to] of [['export', 4.2, 4.5], ['backup', 9.2, 9.66]]) {
     const t = during(p, from, to, .06);
     put(plates[name], t, `translateY(${(1 - t) * 26}px) scale(${mix(.93, 1, t)})`);
   }
@@ -184,7 +207,7 @@ function render(p, written) {
   // Pointer, pen and key. They keep their size on screen whatever the camera shows.
   const own = Math.min(1.3, .95 / scale), [px, py] = p > 2.36 && p < 2.52 ? lassoAt(p) : track(pointerKeys, p);
   const press = CLICKS.reduce((most, at) => Math.max(most, 1 - Math.abs(p - at) / .018), 0);
-  const busy = [[1.08, 1.27], [2.08, 2.94], [3.08, 3.34], [4.08, 4.5], [5.08, 5.42], [6.1, 6.64], [7.08, 7.66]].find(([from, to]) => p > from && p < to);
+  const busy = [[1.08, 1.27], [2.08, 2.94], [3.08, 3.34], [4.08, 4.5], [5.08, 5.42], [6.1, 6.64], [7.08, 7.66], [9.08, 9.66]].find(([from, to]) => p > from && p < to);
   put($('.pointer'), busy ? during(p, busy[0], busy[1], .03) : 0, `translate(${px - 5 * own}px,${py - 3 * own}px) scale(${own * (1 - .2 * press)})`);
   put($('.nib'), pen ? 1 : 0, pen ? `translate(${pen[0]}px,${pen[1] - 64 * own}px) scale(${own})` : undefined);
   const key = enters.reduce((most, at) => Math.max(most, 1 - Math.abs(p - at) / .02), 0);
@@ -289,11 +312,13 @@ function setLanguage() {
     [4.08, 1020, 210], [4.16, 1198, 32], [4.24, 1198, 32], [4.4, 868, 578], [4.6, 868, 578],
     [5.08, 690, 260], [5.17, 520, 92], [5.23, 520, 92], [5.34, lineEnd, 404], [5.5, lineEnd, 404],
     [6.1, 560, 560], [6.19, 452, 462], [6.2, 452, 462], [6.38, 838, 466], [6.42, 838, 466], [6.52, 668, 92], [6.8, 668, 92],
-    [7.08, 940, 220], [7.16, 1016, 32], [7.24, 1016, 32], [7.54, 866, 612], [7.8, 866, 612],
+    [7.08, 900, 330], [7.28, 775, 142], [7.36, 775, 142], [7.5, 570, 142], [7.58, 570, 142], [7.66, 640, 230],
+    [9.08, 940, 220], [9.16, 1016, 32], [9.24, 1016, 32], [9.54, 866, 612], [9.8, 866, 612],
   ];
   prepareInk(vi);
   lastCanvas = '';
   renderSheet();
+  paintOther($('.other'));
   wake();
 }
 const renderSheet = () => paintSheet($('.sheet canvas'), plates.graph);

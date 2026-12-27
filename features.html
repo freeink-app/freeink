@@ -5,25 +5,25 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f8f9ff">
   <meta name="color-scheme" content="light">
-  <meta name="description" content="Explore FreeInk step by step. Write by hand, make room in PDFs, edit Word files and back up your notes.">
+  <meta name="description" content="Explore FreeInk step by step. Write by hand, make room in PDFs, edit Word files, open several notes and use them on another computer.">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="FreeInk">
   <meta property="og:title" content="Feature tour · FreeInk">
-  <meta property="og:description" content="Explore FreeInk step by step. Write by hand, make room in PDFs, edit Word files and back up your notes.">
+  <meta property="og:description" content="Explore FreeInk step by step. Write by hand, make room in PDFs, edit Word files, open several notes and use them on another computer.">
   <meta property="og:url" content="https://freeink.huythedev.com/features.html">
   <meta property="og:image" content="https://freeink.huythedev.com/assets/freeink-editor.png">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="robots" content="index, follow">
   <link rel="canonical" href="https://freeink.huythedev.com/features.html">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="styles.css?v=9">
+  <link rel="stylesheet" href="styles.css?v=10">
   <title>Feature tour · FreeInk</title>
   <script src="main.js?v=12" defer></script>
   <script>document.documentElement.classList.add('js')</script>
-  <script src="ink.js?v=1" defer></script>
-  <script src="tour.js?v=4" defer></script>
+  <script src="ink.js?v=2" defer></script>
+  <script src="tour.js?v=5" defer></script>
 </head>
-<body id="top" class="tour-page" data-title-vi="Khám phá tính năng · FreeInk" data-description-vi="Xem từng bước viết tay, chừa chỗ trong PDF, sửa tệp Word và sao lưu ghi chú trong FreeInk.">
+<body id="top" class="tour-page" data-title-vi="Khám phá tính năng · FreeInk" data-description-vi="Xem từng bước viết tay, chừa chỗ trong PDF, sửa tệp Word, mở nhiều ghi chú và viết tiếp trên máy khác.">
   <a class="skip-link" href="#main" data-i18n="skip">Skip to content</a>
   <div class="top-glow" aria-hidden="true"></div>
   <header class="site-header">
@@ -60,6 +60,9 @@
           <img data-plate="word0" class="plate" alt="" decoding="async">
           <img data-plate="word1" class="plate" alt="" decoding="async">
           <img data-plate="word2" class="plate" alt="" decoding="async">
+          <img data-plate="tab0" class="plate" alt="" decoding="async">
+          <img data-plate="tab2" class="plate" alt="" decoding="async">
+          <img data-plate="tab1" class="plate" alt="" decoding="async">
           <canvas class="ink"></canvas>
           <span class="caret"></span>
           <div class="picked"><img data-plate="select" alt="" decoding="async"></div>
@@ -68,6 +71,8 @@
           <img data-plate="export" class="plate dialog" alt="" decoding="async" style="left:366px;top:284px;width:568px;height:332px">
           <img data-plate="backup" class="plate dialog" alt="" decoding="async" style="left:366px;top:253.5px;width:568px;height:393.5px">
         </div>
+        <div class="other"><img data-plate="tab1" class="plate" alt="" decoding="async"><canvas class="ink"></canvas><canvas class="ink late"></canvas></div>
+        <div class="parcel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z"/></svg></div>
         <div class="sheet"><canvas></canvas><span>PDF</span></div>
         <canvas class="lens"></canvas>
         <kbd class="enter">Enter ↵</kbd>
@@ -105,6 +110,15 @@
         <h2 data-vi="Sửa chữ và viết tay trong tệp Word">Edit text and ink in Word files</h2>
         <p data-vi="Mở tệp .docx, chọn Văn bản rồi bấm vào chữ để định dạng. Nét viết đi theo đoạn văn. Ghi chú tự lưu trên máy. Nhấn Ctrl + S (⌘ S trên Mac) để cập nhật tệp Word.">Open a .docx and click its text with the Text tool to format it. Ink follows its paragraph. FreeInk saves the note locally. Press Ctrl + S (⌘ S on Mac) to update the Word file.</p>
       </section>
+      <section class="shot" data-shot="tabs">
+        <h2 data-vi="Mở nhiều ghi chú cùng lúc">Open several notes</h2>
+        <p data-vi="Mỗi ghi chú đang mở có một thẻ. Để đề bài ở một thẻ, bài làm ở thẻ khác, rồi bấm để đổi qua lại. Đóng thẻ bằng × hoặc Ctrl + W (⌘ W trên Mac). Ghi chú không bị xóa.">Each open note gets a tab. Keep the exercises in one and your answers in another, and click to switch. Close a tab with × or Ctrl + W (⌘ W on Mac). This never deletes the note.</p>
+      </section>
+      <section class="shot" data-shot="cloud">
+        <h2 data-vi="Viết tiếp trên máy khác">Go on at another computer</h2>
+        <p data-vi="Nét bạn viết hiện trên máy kia sau vài giây. FreeInk Cloud chỉ chạy khi bạn bật, và cần một máy chủ do bạn hoặc người bạn tin tưởng chạy. Ghi chú được mã hóa trước khi rời máy.">What you write shows up on your other computer a few seconds later. FreeInk Cloud is off until you turn it on. It needs a server that you or somebody you trust runs, and encrypts your notes before they leave your computer.</p>
+        <div class="shot-links"><a href="guide.html#cloud" class="tour-guide"><span data-vi="Cách bật">How to turn it on</span> ↗</a></div>
+      </section>
       <section class="shot" data-shot="backup">
         <h2 data-vi="Giữ thêm một bản sao">Keep a second copy</h2>
         <p data-vi="Khi mở, FreeInk tự sao lưu ghi chú mỗi ngày. Vào Lưu → Sao lưu tự động rồi chọn thư mục trên USB hoặc trong thư mục đám mây để giữ thêm một bản sao.">FreeInk backs up your notes daily while open. Under Save → Automatic backup, choose a folder on a USB drive or in a cloud folder for a second copy.</p>
@@ -138,6 +152,14 @@
         <button type="button" data-step="word">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V4h16v4M12 4v16m-4 0h8"/></svg>
           <span data-vi="Tài liệu Word">Word documents</span>
+        </button>
+        <button type="button" data-step="tabs">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V5h7l2 4h9v11H3zM12 5h6v4"/></svg>
+          <span data-vi="Nhiều ghi chú">Several notes</span>
+        </button>
+        <button type="button" data-step="cloud">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 19a5 5 0 0 1-.6-9.900 6 6 0 0 1 11.400 1.300A4.300 4.300 0 0 1 17.500 19z"/></svg>
+          <span data-vi="Nhiều máy">FreeInk Cloud</span>
         </button>
         <button type="button" data-step="backup">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 5v6c0 5 4 9 8 11 4-2 8-6 8-11V5zM8 12l3 3 5-6"/></svg>

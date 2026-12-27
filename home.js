@@ -9,13 +9,16 @@ const INK_LAYER = '<canvas class="ink"></canvas><img class="nib" src="assets/pen
 const DIALOG = plate('backup', 'left:366px;top:253.5px;width:568px;height:393.5px', 'dialog');
 
 /** Draws the lines of a list of [strokes, from, to], and the pen where it writes. */
-function writeInk(scene, t, lines) {
+function writeInk(scene, t, lines, { dx, dy } = { dx: 0, dy: 0 }) {
   const canvas = scene.find('.ink'), ctx = canvas.getContext('2d');
   ctx.clearRect(0, 0, PAGE.w, PAGE.h);
   let pen = null;
+  ctx.save();
+  ctx.translate(dx, dy);
   for (const [strokes, from, to] of lines) pen = draw(ctx, strokes, part(t, from, to)) || pen;
+  ctx.restore();
   const own = Math.min(1.7, .8 / scene.scale);
-  put(scene.find('.nib'), pen ? 1 : 0, pen ? `translate(${PAGE.x + pen[0]}px,${PAGE.y + pen[1] - 64}px) scale(${own})` : undefined);
+  put(scene.find('.nib'), pen ? 1 : 0, pen ? `translate(${PAGE.x + dx + pen[0]}px,${PAGE.y + dy + pen[1] - 64}px) scale(${own})` : undefined);
 }
 
 // view: the part of the window that must be seen, as x, y, width, height.
@@ -64,6 +67,24 @@ const SCENES = {
       scene.find('[data-plate=word1]').style.clipPath = t < .34 ? `inset(430px ${1300 - picked}px 420px 451px)` : 'none';
       put(scene.find('[data-plate=word2]'), move(t, .46, .5));
       writeInk(scene, t, [[ink.notes, .6, 1]]);
+    },
+  },
+  tabs: {
+    view: [262, 112, 900, 440], time: 3400, html: plate('tab0') + plate('tab2') + plate('tab1') + INK_LAYER,
+    render(scene, t) {
+      put(scene.find('[data-plate=tab2]'), t > .28 ? 1 : 0);
+      put(scene.find('[data-plate=tab1]'), t > .52 ? 1 : 0);
+      writeInk(scene, t, t > .52 ? [[ink.marker, .52, .53], [ink.title, .52, .53], [ink.drawing, .52, .53], [ink.formula, .56, 1]] : [], TAB);
+    },
+  },
+  cloud: {
+    view: [-20, -20, 1980, 1480], time: 4200,
+    html: plate('tab1') + INK_LAYER + `<div class="other">${plate('tab1')}<canvas class="ink"></canvas><canvas class="ink late"></canvas></div><div class="parcel"><svg viewBox="0 0 24 24"><path d="M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z"/></svg></div>`,
+    setup: scene => paintOther(scene.find('.other')),
+    render(scene, t) {
+      writeInk(scene, t, [[ink.marker, -1, 0], [ink.title, -1, 0], [ink.drawing, -1, 0], [ink.formula, .05, .6]], TAB);
+      put(scene.find('.parcel'), during(t, .62, .92, .05), flight(move(t, .64, .87)));
+      put(scene.find('.late'), move(t, .87, .92));
     },
   },
   backup: {
