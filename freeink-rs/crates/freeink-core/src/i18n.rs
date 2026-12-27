@@ -610,6 +610,7 @@ pub fn tr(lang: Language, key: &str) -> String {
         "Bring back" => "Lấy lại",
         "The server does not have all of it any more." => "Máy chủ không còn giữ đủ nội dung này.",
         "deleted today" => "xóa hôm nay",
+        "deleted yesterday" => "xóa hôm qua",
         "deleted {days} days ago" => "xóa {days} ngày trước",
         "Saved on this device and in the cloud" => "Đã lưu trên thiết bị này và trên đám mây",
         other => other,

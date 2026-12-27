@@ -319,6 +319,7 @@ fn deleted_notes(app: &mut FreeInkApp, ui: &mut Ui) {
                 let days = (now_ms() / 1000 - note.at) / (24 * 60 * 60);
                 let when = match days {
                     ..=0 => app.t("deleted today"),
+                    1 => app.t("deleted yesterday"),
                     _ => app.tf("deleted {days} days ago", "days", days),
                 };
                 small(ui, when);
