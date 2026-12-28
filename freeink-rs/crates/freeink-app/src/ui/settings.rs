@@ -23,7 +23,7 @@ const GROUPS: [(Group, Icon, &str); 4] = [
     (Group::Notes, Icon::Cloud, "Backup and sync"),
 ];
 
-const HEIGHT: f32 = 380.;
+const HEIGHT: f32 = 410.;
 
 pub fn draw_settings(app: &mut FreeInkApp, ctx: &egui::Context) {
     let Some(mut group) = app.settings else {
@@ -220,14 +220,14 @@ fn writing(app: &mut FreeInkApp, ui: &mut Ui) {
     });
     gap(ui);
     heading(ui, Icon::Target, app.t("Pointer over the page"), None);
-    let cursors = [
-        (Cursor::Tool, "Like the tool"),
-        (Cursor::Dot, "Dot"),
-        (Cursor::Cross, "Cross"),
-        (Cursor::Arrow, "Arrow"),
-    ];
-    let cursors = cursors.map(|(cursor, name)| (cursor, app.t(name)));
-    choices(ui, &mut app.cursor, cursors);
+    // Two rows: in a small window, wide letters have no room for one.
+    for kinds in [
+        [(Cursor::Tool, "Like the tool"), (Cursor::Dot, "Dot")],
+        [(Cursor::Cross, "Cross"), (Cursor::Arrow, "Arrow")],
+    ] {
+        let kinds = kinds.map(|(kind, name)| (kind, app.t(name)));
+        choices(ui, &mut app.cursor, kinds);
+    }
     gap(ui);
     heading(
         ui,
