@@ -107,7 +107,7 @@ fn side_panel(app: &mut FreeInkApp, ui: &mut Ui, side: Rect) {
     });
     ui.add_space(20.);
     let text = app.t(
-        "Keep the same notes on all your computers. Everything is encrypted before it leaves your device, so nobody else can read it.",
+        "Keep the same notes on all your computers. They are encrypted before they leave this one, so nobody else can read them.",
     );
     ui.label(RichText::new(text).size(13.5).line_height(Some(19.)));
     ui.add_space(8.);

@@ -54,7 +54,7 @@ pub fn tr(lang: Language, key: &str) -> String {
         "Dashed line" => "Nét đứt",
         "Free lasso" => "Khoanh tự do",
         "Square lasso" => "Khoanh vuông",
-        "Right-click shortcut" => "Khi giữ chuột phải",
+        "While holding the right button" => "Khi giữ chuột phải",
         "Hold key to use temporarily" => "Chỉ dùng khi đang giữ phím",
         "Holding E also uses this eraser" => "Giữ phím E cũng dùng kiểu tẩy này",
         "Holding L also uses this selection" => "Giữ phím L cũng dùng kiểu chọn này",
@@ -332,7 +332,7 @@ pub fn tr(lang: Language, key: &str) -> String {
         "Like a book" => "Lật như sách",
         "Like a calendar" => "Lật như lịch",
         "This printer prints one side at a time. FreeInk prints the front sides, then shows how to put the sheets back for the others." => {
-            "Máy in này mỗi lần chỉ in một mặt. FreeInk sẽ in mặt trước trước, rồi hướng dẫn bạn đặt giấy lại để in mặt sau."
+            "Máy in này mỗi lần chỉ in một mặt. FreeInk sẽ in hết các mặt trước, rồi hướng dẫn bạn đặt giấy lại để in mặt sau."
         }
         "Turn the sheets over" => "Lật giấy để in mặt sau",
         "1. Wait until all sheets have come out." => "1. Chờ máy in xong hết giấy.",
@@ -492,8 +492,8 @@ pub fn tr(lang: Language, key: &str) -> String {
             "Có thể chứa tên tệp hoặc một vài chữ trong ghi chú"
         }
         "Show" => "Xem",
-        "Also included: {computer}. Your notes are never sent." => {
-            "Sẽ gửi kèm: {computer}. Ghi chú của bạn không bao giờ được gửi."
+        "Also included: {computer}. Your notes are not included." => {
+            "Sẽ gửi kèm: {computer}. Ghi chú của bạn không được gửi kèm."
         }
         "Send" => "Gửi",
         "Report sent. Thank you!" => "Đã gửi. Cảm ơn bạn!",
@@ -518,7 +518,7 @@ pub fn tr(lang: Language, key: &str) -> String {
         "You have the latest FreeInk version." => "Bạn đang dùng phiên bản FreeInk mới nhất.",
         "Update ready to install" => "Bản cập nhật đã sẵn sàng cài đặt",
         "Could not open your saved notes. Changes are not being saved; use Save to .freeink file to keep them." => {
-            "Không thể mở kho ghi chú đã lưu. Các thay đổi chưa được lưu; hãy dùng Lưu thành tệp .freeink để giữ lại."
+            "Không thể mở kho ghi chú đã lưu. Các thay đổi đang không được lưu; hãy dùng Lưu thành tệp .freeink để giữ lại."
         }
         "FreeInk closed unexpectedly while opening \"{title}\", so another note was opened instead." => {
             "FreeInk gặp lỗi và tự đóng khi mở \"{title}\", nên đã chuyển sang mở một ghi chú khác."
@@ -761,8 +761,8 @@ pub fn tr(lang: Language, key: &str) -> String {
         "If you forget your password, only this code opens your notes in the cloud again. Nobody can send you a new one. Keep it on paper or in a password manager." => {
             "Nếu quên mật khẩu, chỉ có mã này mới mở lại được ghi chú trên đám mây. Không ai cấp lại mã khác được. Hãy ghi ra giấy hoặc lưu trong trình quản lý mật khẩu."
         }
-        "Keep the same notes on all your computers. Everything is encrypted before it leaves your device, so nobody else can read it." => {
-            "Dùng chung ghi chú trên mọi máy tính của bạn. Dữ liệu được mã hóa trước khi gửi đi nên không ai khác đọc được."
+        "Keep the same notes on all your computers. They are encrypted before they leave this one, so nobody else can read them." => {
+            "Dùng chung ghi chú trên mọi máy tính của bạn. Ghi chú được mã hóa trước khi gửi đi nên không ai khác đọc được."
         }
         "Your notes pass through a server. FreeInk’s server is free (invite only), or you can use a server run by someone you trust." => {
             "Ghi chú được chuyển qua máy chủ. Máy chủ của FreeInk miễn phí (cần lời mời), hoặc bạn có thể dùng máy chủ riêng của người quen."
@@ -838,7 +838,7 @@ pub fn tr(lang: Language, key: &str) -> String {
         }
         "First, the newest notes come here…" => "Đang tải các ghi chú mới nhất về máy trước…",
         "Perhaps not all notes of the cloud are on this computer." => {
-            "Có thể chưa đủ toàn bộ ghi chú từ đám mây được tải về máy này."
+            "Có thể máy này chưa tải đủ ghi chú từ đám mây."
         }
         "Your account is deleted. Your notes are still on this computer." => {
             "Đã xóa tài khoản. Ghi chú của bạn vẫn còn trên máy này."
@@ -854,7 +854,7 @@ pub fn tr(lang: Language, key: &str) -> String {
         "Two devices edited the same spot. Your note kept the other device's version; this is the version that was replaced." => {
             "Hai thiết bị đã sửa cùng một chỗ. Ghi chú hiện tại giữ phần của thiết bị kia, còn đây là phần đã bị thay thế."
         }
-        "This version is a Word file. Bring it back to read it." => {
+        "This version is a Word file. Restore it to read it." => {
             "Bản này là tệp Word. Hãy khôi phục để mở xem."
         }
         "Removed pages in this version: {count}" => "Số trang đã bị xóa ở bản này: {count}",

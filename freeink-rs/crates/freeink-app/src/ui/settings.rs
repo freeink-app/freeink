@@ -229,7 +229,12 @@ fn writing(app: &mut FreeInkApp, ui: &mut Ui) {
         choices(ui, &mut app.cursor, kinds);
     }
     gap(ui);
-    heading(ui, Icon::Mouse, app.t("Right-click shortcut"), None);
+    heading(
+        ui,
+        Icon::Mouse,
+        app.t("While holding the right button"),
+        None,
+    );
     use ActiveTool::{Lasso, ObjectEraser, PixelEraser, SquareLasso};
     for kinds in [[PixelEraser, ObjectEraser], [Lasso, SquareLasso]] {
         let kinds = kinds.map(|kind| (kind, app.t(kind.name())));

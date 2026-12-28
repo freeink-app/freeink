@@ -53,7 +53,7 @@ pub fn draw_report(app: &mut FreeInkApp, ctx: &egui::Context) {
         ui.add_space(4.);
         let computer = format!("FreeInk {CURRENT_VERSION}, {}", report::system());
         let about = app.tf(
-            "Also included: {computer}. Your notes are never sent.",
+            "Also included: {computer}. Your notes are not included.",
             "computer",
             computer,
         );

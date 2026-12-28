@@ -160,7 +160,7 @@ fn old_page(app: &mut FreeInkApp, window: &mut HistoryWindow, ui: &mut Ui) {
                 ui.painter().image(picture.id(), place, whole, tint);
             }
         } else {
-            let text = app.t("This version is a Word file. Bring it back to read it.");
+            let text = app.t("This version is a Word file. Restore it to read it.");
             let text = egui::Label::new(RichText::new(text).color(muted(ui))).wrap();
             ui.put(rect.shrink(24.), text);
         }
