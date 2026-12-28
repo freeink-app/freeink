@@ -61,7 +61,8 @@ struct Monkey {
 }
 
 impl Monkey {
-    fn new(app: FreeInkApp, seed: u64) -> Self {
+    fn new(mut app: FreeInkApp, seed: u64) -> Self {
+        app.page_time = Default::default();
         let ctx = egui::Context::default();
         crate::ui::configure(&ctx, &app.resources);
         Self {
@@ -535,6 +536,7 @@ impl Monkey {
         self.app.cloud.crash();
         let store = std::mem::replace(&mut self.app.store, Err("gone".into()));
         self.app = FreeInkApp::with_store(store.map_err(freeink_io::IoError::Invalid), vec![]);
+        self.app.page_time = Default::default();
         self.ctx = egui::Context::default();
         crate::ui::configure(&self.ctx, &self.app.resources);
         assert_eq!(self.app.current_note().id, open);
@@ -562,8 +564,9 @@ impl Monkey {
         app.commit_text_edit();
         self.show(vec![], Modifiers::NONE);
         let idx = self.app.current_page_idx;
-        while self.app.views[&idx].waiting {
-            std::thread::sleep(std::time::Duration::from_millis(5)); // a PDF page is being drawn
+        // A PDF page is being drawn, or some of the ink.
+        while self.app.views[&idx].waiting || self.app.views[&idx].is_waiting() {
+            std::thread::sleep(std::time::Duration::from_millis(5));
             self.show(vec![], Modifiers::NONE);
         }
         let app = &mut self.app;

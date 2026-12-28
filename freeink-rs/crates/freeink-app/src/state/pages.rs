@@ -46,6 +46,12 @@ impl PageView {
         }
     }
 
+    /// Draws the rest of the page at once when it is shown next. Returns whether there is any: then
+    /// the picture on screen may be an older one, of another size.
+    pub fn finish(&mut self) -> bool {
+        std::mem::take(&mut self.partial)
+    }
+
     #[cfg(test)]
     pub fn is_waiting(&self) -> bool {
         self.stale || !self.orders.is_empty()
@@ -156,6 +162,7 @@ impl FreeInkApp {
         let page = &self.notes[self.current_note_idx].pages[idx];
         let scale = self.page_scale(ctx, idx);
         let settle = Duration::from_millis(150).saturating_sub(self.zoomed_at.elapsed());
+        let draws = self.drawing.is_some();
         let view = self
             .views
             .entry(idx)
@@ -164,14 +171,15 @@ impl FreeInkApp {
             return false;
         }
         // An edit is drawn at once, but not a picture that the next step of the zoom replaces.
-        let unchanged = !view.stale || (view.partial && view.texture.is_some());
+        // Nor does a line go on one that was drawn in part.
+        let unchanged = !view.stale || (view.partial && view.texture.is_some() && !draws);
         if unchanged && view.surface.scale != scale && !settle.is_zero() {
             ctx.request_repaint_after(settle); // stretch the old picture meanwhile
             return false;
         }
         view.surface.resize(scale, (PAGE_W, page.height()));
         // Finished pictures are not shown while the pen is down, so do not start one then.
-        let wait = self.drawing.is_some();
+        let wait = draws;
         // What is being moved or typed is shown above the page.
         let dragged = self.drag.as_ref().is_some_and(|d| d.moved);
         let typed = self.text_edit.as_ref().map(|t| t.item_id.as_str());

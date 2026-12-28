@@ -5,7 +5,8 @@ use crate::state::new_id;
 use crate::state::tests::{app, typing};
 use freeink_core::{Item, Note, Page, PageTemplate, PAGE_W};
 use freeink_io::{import_image_rgba, save_note_file};
-use std::time::Duration;
+use std::sync::Arc;
+use std::time::{Duration, Instant};
 
 #[test]
 fn long_notes_scroll_through_every_page() {
@@ -189,6 +190,40 @@ fn dots_slow_strokes_and_fast_taps_are_all_drawn() {
     assert_eq!(strokes(&app).len(), 4);
     frame(&mut app, vec![button(a, false)]);
     assert_eq!(strokes(&app).len(), 5);
+
+    // Also on a page that is drawn only in part, while the picture before zooming is on screen.
+    let (mut full, before) = (app.current_page().items.clone(), app.zoom);
+    let line =
+        |i| freeink_core::line_ink(None, &[(50., 60. + i as f64), (90., 60.)], "#000000", 2.);
+    full.extend((0..100).map(|i| Arc::new(line(i))));
+    std::mem::swap(&mut app.current_page_mut().items, &mut full);
+    app.rebuild_page();
+    app.page_time = Duration::ZERO;
+    let size = |app: &FreeInkApp| app.views[&0].texture.as_ref().unwrap().size()[0] as u32;
+    let is_whole = |app: &FreeInkApp| {
+        !app.views[&0].is_waiting() && size(app) == app.views[&0].surface.dry.width()
+    };
+    frame(&mut app, vec![]);
+    assert!(is_whole(&app));
+    let zoom = |app: &mut FreeInkApp| {
+        app.zoom *= 0.9;
+        app.zoomed_at -= Duration::from_secs(1);
+        frame(app, vec![]);
+        assert!(!is_whole(app));
+    };
+    zoom(&mut app);
+    frame(&mut app, vec![button(a, true), button(a, false)]);
+    assert!(is_whole(&app) && app.current_page().items.len() == 106);
+    // The next step of the zoom comes before the last one was drawn.
+    zoom(&mut app);
+    app.zoom *= 0.9;
+    app.zoomed_at = Instant::now();
+    frame(&mut app, vec![button(a, true)]);
+    assert!(is_whole(&app));
+    frame(&mut app, vec![button(a, false)]);
+    app.current_page_mut().items = full;
+    app.zoom = before;
+    app.rebuild_page();
 
     // One eraser tap removes one of the stacked dots.
     app.tool = ActiveTool::ObjectEraser;
