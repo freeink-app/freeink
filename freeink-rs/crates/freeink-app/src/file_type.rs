@@ -12,7 +12,8 @@ use windows::Win32::UI::Shell::{SHChangeNotify, SHCNE_ASSOCCHANGED, SHCNF_IDLIST
 /// Under our own key, which the uninstaller deletes.
 const ICONS_OF: &str = r"Software\Classes\FreeInk.Native";
 const KIND: &str = "FreeInk.Native";
-const PDF_PROGRAMS: &str = r".pdf\OpenWithProgids";
+/// The "Open with" menus that list this app. It never takes over these files.
+const MENUS: [&str; 2] = [r".pdf\OpenWithProgids", r".docx\OpenWithProgids"];
 /// Written by `installer/windows.iss`.
 const INSTALLED: &str =
     r"Software\Microsoft\Windows\CurrentVersion\Uninstall\org.freeink.native_is1";
@@ -84,24 +85,23 @@ pub fn show_version(program: &Path) -> Result<()> {
 }
 
 /// Take over `.freeink` files, unless another program that still exists opens them: the old
-/// installed app passes them on to this one. PDFs only get this app in their "Open with" menu.
+/// installed app passes them on to this one. PDF and Word files only get this app in their
+/// "Open with" menu.
 pub fn register(program: &Path) -> Result<()> {
     let command_key = format!(r"{KIND}\shell\open\command");
     let command = format!("\"{}\" \"%1\"", program.display());
     let kind = class(".freeink").unwrap_or_default();
-    let listed = read(HKEY_CLASSES_ROOT, PDF_PROGRAMS, KIND).is_some();
-    if kind == KIND && class(&command_key).as_deref() == Some(&command) && listed {
-        return Ok(());
-    }
-    if !kind.is_empty() && kind != KIND {
+    let listed = |menu: &&str| read(HKEY_CLASSES_ROOT, menu, KIND).is_some();
+    let has_other = !kind.is_empty() && kind != KIND && {
         let other = class(&format!(r"{kind}\shell\open\command")).unwrap_or_default();
-        if other
-            .split('"')
-            .nth(1)
-            .is_some_and(|p| Path::new(p).is_file())
-        {
-            return Ok(());
-        }
+        let program = other.split('"').nth(1);
+        program.is_some_and(|p| Path::new(p).is_file())
+    };
+    if (kind == KIND || has_other)
+        && class(&command_key).as_deref() == Some(&command)
+        && MENUS.iter().all(listed)
+    {
+        return Ok(());
     }
     write_class(KIND, "FreeInk note")?;
     write_class(
@@ -109,8 +109,12 @@ pub fn register(program: &Path) -> Result<()> {
         &format!("\"{}\",0", program.display()),
     )?;
     write_class(&command_key, &command)?;
-    write_class(".freeink", KIND)?;
-    write(&format!(r"Software\Classes\{PDF_PROGRAMS}"), KIND, "")?;
+    if !has_other {
+        write_class(".freeink", KIND)?;
+    }
+    for menu in MENUS {
+        write(&format!(r"Software\Classes\{menu}"), KIND, "")?;
+    }
     tell_explorer();
     Ok(())
 }
