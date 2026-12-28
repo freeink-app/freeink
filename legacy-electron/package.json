@@ -12,8 +12,11 @@
     "release:win": "electron-builder --win --publish never"
   },
   "devDependencies": {
-    "electron": "^36.0.0",
-    "electron-builder": "^26.0.12"
+    "electron": "^42.11.18",
+    "electron-builder": "^26.18.0"
+  },
+  "overrides": {
+    "tar": "^8.0.2"
   },
   "build": {
     "appId": "org.freeink.prototype",
