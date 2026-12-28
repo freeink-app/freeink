@@ -5,6 +5,7 @@
 ## New in 1.33: sort pages and notes by dragging
 
 - **Drag a page in the sidebar to another place.** A line shows where it will be, and Undo brings it back. A drag beside the pages still scrolls the list. With a finger, the list scrolls everywhere.
+- **Copy or delete a page from the sidebar.** Click ••• below the page, or right-click it.
 - **Drag a note above or below another one.** The list keeps your order, on this computer, and new notes come first. Dragging into a folder works as before.
 - The texts of the app are shorter and easier to understand, in English and Vietnamese.
 - The installer for people who still have the FreeInk before 1.1 uses a new Electron without known security holes. The app itself was not affected.
@@ -100,6 +101,7 @@ Your computer may warn you the first time: [this is what to click](https://freei
 **Mới trong 1.33: kéo để sắp xếp trang và ghi chú**
 
 - **Kéo một trang trong cột trái sang chỗ khác.** Vạch xanh cho biết trang sẽ nằm ở đâu, bấm Hoàn tác để trả lại. Kéo ở vùng trống cạnh trang thì danh sách vẫn cuộn. Dùng ngón tay thì kéo ở đâu cũng là cuộn.
+- **Tạo bản sao hoặc xóa trang ngay ở cột trái.** Bấm ••• dưới trang, hoặc bấm chuột phải vào trang.
 - **Kéo một ghi chú lên trên hoặc xuống dưới ghi chú khác.** Danh sách giữ thứ tự của bạn trên máy này, ghi chú mới luôn nằm trên cùng. Kéo vào thư mục vẫn như trước.
 - Câu chữ trong app ngắn gọn và dễ hiểu hơn, cả tiếng Anh và tiếng Việt.
 - Bộ cài cho người còn dùng bản FreeInk cũ hơn 1.1 đã chuyển sang bản Electron mới, không còn lỗ hổng bảo mật đã biết. Bản thân app không bị ảnh hưởng.

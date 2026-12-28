@@ -16,6 +16,14 @@ const TOP: f32 = 8.;
 /// A drag this close to the top or the bottom scrolls.
 const EDGE: f32 = 40.;
 
+enum Action {
+    Open(usize),
+    Duplicate(usize),
+    Delete(usize),
+    /// Before the page that is at the second place now.
+    Move(usize, usize),
+}
+
 /// The place of the page that is dragged.
 struct Dragged(usize);
 
@@ -53,8 +61,7 @@ pub fn draw_pages(app: &mut FreeInkApp, ui: &mut egui::Ui) {
         (top, size)
     };
     let places: Vec<_> = (0..count).map(place).collect();
-    let mut open = None;
-    let mut moved = None;
+    let mut action = None;
     let window = ui.available_rect_before_wrap();
     let area = egui::ScrollArea::vertical().auto_shrink([false, false]);
     area.show_viewport(ui, |ui, view| {
@@ -68,9 +75,7 @@ pub fn draw_pages(app: &mut FreeInkApp, ui: &mut egui::Ui) {
             Rect::from_min_size(pos2(all.center().x - size.x / 2., all.top() + top), size)
         };
         for idx in app.thumbs.shown.clone() {
-            if page(app, ui, idx, sheet(idx)) {
-                open = Some(idx);
-            }
+            action = page(app, ui, idx, sheet(idx)).or(action.take());
         }
         // Before which page it lands: above the middle of one, or behind the last.
         let slot = |pos: Pos2| {
@@ -81,37 +86,41 @@ pub fn draw_pages(app: &mut FreeInkApp, ui: &mut egui::Ui) {
                 all.top() + places.get(slot).map_or(end, |place| place.0) - 7.,
             )
         };
-        moved = drag(app, ui, window, slot);
+        action = drag(app, ui, window, slot).or(action.take());
         let here = app.current_page_idx;
         if app.thumbs.seen.replace(here) != Some(here) {
             ui.scroll_to_rect(sheet(here).expand(GAP), None);
         }
     });
-    if let Some((idx, to)) = moved {
-        app.move_pages(&BTreeSet::from([idx]), to);
-        app.thumbs.seen = Some(app.current_page_idx); // the list stays where it is
+    match action {
+        Some(Action::Open(idx)) => {
+            app.overview = None;
+            app.turn_to_page(idx);
+        }
+        Some(Action::Duplicate(idx)) => app.duplicate_page(idx),
+        Some(Action::Delete(idx)) => app.delete_page(idx),
+        Some(Action::Move(idx, to)) => app.move_pages(&BTreeSet::from([idx]), to),
+        None => return,
     }
-    if let Some(idx) = open {
-        app.overview = None;
-        app.turn_to_page(idx);
+    if matches!(action, Some(Action::Delete(_) | Action::Move(..))) {
+        app.thumbs.seen = Some(app.current_page_idx); // the list stays where it is
     }
 }
 
-/// The dragged page follows the pointer, and a line shows where it will be. When it is let go, returns
-/// which one goes where.
+/// The dragged page follows the pointer, and a line shows where it will be until it is let go.
 fn drag(
     app: &FreeInkApp,
     ui: &egui::Ui,
     window: Rect,
     slot: impl Fn(Pos2) -> (usize, f32),
-) -> Option<(usize, usize)> {
+) -> Option<Action> {
     let idx = egui::DragAndDrop::payload::<Dragged>(ui.ctx())?.0;
     let pos = ui.ctx().pointer_latest_pos()?;
     let inside = window.contains(pos);
     let (to, y) = slot(pos);
     if ui.input(|i| i.pointer.any_released()) {
         egui::DragAndDrop::clear_payload(ui.ctx());
-        return inside.then_some((idx, to));
+        return inside.then_some(Action::Move(idx, to));
     }
     if inside {
         let line = Stroke::new(4_f32, ui.visuals().hyperlink_color);
@@ -122,8 +131,7 @@ fn drag(
     None
 }
 
-/// Returns whether it was clicked.
-fn page(app: &FreeInkApp, ui: &mut egui::Ui, idx: usize, sheet: Rect) -> bool {
+fn page(app: &FreeInkApp, ui: &mut egui::Ui, idx: usize, sheet: Rect) -> Option<Action> {
     let place = sheet.with_max_y(sheet.bottom() + GAP - 8.);
     let sense = match app.word {
         Some(_) => Sense::click(),
@@ -155,7 +163,29 @@ fn page(app: &FreeInkApp, ui: &mut egui::Ui, idx: usize, sheet: Rect) -> bool {
     let below = pos2(sheet.center().x, sheet.bottom() + 16.);
     ui.painter()
         .text(below, Align2::CENTER_CENTER, idx + 1, font, color);
-    resp.clicked()
+    let mut action = resp.clicked().then_some(Action::Open(idx));
+    if app.word.is_none() {
+        let mut menu = |ui: &mut egui::Ui| {
+            crate::ui::roomy_menu(ui);
+            let several = app.current_note().pages.len() > 1;
+            for (name, enabled, act) in [
+                ("Duplicate page", true, Action::Duplicate(idx)),
+                ("Delete page", several, Action::Delete(idx)),
+            ] {
+                if ui
+                    .add_enabled(enabled, egui::Button::new(app.t(name)))
+                    .clicked()
+                {
+                    action = Some(act);
+                    ui.close_menu();
+                }
+            }
+        };
+        resp.context_menu(&mut menu);
+        let below = place.with_min_y(sheet.bottom());
+        ui.push_id(idx, |ui| crate::ui::sidebar::row_menu(app, ui, below, menu));
+    }
+    action
 }
 
 #[cfg(test)]
@@ -214,6 +244,28 @@ mod tests {
         );
         assert_eq!(ids(&app)[..3], [1, 0, 2].map(|i| old[i].clone()));
         assert_eq!((app.current_page_idx, place(0).top()), (1, top));
+        app.undo();
+        assert_eq!(ids(&app), old);
+
+        // The menu on the right button deletes the page under it, and not the open one.
+        let click = |app: &mut FreeInkApp, pos: Pos2, button| {
+            for pressed in [true, false] {
+                let modifiers = Default::default();
+                let event = Event::PointerButton {
+                    pos,
+                    button,
+                    pressed,
+                    modifiers,
+                };
+                show(app, vec![Event::PointerMoved(pos), event]);
+            }
+            show(app, vec![]);
+        };
+        let at = place(0).center();
+        click(&mut app, at, PointerButton::Secondary);
+        click(&mut app, at + vec2(30., 65.), PointerButton::Primary);
+        assert_eq!(ids(&app), old[1..]);
+        assert_eq!(app.current_page_idx, 0, "it was the second one");
         app.undo();
         assert_eq!(ids(&app), old);
 

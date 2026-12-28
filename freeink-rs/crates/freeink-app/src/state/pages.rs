@@ -376,12 +376,11 @@ impl FreeInkApp {
         }
     }
 
-    pub fn duplicate_page(&mut self) {
-        let here = self.current_page_idx;
+    pub fn duplicate_page(&mut self, idx: usize) {
         let mut order: Vec<_> = (0..self.current_note().pages.len()).map(Some).collect();
-        order.insert(here, Some(here));
+        order.insert(idx, Some(idx));
         self.arrange_pages(&order);
-        self.go_to_page(here + 1);
+        self.go_to_page(idx + 1);
     }
 
     pub fn clear_page(&mut self) {
@@ -394,11 +393,10 @@ impl FreeInkApp {
         self.rebuild_page();
     }
 
-    /// Delete the current page. A note always keeps one.
-    pub fn delete_page(&mut self) {
-        let here = self.current_page_idx;
+    /// A note always keeps one page.
+    pub fn delete_page(&mut self, idx: usize) {
         let pages = 0..self.current_note().pages.len();
-        let order: Vec<_> = pages.filter(|&i| i != here).map(Some).collect();
+        let order: Vec<_> = pages.filter(|&i| i != idx).map(Some).collect();
         if !order.is_empty() {
             self.arrange_pages(&order);
         }

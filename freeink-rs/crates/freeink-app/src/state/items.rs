@@ -536,7 +536,7 @@ mod tests {
         app.create_note("n".into(), PageTemplate::Blank);
         app.text_edit = crate::state::tests::typing(None, "words");
         app.commit_text_edit();
-        app.duplicate_page();
+        app.duplicate_page(app.current_page_idx);
         app.go_to_page(0);
         app.undo();
         let before = app.current_page().items.clone();
