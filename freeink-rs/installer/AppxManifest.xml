@@ -35,9 +35,10 @@
           </uap3:FileTypeAssociation>
         </uap:Extension>
         <uap:Extension Category="windows.fileTypeAssociation">
-          <uap3:FileTypeAssociation Name="pdf" Parameters="&quot;%1&quot;">
+          <uap3:FileTypeAssociation Name="document" Parameters="&quot;%1&quot;">
             <uap:SupportedFileTypes>
               <uap:FileType>.pdf</uap:FileType>
+              <uap:FileType>.docx</uap:FileType>
             </uap:SupportedFileTypes>
           </uap3:FileTypeAssociation>
         </uap:Extension>

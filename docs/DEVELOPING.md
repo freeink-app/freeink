@@ -50,7 +50,7 @@ Inside `freeink-app/src`:
 | `print.rs`, `print_windows.rs`, `print_mac.rs` | Printing: the pages and the job, and the printers of each system. The print window is `ui/print.rs` |
 | `cloud.rs`, `state/cloud.rs`, `ui/cloud.rs` | [FreeInk Cloud](#freeink-cloud): the thread that talks to the server, what the app does with its answers, and the window, with signing in as `ui/cloud/auth.rs`. `history.rs` beside each of them does the same for old versions |
 | `updater.rs`, `updater/` | Finding a new version; `download.rs` gets its file and refuses one without the checksum of the release, `install.rs` puts it in place, and `rollback.rs` brings the old one back when it cannot start. An app for all users of a Windows PC gets the installer instead, which asks for an administrator, and has no way back |
-| `file_type.rs`, `instance.rs` | `.freeink` files and the icon in Explorer, and one running app at a time |
+| `file_type.rs`, `instance.rs` | `.freeink` files, the "Open with" menus of PDF and Word files and the icon in Explorer, and one running app at a time. What the Mac opens is in `Info.plist` in the [release workflow](../.github/workflows/rust-release.yml), and for the Store in the manifest |
 
 ## Keep it tidy
 

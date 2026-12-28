@@ -165,6 +165,7 @@ async function windows([oldSetup,feed]){
   spawn(program,[],{detached:true,stdio:'ignore'}).unref();
   await until('the shortcut starts the new app',()=>processes('FreeInk').includes(native),60);
   assert.match(powershell("(Get-ItemProperty 'Registry::HKEY_CLASSES_ROOT\\.freeink').'(default)'").stdout,/FreeInk\.Notebook/,'files stay with the installed app');
+  assert(inMenus(),'PDF and Word files can be opened with the new app');
   await wait(3000);assert.equal((await savedNotes(database)).notes.length,notes.length+1,'nothing is moved twice');
   powershell("Get-Process FreeInk | ForEach-Object { [void]$_.CloseMainWindow() }");
   await until('the new app closes',()=>!processes('FreeInk').length,30);
@@ -206,16 +207,21 @@ async function native([older,newer]){
   fs.writeFileSync(file,JSON.stringify({app:'FreeInk',version:2,note:{title:'Từ Explorer',pages:[{template:'ruled',items:[]}]}}));
   powershell(`Start-Process '${file}'`);
   await until('a double-clicked file opens',async()=>(await savedNotes(database)).notes.some(n=>n.title==='Từ Explorer'),60);
-  assert(forPdfs(),'PDFs can be opened with it');
+  assert(inMenus(),'PDF and Word files can be opened with it');
   powershell(`(Get-Process -Id ${app.pid}).CloseMainWindow()`);
   await until('the app closes',()=>ended,30);
   await until('the newer app is in place',()=>sha(program)===sha(newer),60);
   // The first start of a version tells Windows to draw its icon, or shortcuts would keep the old one.
   const icons="'HKCU:\\Software\\Classes\\FreeInk.Native'";
   powershell(`Set-ItemProperty ${icons} IconsOf 0.0.1`);
+  // Another program has the .freeink files, as the old app does on many computers.
+  powershell(`$c='HKCU:\\Software\\Classes'; New-Item -Force -Value '"C:\\Windows\\notepad.exe" "%1"' "$c\\Other.App\\shell\\open\\command"; Set-Item "$c\\.freeink" Other.App
+    foreach($type in '.pdf','.docx'){Remove-ItemProperty "$c\\$type\\OpenWithProgids" FreeInk.Native}`);
   const again=spawn(program,[],{stdio:'inherit',env});let stopped=false;again.once('exit',()=>stopped=true);
   await until('Windows is told about the icon',()=>/\d/.test(powershell(`(Get-ItemProperty ${icons}).IconsOf`).stdout.replace('0.0.1','')),30);
   await wait(6000);assert(!stopped,'the updated app runs');picture('8-native-updated');
+  assert(inMenus(),'the menus have it, whoever has the .freeink files');
+  assert.match(powershell("(Get-Item 'HKCU:\\Software\\Classes\\.freeink').GetValue('')").stdout,/Other\.App/,'and those stay there');
   const kept=program+'.bak';assert(!fs.existsSync(kept),'the older app is not needed any more');
   again.kill();await until('the updated app ends',()=>stopped,30);
   // As on a PC that the newer app does not support.
@@ -225,7 +231,23 @@ async function native([older,newer]){
   console.log('The native app updated itself.');update.server.close();
 }
 
-const forPdfs=()=>powershell("(Get-Item 'HKCU:\\Software\\Classes\\.pdf\\OpenWithProgids').Property").stdout.includes('FreeInk.Native');
+/** Whether Explorer offers the app under "Open with" for PDF and Word files: both or none. */
+const inMenus=()=>{
+  const names=powershell(`Add-Type -TypeDefinition @'
+using System; using System.Runtime.InteropServices;
+[ComImport,Guid("F04061AC-1659-4A3F-A954-775AA57FC083"),InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+public interface IProgram { void GetName([MarshalAs(UnmanagedType.LPWStr)] out string path); }
+[ComImport,Guid("973810AE-9599-4B88-9E4D-6EE98C9552DA"),InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+public interface IPrograms { [PreserveSig] int Next(uint count,out IProgram program,out uint got); }
+public class Menu { [DllImport("shell32.dll",CharSet=CharSet.Unicode,PreserveSig=false)] static extern void SHAssocEnumHandlers(string type,int recommended,out IPrograms all);
+  public static void Show(string type){ IPrograms all; IProgram one; uint got; string path; SHAssocEnumHandlers(type,1,out all);
+    while(all.Next(1,out one,out got)==0&&got==1){ one.GetName(out path); Console.WriteLine(type+" "+path); } } }
+'@
+    [Menu]::Show('.pdf'); [Menu]::Show('.docx')`).stdout;
+  console.log(names);
+  const [pdf,docx]=['pdf','docx'].map(type=>new RegExp(`^\\.${type} .*FreeInk\\.exe`,'im').test(names));
+  assert.equal(pdf,docx,'PDF and Word files alike');return pdf;
+};
 const install=(file,...how)=>spawnSync(path.resolve(file),['/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',...how]).status;
 
 /** Install the native app, use it, install it again while it is open, and uninstall it. */
@@ -253,7 +275,7 @@ async function setup([file,older]){
   powershell(`Start-Process '${note}'`);
   const arrived=async()=>(await savedNotes(database)).notes.some(n=>n.title==='Đã cài đặt');
   await until('a double-clicked file opens',arrived,60);await wait(1500);picture('2-installed');
-  assert(forPdfs(),'PDFs can be opened with it');
+  assert(inMenus(),'PDF and Word files can be opened with it');
 
   const before=fs.statSync(program).ctimeMs;
   assert.equal(install(file),0,'installs over an open app');
@@ -262,7 +284,7 @@ async function setup([file,older]){
   const uninstall=path.join(path.dirname(program),'unins000.exe');
   assert.equal(spawnSync(uninstall,['/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART']).status,0);
   await until('nothing is left of the app',()=>!fs.existsSync(path.dirname(program))&&!fs.existsSync(shortcut)&&!listed()&&!running(),60);
-  assert(!forPdfs(),'PDFs are no longer offered to it');
+  assert(!inMenus(),'PDF and Word files are no longer offered to it');
   assert(await arrived(),'uninstalling keeps the notes');
   await everybody(file,older,database);
 }
