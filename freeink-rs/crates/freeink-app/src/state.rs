@@ -218,6 +218,9 @@ pub struct FreeInkApp {
     pub zoom: f32,
     /// Pages are redrawn at the new size once zooming pauses.
     pub zoomed_at: Instant,
+    /// How long a frame draws pages that come into view. With none, as in some tests, they come in
+    /// as many steps as on the slowest computer.
+    pub page_time: Duration,
     pub page_turn: Option<PageTurn>,
     /// All pages at once instead of the page area.
     pub overview: Option<overview::Overview>,
@@ -508,6 +511,7 @@ impl FreeInkApp {
             ruler_side: None,
             zoom: 1.0,
             zoomed_at: now,
+            page_time: Duration::from_millis(8),
             page_turn: None,
             overview: None,
             pulled: 0.,

@@ -209,7 +209,9 @@ impl FreeInkApp {
     pub(super) fn add_drawn(&mut self, ctx: &egui::Context, items: Vec<Item>) {
         let items: Vec<_> = items.into_iter().map(Arc::new).collect();
         let tpl = self.current_page().template;
-        if let Some(view) = self.views.get_mut(&self.current_page_idx) {
+        let view = self.views.get_mut(&self.current_page_idx);
+        // A page that was drawn only in part comes with the new items when it is shown next.
+        if let Some(view) = view.and_then(|view| (!view.finish()).then_some(view)) {
             for item in &items {
                 if let Some(rect) = view.surface.commit_stroke(item, tpl) {
                     view.upload(ctx, rect);

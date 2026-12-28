@@ -5,7 +5,7 @@ use egui::{Color32, Pos2, Rect, Sense, Stroke, Vec2};
 use freeink_core::{line_ink, parse_rgba8, Item, ResizeHandle};
 use freeink_ink::{dashes, outline, InkTool, RawSample, SmoothingLevel, StrokeStyle};
 use freeink_input::{InputSource, PointerEvent, PointerPhase};
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
 mod gesture;
 mod marking;
@@ -346,7 +346,7 @@ fn draw_canvas(app: &mut FreeInkApp, ctx: &egui::Context, fit: bool) {
                     app.finish_gesture(ctx);
                 }
             }
-            let by = Instant::now() + Duration::from_millis(8);
+            let by = Instant::now() + app.page_time;
             let moving = moved || app.page_turn.is_some();
             app.prepare_page(ctx, app.current_page_idx, by, moving);
             if let Some(buf) = app.live_stroke.as_ref().filter(|_| sampled) {

@@ -1,8 +1,12 @@
-# FreeInk 1.30.0
+# FreeInk 1.30.1
 
 [Tiếng Việt](#tiếng-việt) · [All versions](https://freeink.huythedev.com/changelog.html) · [How to update](https://freeink.huythedev.com/upgrade.html)
 
-## Smoother pages, fewer clicks
+## Fixed: a stroke right after zooming could close the app
+
+In 1.30.0, a very quick stroke or shape on a page full of ink could close FreeInk while the page was getting sharp after zooming. The note was saved, but not that last stroke. **If you have 1.30.0, please update.**
+
+## New in 1.30: smoother pages, fewer clicks
 
 - **Scrolling fast stays smooth on pages full of ink.** On a page with 1,600 strokes, two frames of three came too late, and the longest took 45 ms. Now none is late, and the longest takes 10 ms. While you scroll very fast, the ink of a full page may appear in steps.
 - **One click takes the eraser or the shapes.** Click again to choose the kind.
@@ -52,11 +56,11 @@ Good to know: FreeInk 1.10.0 and older show texts in the usual font. Highlights 
 
 | Your setup | What to do |
 | --- | --- |
-| New on Windows 10/11 x64 | Install `FreeInk-1.30.0-setup.exe`. |
-| Windows, without installing | Open `FreeInk-1.30.0-rust-windows-x64.exe` directly. |
+| New on Windows 10/11 x64 | Install `FreeInk-1.30.1-setup.exe`. |
+| Windows, without installing | Open `FreeInk-1.30.1-rust-windows-x64.exe` directly. |
 | FreeInk 1.0.1 or older on Windows | Choose **Updates → Download update → Restart to update** in the old app to copy your notes. |
-| FreeInk 1.0.1 or older from an MSI | [Back up your notes](https://freeink.huythedev.com/upgrade.html#manual), install `FreeInk-1.30.0-setup.exe` and open your backup. |
-| Apple silicon Mac | Open `FreeInk-1.30.0-rust-macos-arm64.dmg` and drag FreeInk to Applications. Notes from 1.0.1 or older: [back them up](https://freeink.huythedev.com/upgrade.html#manual) first. |
+| FreeInk 1.0.1 or older from an MSI | [Back up your notes](https://freeink.huythedev.com/upgrade.html#manual), install `FreeInk-1.30.1-setup.exe` and open your backup. |
+| Apple silicon Mac | Open `FreeInk-1.30.1-rust-macos-arm64.dmg` and drag FreeInk to Applications. Notes from 1.0.1 or older: [back them up](https://freeink.huythedev.com/upgrade.html#manual) first. |
 | Intel Mac | Use the [1.0.1 universal build](https://github.com/freeink-app/freeink/releases/tag/v1.0.1). |
 | Native 1.0.2 or newer | Check **••• → Updates** or wait for the automatic update. |
 
@@ -64,7 +68,11 @@ Your computer may warn you the first time: [this is what to click](https://freei
 
 ## Tiếng Việt
 
-**Trang mượt hơn, ít phải bấm hơn**
+**Đã sửa: viết ngay sau khi phóng to có thể làm app tự đóng**
+
+Ở bản 1.30.0, nếu bạn chấm hay gạch một nét thật nhanh trên trang dày nét, đúng lúc trang đang nét lại sau khi phóng to, FreeInk có thể tự đóng. Ghi chú vẫn được lưu, chỉ mất nét cuối đó. **Nếu đang dùng 1.30.0, bạn nên cập nhật.**
+
+**Mới trong 1.30: trang mượt hơn, ít phải bấm hơn**
 
 - **Lướt nhanh vẫn mượt trên trang dày nét.** Trên trang 1.600 nét, trước đây cứ ba khung hình thì hai khung bị trễ, lâu nhất 45 ms. Giờ không khung nào trễ, lâu nhất 10 ms. Khi lướt rất nhanh, nét của trang dày có thể hiện ra dần.
 - **Bấm một lần là lấy được tẩy hoặc hình dạng.** Bấm lần nữa để chọn kiểu.
