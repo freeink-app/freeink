@@ -1,7 +1,7 @@
 //! All pages of the note at once, instead of the page: a click opens one, a drag moves it, and
 //! what is chosen can be changed together.
 
-use crate::state::FreeInkApp;
+use crate::state::{FreeInkApp, PageView};
 use crate::ui::{
     bar, bold, draw_lines, menu_arrow, menu_title, muted, papers, primary, roomy_menu, BLUE,
 };
@@ -68,9 +68,18 @@ fn actions(app: &mut FreeInkApp, ui: &mut egui::Ui, count: usize) {
     let paper = Button::new(menu_title(app.t("Paper"))).stroke(Stroke::NONE);
     let menu = egui::menu::menu_custom_button(ui, paper, |ui| {
         roomy_menu(ui);
-        if let Some(paper) = papers(ui, app.lang, None) {
-            app.set_chosen_paper(paper);
-            ui.close_menu();
+        let chosen = app.overview.as_ref().map(|o| o.chosen.clone());
+        let pages: Vec<_> = chosen.unwrap_or_default().into_iter().collect();
+        let Some(first) = pages.first().map(|&i| &app.current_note().pages[i]) else {
+            return ui.close_menu();
+        };
+        let (paper, landscape) = (first.template, first.landscape);
+        let mut side = landscape;
+        crate::ui::page_bar::orientation(app, ui, &mut side);
+        ui.add_space(4.);
+        let kind = papers(ui, app.lang, Some(paper));
+        if kind.is_some() || side != landscape {
+            app.set_paper(&pages, kind, Some(side).filter(|side| *side != landscape));
         }
     });
     menu_arrow(ui, &menu.response);
@@ -259,7 +268,7 @@ fn page(
         .is_some_and(|dragged| dragged == idx || (chosen && overview.chosen.contains(&dragged)));
     let shade = if is_away { 0.35 } else { 1. };
     crate::ui::paper(ui, sheet);
-    draw_picture(app, ui.painter(), idx, sheet, shade);
+    draw_picture(app.views.get(&idx), ui.painter(), sheet, shade);
     let edge = if chosen {
         Some(3_f32)
     } else if app.current_page_idx == idx || resp.hovered() {
@@ -343,8 +352,7 @@ fn page(
     }
 }
 
-fn draw_picture(app: &FreeInkApp, p: &egui::Painter, idx: usize, sheet: Rect, opacity: f32) {
-    let view = app.views.get(&idx);
+pub fn draw_picture(view: Option<&PageView>, p: &egui::Painter, sheet: Rect, opacity: f32) {
     if let Some(picture) = view.and_then(|view| view.texture.as_ref()) {
         let all = Rect::from_min_max(Pos2::ZERO, pos2(1., 1.));
         let color = Color32::WHITE.gamma_multiply(opacity);
@@ -446,7 +454,7 @@ fn drag(
     let sheet = Rect::from_min_size(pos + vec2(10., 10.), size);
     let edge = Stroke::new(1.5_f32, accent);
     p.rect(sheet, 2., Color32::WHITE, edge, StrokeKind::Outside);
-    draw_picture(app, &p, idx, sheet, 1.);
+    draw_picture(app.views.get(&idx), &p, sheet, 1.);
     if count > 1 {
         p.circle_filled(sheet.right_top(), 12., BLUE);
         let white = Color32::WHITE;

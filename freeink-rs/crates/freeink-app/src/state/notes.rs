@@ -322,6 +322,7 @@ impl FreeInkApp {
         self.selection.clear();
         self.resources.images.clear();
         self.resources.pdfs.clear();
+        self.thumbs.clear();
         self.pan = Vec2::ZERO;
         if let (Ok(st), Some(id)) = (&self.store, &self.notes[idx].id) {
             let _ = st.remember("current_note_id", id);
@@ -386,10 +387,14 @@ impl FreeInkApp {
     }
 
     pub fn create_note(&mut self, title: String, template: PageTemplate) {
+        self.create_note_on(title, template, false);
+    }
+
+    pub fn create_note_on(&mut self, title: String, template: PageTemplate, landscape: bool) {
         if !self.leave_word() {
             return;
         }
-        let note = Note::new(
+        let mut note = Note::new(
             new_id(),
             if title.trim().is_empty() {
                 "Untitled note".into()
@@ -399,6 +404,7 @@ impl FreeInkApp {
             template,
             now_ms(),
         );
+        note.pages[0].landscape = landscape;
         self.add_note(note);
         self.show_toast(self.t("New note created"), None, None);
     }

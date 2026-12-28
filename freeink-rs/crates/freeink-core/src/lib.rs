@@ -24,8 +24,8 @@ pub use image_tools::{
 };
 pub use model::{
     ErasureMask, Item, LibraryBackupEnvelope, Limits, MaskPoint, Note, NoteFiles, Page,
-    PageTemplate, PdfPage, ShapeKind, SingleNoteEnvelope, WordFile, LIMITS, MAX_PAGE_H, PAGE_H,
-    PAGE_W,
+    PageTemplate, PdfPage, ShapeKind, SingleNoteEnvelope, WordFile, LANDSCAPE_H, LIMITS,
+    MAX_PAGE_H, PAGE_H, PAGE_W,
 };
 pub use runtime::{
     check_files, erase_items, fitted_image, parse_backup, parse_page_range, stroke_bounds,

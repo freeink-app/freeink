@@ -201,7 +201,7 @@ impl FreeInkApp {
         let only_command = !(i.modifiers.mac_cmd && i.modifiers.ctrl);
         if i.modifiers.command && only_command && i.key_pressed(egui::Key::F) {
             self.commit_text_edit();
-            (self.sidebar_open, self.to_search) = (true, true);
+            (self.sidebar_open, self.sidebar_pages, self.to_search) = (true, false, true);
             return;
         }
         if i.modifiers.command && i.key_pressed(egui::Key::N) {
@@ -455,7 +455,7 @@ impl FreeInkApp {
         if self.shown.0 != self.current_note().id {
             self.note_shown(ctx); // opened in the sidebar just now
         }
-        canvas::draw_canvas_and_status(self, ctx);
+        canvas::draw_page_area(self, ctx);
     }
 }
 

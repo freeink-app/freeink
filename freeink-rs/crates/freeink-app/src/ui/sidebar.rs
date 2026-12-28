@@ -2,12 +2,13 @@ use crate::state::{new_id, now_ms, FreeInkApp, Naming};
 use crate::ui::folders::{drop_note, folder_icon, folder_row, move_menu, FolderAction};
 use crate::ui::tabs::title_of;
 use crate::ui::{
-    bar, bold, field, hint, icon_button, muted, paper_preview, primary, FOOT_HEIGHT, HEAD_HEIGHT,
+    bar, bold, choices, field, hint, icon_button, muted, paper_preview, primary, HEAD_HEIGHT,
 };
 use egui::{vec2, Align, Color32, Layout, Margin, RichText};
 use freeink_core::duplicate_page;
 
 pub fn draw_sidebar(app: &mut FreeInkApp, ctx: &egui::Context) {
+    app.thumbs.shown = 0..0; // until the list says which
     let ease = egui::emath::easing::cubic_out;
     let shown =
         ctx.animate_bool_with_easing(egui::Id::new("sidebar_shown"), app.sidebar_open, ease);
@@ -59,7 +60,7 @@ fn contents(app: &mut FreeInkApp, ctx: &egui::Context, ui: &mut egui::Ui) {
             });
         });
     egui::TopBottomPanel::bottom("sidebar_foot")
-        .exact_height(FOOT_HEIGHT)
+        .exact_height(50.)
         .frame(bar(ctx))
         .show_inside(ui, |ui| foot(app, ui));
     let body = egui::Frame::NONE.inner_margin(Margin {
@@ -70,7 +71,20 @@ fn contents(app: &mut FreeInkApp, ctx: &egui::Context, ui: &mut egui::Ui) {
     });
     egui::CentralPanel::default()
         .frame(body)
-        .show_inside(ui, |ui| notes(app, ui));
+        .show_inside(ui, |ui| {
+            if app.is_home() {
+                return notes(app, ui);
+            }
+            let names = ["Notes", "Pages"].map(|name| app.t(name));
+            let modes = [false, true].into_iter().zip(names);
+            let wide = Layout::top_down_justified(Align::Min);
+            ui.with_layout(wide, |ui| choices(ui, &mut app.sidebar_pages, modes));
+            ui.add_space(4.);
+            match app.sidebar_pages {
+                true => crate::ui::pages::draw_pages(app, ui),
+                false => notes(app, ui),
+            }
+        });
 }
 
 fn foot(app: &mut FreeInkApp, ui: &mut egui::Ui) {

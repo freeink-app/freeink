@@ -1694,7 +1694,7 @@ dependencies = [
 
 [[package]]
 name = "freeink-app"
-version = "1.30.2"
+version = "1.31.0"
 dependencies = [
  "arboard",
  "eframe",
@@ -1731,7 +1731,7 @@ dependencies = [
 
 [[package]]
 name = "freeink-core"
-version = "1.30.2"
+version = "1.31.0"
 dependencies = [
  "base64 0.22.1",
  "freeink-ink",
@@ -1743,7 +1743,7 @@ dependencies = [
 
 [[package]]
 name = "freeink-ink"
-version = "1.30.2"
+version = "1.31.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -1751,7 +1751,7 @@ dependencies = [
 
 [[package]]
 name = "freeink-input"
-version = "1.30.2"
+version = "1.31.0"
 dependencies = [
  "block2 0.6.2",
  "freeink-ink",
@@ -1764,7 +1764,7 @@ dependencies = [
 
 [[package]]
 name = "freeink-io"
-version = "1.30.2"
+version = "1.31.0"
 dependencies = [
  "base64 0.22.1",
  "directories",
@@ -1799,7 +1799,7 @@ dependencies = [
 
 [[package]]
 name = "freeink-render"
-version = "1.30.2"
+version = "1.31.0"
 dependencies = [
  "base64 0.22.1",
  "cosmic-text",
@@ -1832,7 +1832,7 @@ dependencies = [
 
 [[package]]
 name = "freeink-word"
-version = "1.30.2"
+version = "1.31.0"
 dependencies = [
  "betteroffice-docx-edit",
  "betteroffice-docx-layout",

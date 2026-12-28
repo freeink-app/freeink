@@ -111,8 +111,12 @@ fn ink_can_be_drawn_in_a_cell_and_beside_a_long_paragraph() {
 fn a_page_is_drawn_without_its_ink() {
     let mut session = open(BODY);
     session.draw(0, &[vec![line(300.0, 500.0)]]).unwrap();
-    session.paint(0, 2.0);
+    // A small picture does not take the place of the large one.
+    session.paint(0, 2.0, false);
+    session.paint(0, 0.2, true);
     let page = session.view().unwrap().wait().unwrap();
+    let small = session.view().unwrap().wait().unwrap();
+    assert!(small.width < page.width / 9);
     let (width, height) = session.view().unwrap().page_size(0);
     assert_eq!(page.width, (width * 2.0).ceil() as u32);
     assert_eq!(page.height, (height * 2.0).ceil() as u32);
@@ -128,7 +132,7 @@ fn a_page_is_drawn_without_its_ink() {
     let color = Change::Highlight(Some("#00FF00".into()));
     session.format(&from, &to, &color).unwrap();
     session.layout().unwrap();
-    session.paint(0, 1.7);
+    session.paint(0, 1.7, false);
     let view = session.view().unwrap();
     let (page, area) = (view.wait().unwrap(), view.boxes(&from, &to)[0].1);
     let [left, right, middle] =
@@ -198,7 +202,7 @@ fn a_printed_page_looks_like_the_one_on_the_screen() {
             let printed = render_page(page, 1.0, paper, &mut resources).unwrap();
             session.show(i..i + 1).unwrap();
             let (width, _) = session.view().unwrap().page_size(i);
-            session.paint(i, 815.9 / width as f32); // rounded up
+            session.paint(i, 815.9 / width as f32, false); // rounded up
             let seen = session.view().unwrap().wait().unwrap();
             assert_eq!(seen.width, 816);
             let (printed, seen) = (darkness(printed.data()), darkness(&seen.pixels));
@@ -224,7 +228,7 @@ fn letters_in_a_text_box_have_a_font_too() {
             r#"<w:p><w:r><mc:AlternateContent xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"><mc:Choice Requires="wps"><w:drawing><wp:anchor xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" distT="0" distB="0" distL="0" distR="0" simplePos="0" relativeHeight="1" behindDoc="0" locked="0" layoutInCell="1" allowOverlap="1"><wp:simplePos x="0" y="0"/><wp:positionH relativeFrom="page"><wp:posOffset>1000000</wp:posOffset></wp:positionH><wp:positionV relativeFrom="page"><wp:posOffset>1000000</wp:posOffset></wp:positionV><wp:extent cx="1500000" cy="700000"/><wp:wrapNone/><wp:docPr id="1" name="Box"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.microsoft.com/office/word/2010/wordprocessingShape"><wps:wsp xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape"><wps:cNvSpPr txBox="1"/><wps:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="1500000" cy="700000"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></wps:spPr><wps:txbx><w:txbxContent><w:p><w:r><w:t>{letters}</w:t></w:r></w:p></w:txbxContent></wps:txbx><wps:bodyPr/></wps:wsp></a:graphicData></a:graphic></wp:anchor></w:drawing></mc:Choice></mc:AlternateContent></w:r></w:p>"#
         );
         let mut session = open(&xml);
-        session.paint(0, 1.0);
+        session.paint(0, 1.0, false);
         session.view().unwrap().wait().unwrap().pixels
     };
     assert!(picture("⇐⇐") != picture("⇒⇒"));

@@ -162,7 +162,12 @@ impl Monkey {
         match self.random.next(6) {
             0 => self.app.duplicate_chosen(),
             1 => self.app.delete_chosen(),
-            2 => self.app.set_chosen_paper(PageTemplate::Graph),
+            2 => {
+                let pages: Vec<_> = some.into_iter().collect();
+                let side = [None, Some(true), Some(false)][self.random.next(3)];
+                self.app.set_paper(&pages, Some(PageTemplate::Graph), side);
+                self.app.sidebar_pages = !self.app.sidebar_pages;
+            }
             3 => self.app.insert_page(self.random.next(count + 1)),
             _ => self.app.move_pages(&some, self.random.next(count + 1)),
         }

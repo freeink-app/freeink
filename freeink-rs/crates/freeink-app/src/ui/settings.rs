@@ -1,5 +1,6 @@
 //! The window with all settings: a list of groups on the left, and what is in one on the right.
 
+use crate::canvas::Cursor;
 use crate::state::{ActiveTool, FreeInkApp};
 use crate::ui::icons::{self, Icon};
 use crate::ui::{bold, choices, modals::dialog, motion, muted, secondary, update};
@@ -217,6 +218,16 @@ fn writing(app: &mut FreeInkApp, ui: &mut Ui) {
     row(ui, Icon::Pressure, name.clone(), about, |ui| {
         switch(ui, &mut app.pressure, &name);
     });
+    gap(ui);
+    heading(ui, Icon::Target, app.t("Pointer over the page"), None);
+    let cursors = [
+        (Cursor::Tool, "Like the tool"),
+        (Cursor::Dot, "Dot"),
+        (Cursor::Cross, "Cross"),
+        (Cursor::Arrow, "Arrow"),
+    ];
+    let cursors = cursors.map(|(cursor, name)| (cursor, app.t(name)));
+    choices(ui, &mut app.cursor, cursors);
     gap(ui);
     heading(
         ui,

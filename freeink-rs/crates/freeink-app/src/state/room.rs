@@ -356,6 +356,7 @@ impl FreeInkApp {
                     .map_or_else(|| Some(new_id()), |p| p.id.clone()),
                 template: first.template,
                 items: Vec::new(),
+                landscape: first.landscape,
                 pdf,
                 printed_height: None,
             }

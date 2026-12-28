@@ -1,12 +1,12 @@
 use crate::state::{ActiveTool, FreeInkApp, PAGE_MARGIN};
 use crate::ui::tour::mark;
-use crate::ui::{arrow_button, bar, divider, menu_arrow, menu_title, sign_button, FOOT_HEIGHT};
 use egui::{Color32, Pos2, Rect, Sense, Stroke, Vec2};
 use freeink_core::{line_ink, parse_rgba8, Item, ResizeHandle};
 use freeink_ink::{dashes, outline, InkTool, RawSample, SmoothingLevel, StrokeStyle};
 use freeink_input::{InputSource, PointerEvent, PointerPhase};
 use std::time::Instant;
 
+mod cursor;
 mod gesture;
 mod marking;
 mod ruler;
@@ -14,152 +14,36 @@ mod selection;
 mod text_box;
 mod word_text;
 
+pub use cursor::Cursor;
 use gesture::pointer_events;
 pub use marking::Marking;
 pub use ruler::{Ruler, Side};
 use selection::SELECTED;
 pub use word_text::{word_text_id, WordText};
 
-fn paper_menu(app: &mut FreeInkApp, ui: &mut egui::Ui) {
-    let current_tpl = app.current_page().template;
-    let paper_label = menu_title(app.t("Paper"));
-    let has_paper = app.current_page().pdf.is_none();
-    let paper = |ui: &mut egui::Ui| {
-        crate::ui::roomy_menu(ui);
-        if let Some(paper) = crate::ui::papers(ui, app.lang, Some(current_tpl)) {
-            if current_tpl != paper {
-                app.push_history();
-                app.current_page_mut().template = paper;
-                app.mark_changed();
-                app.rebuild_page();
-            }
-            ui.close_menu();
+/// The page area, or all pages in its place.
+pub fn draw_page_area(app: &mut FreeInkApp, ctx: &egui::Context) {
+    let is_busy = match app.overview {
+        Some(_) => {
+            crate::ui::overview::draw_overview(app, ctx);
+            false
         }
-        ui.separator();
-        if ui.button(app.t("Apply to all pages")).clicked() {
-            app.push_history();
-            let pages = app.current_note_mut().pages.iter_mut();
-            for p in pages.filter(|p| p.pdf.is_none()) {
-                p.template = current_tpl;
-            }
-            app.mark_changed();
-            app.rebuild_all_pages();
-            ui.close_menu();
-        }
+        None => draw_canvas(app, ctx),
     };
-    ui.add_enabled_ui(has_paper, |ui| {
-        let button = egui::Button::new(paper_label).stroke(Stroke::NONE);
-        let menu = egui::menu::menu_custom_button(ui, button, paper);
-        menu_arrow(ui, &menu.response);
-    });
-}
-
-pub fn draw_canvas_and_status(app: &mut FreeInkApp, ctx: &egui::Context) {
-    let fit = draw_status(app, ctx);
-    match app.overview {
-        Some(_) => crate::ui::overview::draw_overview(app, ctx),
-        None => draw_canvas(app, ctx, fit),
+    if !is_busy && app.prepare_thumb(ctx) {
+        ctx.request_repaint();
     }
 }
 
-/// The bar below the page. Returns whether the page should fit into the window.
-fn draw_status(app: &mut FreeInkApp, ctx: &egui::Context) -> bool {
-    if app.is_bare() {
-        return false;
-    }
-    let mut fit = false;
-    egui::TopBottomPanel::bottom("freeink_statusbar")
-        .exact_height(FOOT_HEIGHT)
-        .frame(bar(ctx))
-        .show(ctx, |ui| {
-            mark(ui, "Pages", ui.max_rect());
-            ui.horizontal_centered(|ui| {
-                let compact = ui.available_width() < 630.;
-                if compact {
-                    ui.spacing_mut().item_spacing.x = 4.;
-                    ui.spacing_mut().button_padding.x = 7.;
-                }
-                let total = app.current_note().pages.len();
-                let cur = app.current_page_idx + 1;
-                if arrow_button(ui, -1., cur > 1, app.t("Previous page")) {
-                    app.turn_to_page(app.current_page_idx - 1);
-                }
-                let number = if compact {
-                    format!("{cur} / {total}")
-                } else {
-                    format!("{}  {cur} / {total}", app.t("Page"))
-                };
-                let corners = ui.visuals().widgets.inactive.corner_radius;
-                let all = egui::Button::new(number).corner_radius(corners);
-                let all = all.selected(app.overview.is_some());
-                let hint = format!("{}   G", app.t("Show all pages"));
-                if ui.add(all).on_hover_text(hint).clicked() {
-                    app.toggle_overview();
-                }
-                if arrow_button(ui, 1., cur < total, app.t("Next page")) {
-                    app.turn_to_page(app.current_page_idx + 1);
-                }
-                if app.word.is_some() {
-                    // The text makes its pages, and the paper is that of Word.
-                } else if ui
-                    .button(if compact {
-                        "+".into()
-                    } else {
-                        format!("+  {}", app.t("Add page"))
-                    })
-                    .on_hover_text(app.t("Add page"))
-                    .clicked()
-                {
-                    app.add_page();
-                    app.turn_to_page(app.current_note().pages.len() - 1);
-                }
-
-                if app.overview.is_some() {
-                    return; // its own bar has the rest
-                }
-                if app.word.is_none() {
-                    divider(ui);
-                    paper_menu(app, ui);
-                }
-
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    fit = ui.button(app.t("Fit")).clicked();
-                    if sign_button(ui, true, true, app.t("Zoom in")) {
-                        app.set_zoom(app.zoom + 0.15);
-                    }
-                    if ui
-                        .add(egui::Button::new(format!("{:.0}%", app.zoom * 100.)).frame(false))
-                        .on_hover_text("100%")
-                        .clicked()
-                    {
-                        app.set_zoom(1.);
-                        app.pan.x = 0.;
-                    }
-                    if sign_button(ui, false, true, app.t("Zoom out")) {
-                        app.set_zoom(app.zoom - 0.15);
-                    }
-                });
-            });
-        });
-    fit
-}
-
-fn draw_canvas(app: &mut FreeInkApp, ctx: &egui::Context, fit: bool) {
+/// Returns whether it had pages to draw.
+fn draw_canvas(app: &mut FreeInkApp, ctx: &egui::Context) -> bool {
+    let mut is_busy = false;
     egui::CentralPanel::default()
         .frame(egui::Frame::NONE.fill(ctx.style().visuals.faint_bg_color))
         .show(ctx, |ui| {
             let avail = ui.available_rect_before_wrap();
             app.view_size = avail.size();
             mark(ui, "Page", avail);
-            if fit {
-                let (width, height) = app.page_size(app.current_page_idx);
-                app.set_zoom(
-                    ((avail.width() - 44.) / width as f32)
-                        .min((avail.height() - 44.) / height as f32),
-                );
-                app.pan.x = 0.;
-                app.go_to_page(app.current_page_idx);
-            }
             let resp = ui.allocate_rect(avail, Sense::click_and_drag());
 
             // Two fingers move and zoom the page. The first one may have begun to draw just before.
@@ -378,6 +262,8 @@ fn draw_canvas(app: &mut FreeInkApp, ctx: &egui::Context, fit: bool) {
                 let (id, handle) = app.text_hold(page, pos, (at.x.into(), at.y.into()))?;
                 Some((page, id, handle))
             });
+            // The pointer of a tool that works on the page is drawn at the end, above everything.
+            let mut own_cursor = false;
             if resp.hovered() {
                 ctx.set_cursor_icon(match app.tool {
                     _ if turns || panning => egui::CursorIcon::Grab,
@@ -392,7 +278,10 @@ fn draw_canvas(app: &mut FreeInkApp, ctx: &egui::Context, fit: bool) {
                         }
                     }
                     ActiveTool::Text => egui::CursorIcon::Text,
-                    _ => egui::CursorIcon::Crosshair,
+                    _ => {
+                        own_cursor = !popup_open;
+                        egui::CursorIcon::Default
+                    }
                 });
             }
 
@@ -444,10 +333,12 @@ fn draw_canvas(app: &mut FreeInkApp, ctx: &egui::Context, fit: bool) {
             }
             // One spare page per frame, but not in one that had to draw a page in view, and never while
             // something is drawn. A hand that moves the page needs the next one, too.
-            if app.drawing.is_none()
-                && (drawn || near.into_iter().any(|i| app.prepare_spare_page(ctx, i)))
-            {
-                ctx.request_repaint();
+            is_busy = drawn;
+            if app.drawing.is_none() {
+                is_busy = drawn || near.into_iter().any(|i| app.prepare_spare_page(ctx, i));
+                if is_busy {
+                    ctx.request_repaint();
+                }
             }
 
             // What the pixel eraser will take away
@@ -538,6 +429,14 @@ fn draw_canvas(app: &mut FreeInkApp, ctx: &egui::Context, fit: bool) {
             app.show_text_box(ui, avail, page_rect);
             app.draw_word_text(ui, rect_of);
 
+            if let Some(at) = app.hand_at(ctx).filter(|_| own_cursor) {
+                let own = app.own_tool.filter(|_| app.drawing.is_some());
+                let painter = ui.painter().with_clip_rect(avail);
+                let icon = app.draw_cursor(&painter, own.unwrap_or(app.tool), at);
+                ctx.set_cursor_icon(icon);
+            }
+
+            crate::ui::page_bar::draw_page_bar(app, ctx, avail);
             crate::ui::float::draw_float(app, ctx, avail);
             if let Some(tool) = app.passing_tool() {
                 draw_tool_name(ui, tool, &app.t(tool.name()), app.hand_at(ctx), avail);
@@ -563,6 +462,7 @@ fn draw_canvas(app: &mut FreeInkApp, ctx: &egui::Context, fit: bool) {
                     });
             }
         });
+    is_busy
 }
 
 impl FreeInkApp {

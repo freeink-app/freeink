@@ -173,6 +173,11 @@ impl WetDrySurface {
         }
     }
 
+    /// Whether all of this page is on it already.
+    pub fn shows(&self, page: &Page) -> bool {
+        self.shown.as_ref().is_some_and(|it| it.same_content(page))
+    }
+
     /// `page` is the width and height of the page.
     pub fn resize(&mut self, scale: f32, page: (f64, f64)) {
         let s = scale.clamp(0.1, 4.0);

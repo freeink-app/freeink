@@ -100,7 +100,7 @@ impl Desk {
     /// Where a point of the current page is on the screen.
     pub fn at(&self, x: f64, y: f64) -> Pos2 {
         let app = &self.app;
-        let canvas = pos2(1420. - app.view_size.x, 920. - 50. - app.view_size.y);
+        let canvas = pos2(1420. - app.view_size.x, 920. - app.view_size.y);
         let idx = app.current_page_idx;
         let left = (app.view_size.x - app.page_size(idx).0 as f32 * app.zoom) / 2.;
         let top = PAGE_MARGIN + app.pan.y + app.page_top(idx);
@@ -234,6 +234,28 @@ fn text_and_ink_of_a_word_file_share_one_history_and_are_saved_in_it() {
     let mut again = Desk::open(&path);
     std::fs::remove_file(&path).unwrap();
     assert_eq!(again.text(), desk.text());
+
+    // The small pages in the sidebar show it, too, and stay beside the large ones.
+    (desk.app.sidebar_open, desk.app.sidebar_pages) = (true, true);
+    let small_ink = |desk: &mut Desk, y: f64| {
+        for _ in 0..200 {
+            desk.settle();
+            let view = desk.app.thumbs.views.get(&0);
+            if let Some(view) = view.filter(|v| v.texture.is_some() && !v.is_waiting()) {
+                let dot = |v: f64| (v * f64::from(view.surface.scale)) as u32;
+                let rows = dot(y) - 1..=dot(y) + 1;
+                let mut dots = rows.map(|y| view.surface.dry.pixel(dot(350.), y).unwrap());
+                return dots.any(|dot| dot.red() < 200);
+            }
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
+        panic!("no small picture");
+    };
+    assert!(small_ink(&mut desk, moved) && !small_ink(&mut desk, 300.));
+    desk.app.tool = ActiveTool::Pen;
+    desk.drag(&line.map(|(x, _)| (x, 300.)));
+    desk.settle();
+    assert!(small_ink(&mut desk, 300.) && desk.is_ink(350., 300.));
     assert!((y(&ink(&again)[0]) - moved).abs() < 0.1);
     again.settle();
     assert!(again.is_ink(350., moved));

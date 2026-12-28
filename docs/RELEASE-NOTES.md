@@ -1,8 +1,19 @@
-# FreeInk 1.30.2
+# FreeInk 1.31.0
 
 [Tiếng Việt](#tiếng-việt) · [All versions](https://freeink.huythedev.com/changelog.html) · [How to update](https://freeink.huythedev.com/upgrade.html)
 
-## Notes open faster
+## New in 1.31: pages in the sidebar, landscape paper
+
+- **The sidebar shows your notes or the pages of the open note.** Click **Pages** to see a small picture of each page, and click one to go there.
+- **The bar below the page is gone**, so the page has more room. Paper, page number, new page and zoom are now a few small buttons in the lower right corner.
+- **Choosing paper takes fewer clicks.** All 12 kinds are in one window, for this page or for all pages. It stays open while you try them.
+- **Landscape paper.** Choose Portrait or Landscape there, or when you make a new note. A page with ink further down than landscape paper reaches stays upright, so nothing is lost.
+- **The pointer shows your tool:** a dot in the color and width of your pen, a ring as wide as the eraser, or a small picture of the tool. You can choose a dot, a cross or an arrow instead: **••• → Settings… → Pen and writing**.
+- **Fixed: scrolling stopped for a moment and then jumped** when the second page of a PDF came into view after zooming. That pause took 35 to 51 ms on our test Mac, and now takes 2 ms.
+
+**Update all your computers.** Up to 1.30, FreeInk shows a landscape page upright. Your ink stays as it is.
+
+## Notes open faster since 1.30.2
 
 - **Going to another note or tab takes 1 ms instead of 14 ms** on our test Mac. On a computer with a slow disk, the difference should be larger.
 - **Word files open faster:** a short one in 27 ms instead of 36 ms, and one with a large photo in about 100 ms instead of 145 ms.
@@ -62,17 +73,28 @@ Good to know: FreeInk 1.10.0 and older show texts in the usual font. Highlights 
 
 | Your setup | What to do |
 | --- | --- |
-| New on Windows 10/11 x64 | Install `FreeInk-1.30.2-setup.exe`. |
-| Windows, without installing | Open `FreeInk-1.30.2-rust-windows-x64.exe` directly. |
+| New on Windows 10/11 x64 | Install `FreeInk-1.31.0-setup.exe`. |
+| Windows, without installing | Open `FreeInk-1.31.0-rust-windows-x64.exe` directly. |
 | FreeInk 1.0.1 or older on Windows | Choose **Updates → Download update → Restart to update** in the old app to copy your notes. |
-| FreeInk 1.0.1 or older from an MSI | [Back up your notes](https://freeink.huythedev.com/upgrade.html#manual), install `FreeInk-1.30.2-setup.exe` and open your backup. |
-| Apple silicon Mac | Open `FreeInk-1.30.2-rust-macos-arm64.dmg` and drag FreeInk to Applications. Notes from 1.0.1 or older: [back them up](https://freeink.huythedev.com/upgrade.html#manual) first. |
+| FreeInk 1.0.1 or older from an MSI | [Back up your notes](https://freeink.huythedev.com/upgrade.html#manual), install `FreeInk-1.31.0-setup.exe` and open your backup. |
+| Apple silicon Mac | Open `FreeInk-1.31.0-rust-macos-arm64.dmg` and drag FreeInk to Applications. Notes from 1.0.1 or older: [back them up](https://freeink.huythedev.com/upgrade.html#manual) first. |
 | Intel Mac | Use the [1.0.1 universal build](https://github.com/freeink-app/freeink/releases/tag/v1.0.1). |
 | Native 1.0.2 or newer | Check **••• → Updates** or wait for the automatic update. |
 
 Your computer may warn you the first time: [this is what to click](https://freeink.huythedev.com/guide.html#install). FreeInk cannot open PDFs over 300 MB. PDF text export does not support emoji.
 
 ## Tiếng Việt
+
+**Mới trong 1.31: các trang ở cột trái, giấy ngang**
+
+- **Cột trái hiện danh sách ghi chú hoặc các trang của ghi chú đang mở.** Bấm **Trang** để xem hình nhỏ của từng trang, bấm vào một hình để tới trang đó.
+- **Bỏ thanh ở dưới** để trang giấy rộng hơn. Chọn giấy, số trang, thêm trang và phóng to thu nhỏ giờ là vài nút nhỏ ở góc dưới bên phải.
+- **Chọn giấy ít thao tác hơn.** Cả 12 loại nằm trong một khung, cho trang này hoặc tất cả trang. Khung vẫn mở để bạn thử từng loại.
+- **Giấy ngang.** Chọn Dọc hoặc Ngang ở khung đó, hoặc khi tạo ghi chú mới. Trang có nét nằm thấp hơn mép giấy ngang sẽ giữ khổ dọc để không mất gì.
+- **Con trỏ cho biết công cụ đang dùng:** chấm đúng màu và độ dày của bút, vòng tròn rộng bằng cục tẩy, hoặc hình nhỏ của công cụ. Bạn cũng có thể đổi thành chấm, chữ thập hoặc mũi tên: **••• → Cài đặt… → Bút và nét viết**.
+- **Đã sửa: đang cuộn thì khựng rồi giật** khi trang thứ hai của tệp PDF hiện ra sau khi phóng to. Trên máy Mac thử nghiệm, chỗ khựng đó mất 35 đến 51 ms, giờ còn 2 ms.
+
+**Hãy cập nhật mọi máy của bạn.** Từ bản 1.30 trở về trước, FreeInk hiện trang ngang thành trang dọc. Nét viết vẫn giữ nguyên.
 
 **Mở ghi chú nhanh hơn**
 

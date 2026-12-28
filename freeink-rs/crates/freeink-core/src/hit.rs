@@ -305,6 +305,7 @@ where
     Page {
         id: Some(next_id()),
         template: page.template,
+        landscape: page.landscape,
         pdf: page.pdf.clone(),
         printed_height: None,
         items: page
