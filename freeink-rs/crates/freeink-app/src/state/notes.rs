@@ -3,7 +3,7 @@
 use eframe::egui::{self, Vec2};
 use freeink_core::{HistorySnapshot, Note, PageTemplate};
 use freeink_io::IoError;
-use std::collections::HashMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -166,13 +166,14 @@ impl FreeInkApp {
         let start = Instant::now();
         let writes_word = self.word.as_ref().is_some_and(|w| w.dirty);
         let mut error = self.keep_word().err().map(|e| e.to_string());
+        // In a fixed order: what stays the same is not written again.
         let links = self.linked_files.iter();
-        let changed: Vec<_> = links.filter(|(_, l)| l.dirty).map(|(id, _)| id).collect();
+        let changed: BTreeSet<_> = links.filter(|(_, l)| l.dirty).map(|(id, _)| id).collect();
         if let (Ok(st), Ok(json)) = (&self.store, serde_json::to_string(&changed)) {
             let _ = st.set_meta("changed_links", &json);
         }
         let links = self.linked_files.iter();
-        let versions: HashMap<_, _> = links
+        let versions: BTreeMap<_, _> = links
             .filter_map(|(id, l)| Some((id, l.seen.as_ref()?)))
             .collect();
         if let (Ok(st), Ok(json)) = (&self.store, serde_json::to_string(&versions)) {
@@ -293,7 +294,7 @@ impl FreeInkApp {
         let file = file.ok_or("This note is damaged. It stays untouched in the library.")?;
         // If this ends the app, the next start passes over it.
         if let (Ok(st), Some(id)) = (&self.store, &id) {
-            let _ = st.set_meta(OPENING, id);
+            let _ = st.remember(OPENING, id);
         }
         let word = self.open_word(id, &file).map_err(|e| e.to_string());
         self.forget_opening();
@@ -323,7 +324,7 @@ impl FreeInkApp {
         self.resources.pdfs.clear();
         self.pan = Vec2::ZERO;
         if let (Ok(st), Some(id)) = (&self.store, &self.notes[idx].id) {
-            let _ = st.set_meta("current_note_id", id);
+            let _ = st.remember("current_note_id", id);
         }
         self.show_tab();
         self.rebuild_all_pages();
@@ -352,7 +353,7 @@ impl FreeInkApp {
         if self.shown != (id.clone(), true) {
             if let Ok(st) = &self.store {
                 let id = id.as_deref().filter(|_| !shown);
-                let _ = st.set_meta(OPENING, id.unwrap_or_default());
+                let _ = st.remember(OPENING, id.unwrap_or_default());
             }
             self.shown = (id, shown);
             ctx.request_repaint();
@@ -362,7 +363,7 @@ impl FreeInkApp {
     /// The app ends without a crash.
     pub fn forget_opening(&self) {
         if let Ok(st) = &self.store {
-            let _ = st.set_meta(OPENING, "");
+            let _ = st.remember(OPENING, "");
         }
     }
 

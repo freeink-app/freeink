@@ -1,8 +1,14 @@
-# FreeInk 1.30.1
+# FreeInk 1.30.2
 
 [Tiếng Việt](#tiếng-việt) · [All versions](https://freeink.huythedev.com/changelog.html) · [How to update](https://freeink.huythedev.com/upgrade.html)
 
-## Fixed: a stroke right after zooming could close the app
+## Notes open faster
+
+- **Going to another note or tab takes 1 ms instead of 14 ms** on our test Mac. On a computer with a slow disk, the difference should be larger.
+- **Word files open faster:** a short one in 27 ms instead of 36 ms, and one with a large photo in about 100 ms instead of 145 ms.
+- If you have opened many Word or `.freeink` files, saving while you write takes half as long.
+
+## Fixed in 1.30.1: a stroke right after zooming could close the app
 
 In 1.30.0, a very quick stroke or shape on a page full of ink could close FreeInk while the page was getting sharp after zooming. The note was saved, but not that last stroke. **If you have 1.30.0, please update.**
 
@@ -56,11 +62,11 @@ Good to know: FreeInk 1.10.0 and older show texts in the usual font. Highlights 
 
 | Your setup | What to do |
 | --- | --- |
-| New on Windows 10/11 x64 | Install `FreeInk-1.30.1-setup.exe`. |
-| Windows, without installing | Open `FreeInk-1.30.1-rust-windows-x64.exe` directly. |
+| New on Windows 10/11 x64 | Install `FreeInk-1.30.2-setup.exe`. |
+| Windows, without installing | Open `FreeInk-1.30.2-rust-windows-x64.exe` directly. |
 | FreeInk 1.0.1 or older on Windows | Choose **Updates → Download update → Restart to update** in the old app to copy your notes. |
-| FreeInk 1.0.1 or older from an MSI | [Back up your notes](https://freeink.huythedev.com/upgrade.html#manual), install `FreeInk-1.30.1-setup.exe` and open your backup. |
-| Apple silicon Mac | Open `FreeInk-1.30.1-rust-macos-arm64.dmg` and drag FreeInk to Applications. Notes from 1.0.1 or older: [back them up](https://freeink.huythedev.com/upgrade.html#manual) first. |
+| FreeInk 1.0.1 or older from an MSI | [Back up your notes](https://freeink.huythedev.com/upgrade.html#manual), install `FreeInk-1.30.2-setup.exe` and open your backup. |
+| Apple silicon Mac | Open `FreeInk-1.30.2-rust-macos-arm64.dmg` and drag FreeInk to Applications. Notes from 1.0.1 or older: [back them up](https://freeink.huythedev.com/upgrade.html#manual) first. |
 | Intel Mac | Use the [1.0.1 universal build](https://github.com/freeink-app/freeink/releases/tag/v1.0.1). |
 | Native 1.0.2 or newer | Check **••• → Updates** or wait for the automatic update. |
 
@@ -68,7 +74,13 @@ Your computer may warn you the first time: [this is what to click](https://freei
 
 ## Tiếng Việt
 
-**Đã sửa: viết ngay sau khi phóng to có thể làm app tự đóng**
+**Mở ghi chú nhanh hơn**
+
+- **Chuyển sang ghi chú hoặc thẻ khác mất 1 ms thay vì 14 ms** trên máy Mac dùng để đo. Máy có ổ đĩa chậm thì chắc còn khác biệt nhiều hơn.
+- **File Word mở nhanh hơn:** file ngắn mất 27 ms thay vì 36 ms, file có ảnh lớn mất khoảng 100 ms thay vì 145 ms.
+- Nếu bạn đã mở nhiều file Word hoặc `.freeink`, việc lưu trong lúc viết chỉ mất một nửa thời gian.
+
+**Đã sửa trong 1.30.1: viết ngay sau khi phóng to có thể làm app tự đóng**
 
 Ở bản 1.30.0, nếu bạn chấm hay gạch một nét thật nhanh trên trang dày nét, đúng lúc trang đang nét lại sau khi phóng to, FreeInk có thể tự đóng. Ghi chú vẫn được lưu, chỉ mất nét cuối đó. **Nếu đang dùng 1.30.0, bạn nên cập nhật.**
 

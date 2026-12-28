@@ -42,7 +42,7 @@ impl FreeInkApp {
     fn save_tabs(&self) {
         let ids: Vec<_> = self.tabs.iter().map(|tab| &tab.note).collect();
         if let (Ok(st), Ok(json)) = (&self.store, serde_json::to_string(&ids)) {
-            let _ = st.set_meta(META, &json);
+            let _ = st.remember(META, &json);
         }
     }
 
