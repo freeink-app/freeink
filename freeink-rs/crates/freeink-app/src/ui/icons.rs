@@ -31,6 +31,8 @@ pub enum Icon {
     Mouse,
     Target,
     Disk,
+    Key,
+    Leave,
 }
 
 /// Where the words begin that have an icon before them.
@@ -184,6 +186,16 @@ pub fn draw(p: &Painter, c: Pos2, icon: Icon, stroke: Stroke) {
             p.rect_stroke(body, 5.5, stroke, egui::StrokeKind::Middle);
             lines(&[&[[0., -7.5], [0., -1.5], [5.5, -1.5]]]);
         }
+        Icon::Key => {
+            p.circle_stroke(c + vec2(-3.5, 3.5), 3.5, stroke);
+            lines(&[&[[-1., 1.], [6.5, -6.5]], &[[3., -3.], [6., 0.]]]);
+        }
+        // Out of a door.
+        Icon::Leave => lines(&[
+            &[[1., -7.], [-6.5, -7.], [-6.5, 7.], [1., 7.]],
+            &[[-2., 0.], [7.5, 0.]],
+            &[[4., -3.5], [7.5, 0.], [4., 3.5]],
+        ]),
         Icon::Disk => {
             lines(&[&[
                 [-7.5, 0.],

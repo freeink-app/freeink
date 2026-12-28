@@ -804,7 +804,7 @@ pub fn tr(lang: Language, key: &str) -> String {
         "All notes are in the cloud." => "Tất cả ghi chú đã có trên đám mây.",
         "Check now" => "Kiểm tra ngay",
         "Space" => "Dung lượng",
-        "{used} MB of {all} MB" => "{used} MB / {all} MB",
+        "{used} of {all}" => "{used} / {all}",
         "Devices" => "Thiết bị",
         "This computer" => "Máy này",
         "used today" => "dùng hôm nay",

@@ -169,14 +169,7 @@ fn status(app: &mut FreeInkApp, ui: &mut egui::Ui, wide: bool) {
     } else if !app.unsaved.is_empty() {
         ("Saving…", muted(ui))
     } else {
-        (
-            "Saved",
-            if ui.visuals().dark_mode {
-                Color32::from_rgb(95, 218, 176)
-            } else {
-                Color32::from_rgb(19, 127, 96)
-            },
-        )
+        ("Saved", crate::ui::saved(ui))
     };
     let tip = app
         .save_error

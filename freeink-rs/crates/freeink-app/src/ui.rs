@@ -461,6 +461,14 @@ pub fn secondary(text: String) -> Button<'static> {
     Button::new(text).min_size(vec2(88., 34.))
 }
 
+/// The green of what is saved.
+pub fn saved(ui: &Ui) -> Color32 {
+    match ui.visuals().dark_mode {
+        true => Color32::from_rgb(95, 218, 176),
+        false => Color32::from_rgb(19, 127, 96),
+    }
+}
+
 pub fn muted(ui: &Ui) -> Color32 {
     if ui.visuals().dark_mode {
         Color32::from_rgb(165, 181, 203)

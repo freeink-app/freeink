@@ -90,7 +90,7 @@ fn groups(app: &FreeInkApp, ui: &mut Ui, current: &mut Group) {
 }
 
 /// A name with what it means, and below or beside it what can be chosen.
-fn heading(ui: &mut Ui, icon: Icon, name: String, about: Option<String>) {
+pub(super) fn heading(ui: &mut Ui, icon: Icon, name: String, about: Option<String>) {
     ui.horizontal_top(|ui| {
         ui.spacing_mut().item_spacing.x = 9.;
         let (place, _) = ui.allocate_exact_size(vec2(16., 18.), Sense::hover());
@@ -107,7 +107,7 @@ fn heading(ui: &mut Ui, icon: Icon, name: String, about: Option<String>) {
 }
 
 /// A thin line between two entries, and none above the first one.
-fn gap(ui: &mut Ui) {
+pub(super) fn gap(ui: &mut Ui) {
     if ui.min_rect().height() > 0. {
         ui.add_space(13.);
         let line = ui.visuals().widgets.noninteractive.bg_stroke;
@@ -118,7 +118,13 @@ fn gap(ui: &mut Ui) {
 }
 
 /// A name on the left, and something to click on the right.
-fn row(ui: &mut Ui, icon: Icon, name: String, about: String, control: impl FnOnce(&mut Ui)) {
+pub(super) fn row(
+    ui: &mut Ui,
+    icon: Icon,
+    name: String,
+    about: String,
+    control: impl FnOnce(&mut Ui),
+) {
     gap(ui);
     ui.horizontal(|ui| {
         ui.vertical(|ui| {
