@@ -27,22 +27,24 @@ function track(keys, p) {
 // [moment, x, y, width, height]: the part of the window that the camera shows.
 const CAMERA = [
   [0, -20, -40, 1400, 1000], [.8, 0, -20, 1300, 940],
-  [1.12, 232, 40, 470, 300], [1.22, 232, 40, 470, 300], [1.4, 430, 190, 720, 660], [1.96, 440, 200, 700, 640],
-  [2.12, 300, 40, 470, 300], [2.2, 300, 40, 470, 300], [2.36, 520, 400, 620, 430], [2.56, 520, 400, 620, 430], [2.82, 600, 300, 640, 470], [2.96, 600, 300, 640, 470],
-  [3.12, 330, 570, 470, 340], [3.22, 330, 570, 470, 340], [3.42, 350, 130, 860, 740], [3.96, 350, 130, 860, 740],
-  [4.12, 880, 0, 430, 270], [4.2, 880, 0, 430, 270], [4.32, 330, 250, 640, 400], [4.46, 330, 250, 640, 400], [4.66, 230, 60, 1060, 960], [4.96, 290, 90, 940, 900],
-  [5.14, 330, 40, 470, 300], [5.22, 330, 40, 470, 300], [5.38, 430, 300, 640, 400], [5.96, 430, 300, 640, 400],
-  [6.14, 430, 40, 560, 470], [6.96, 430, 40, 560, 470],
-  [7.14, 256, 56, 700, 330], [7.5, 256, 56, 700, 330], [7.68, 256, 50, 1040, 830], [7.96, 256, 50, 1040, 830],
+  [1.12, 232, 40, 470, 300], [1.22, 232, 40, 470, 300], [1.4, 430, 226, 720, 660], [1.96, 440, 236, 700, 640],
+  [2.12, 300, 40, 470, 300], [2.2, 300, 40, 470, 300], [2.36, 520, 436, 620, 430], [2.56, 520, 436, 620, 430], [2.82, 600, 336, 640, 470], [2.96, 600, 336, 640, 470],
+  [3.12, 830, 640, 460, 290], [3.2, 830, 640, 460, 290], [3.34, 470, 460, 620, 450], [3.68, 470, 460, 620, 450], [3.86, 340, 150, 860, 760], [3.96, 340, 150, 860, 760],
+  [4.12, 880, 0, 430, 270], [4.2, 880, 0, 430, 270], [4.32, 330, 250, 640, 400], [4.46, 330, 250, 640, 400], [4.66, 230, 96, 1060, 960], [4.96, 290, 126, 940, 900],
+  [5.14, 330, 40, 470, 300], [5.22, 330, 40, 470, 300], [5.38, 430, 336, 640, 400], [5.96, 430, 336, 640, 400],
+  [6.14, 240, 90, 640, 500], [6.44, 240, 90, 640, 500], [6.7, 400, 300, 580, 330], [6.96, 400, 300, 580, 330],
+  [7.14, 224, 56, 700, 330], [7.5, 224, 56, 700, 330], [7.68, 224, 50, 1060, 840], [7.96, 224, 50, 1060, 840],
   [8.2, -20, -20, 1980, 1480], [8.96, -20, -20, 1980, 1480],
   [9.12, 800, 0, 430, 270], [9.2, 800, 0, 430, 270], [9.34, 330, 220, 640, 460], [9.62, 330, 220, 640, 460], [9.84, -190, -110, 1680, 1120],
 ];
 // [from, to, x, y, width, height]: what is bright while the rest is dark.
 const SPOTS = [
-  [1.05, 1.28, 245, 67, 128, 46], [2.05, 2.24, 414, 69, 42, 42], [3.05, 3.26, 404, 855, 234, 40], [4.05, 4.24, 1148, 8, 100, 45],
-  [5.05, 5.25, 497, 69, 42, 42], [6.42, 6.62, 646, 69, 112, 42], [7.06, 7.3, 268, 119, 660, 38], [9.05, 9.24, 976, 8, 102, 45],
+  [1.05, 1.28, 245, 67, 128, 46], [2.05, 2.24, 414, 69, 42, 42], [3.05, 3.24, 930, 844, 48, 44], [4.05, 4.24, 1148, 8, 100, 45],
+  [5.05, 5.25, 497, 69, 42, 42], [6.42, 6.62, 244, 108, 116, 42], [7.06, 7.3, 236, 119, 660, 38], [9.05, 9.24, 976, 8, 102, 45],
 ];
-const CLICKS = [1.18, 2.17, 3.19, 4.17, 4.44, 5.18, 5.36, 6.54, 7.3, 7.52, 9.17, 9.6];
+const CLICKS = [1.18, 2.17, 3.19, 3.36, 3.48, 3.6, 4.17, 4.44, 5.18, 5.36, 6.54, 7.3, 7.52, 9.17, 9.6];
+// Where the papers are in the menu.
+const MENU = { music: [679, 780], dots: [789, 692], graph: [569, 692] };
 const ARRIVED = 8.76;              // the other computer has what was written
 let pointerKeys, lineEnd, shiftPerEnter = 29;
 
@@ -102,12 +104,12 @@ function renderInk(p, written) {
     ctx.globalAlpha = 1;
   } else if (tabs) {
     ctx.globalAlpha = times[10];
-    paintNote(ctx, TAB, false);
-    line(ink.formula, times[11], TAB.dx, TAB.dy);
+    paintNote(ctx, false);
+    line(ink.formula, times[11]);
     ctx.globalAlpha = 1;
   } else {
     ctx.globalAlpha = times[9];
-    line(ink.notes, times[7]);
+    line(ink.notes, times[7], 0, WORD);
     ctx.globalAlpha = 1;
   }
   return renderInk.pen = pen;
@@ -153,17 +155,20 @@ function render(p, written) {
   // The window
   put(plates.lasso, move(p, 2.165, 2.175));
   ['music', 'dots', 'graph'].forEach((name, i) => {
-    const t = move(p, 3.32 + i * .17, 3.5 + i * .17), node = plates[name];
+    const at = 3.36 + i * .12, t = move(p, at, at + .16), node = plates[name];
     put(node, t && p < 5.1 ? 1 : 0);
-    node.style.clipPath = t < 1 ? `circle(${t * 1080}px at 24% 100%)` : 'none'; // it spreads from the Paper button
+    node.style.clipPath = t < 1 ? `circle(${t * 1000}px at ${MENU[name].map((v, k) => v - [PAGE.x, PAGE.y][k] + 'px').join(' ')})` : 'none'; // it spreads from its picture
+    // The menu shows what is chosen, and stays open for the next one.
+    put(plates[name + '-menu'], during(p, at, i < 2 ? at + .14 : 3.76, .01));
   });
+  put(plates['ruled-menu'], during(p, 3.2, 3.38, .02));
   const enters = [5.42, 5.47, 5.52, 5.57], down = enters.reduce((sum, at) => sum + move(p, at, at + .035), 0) * shiftPerEnter;
   put(plates.pdf, move(p, 5, 5.07));
   put(plates.questions, move(p, 5, 5.07), `translateY(${down}px)`);
   put(plates.word0, move(p, 6, 6.07));
   const picked = mix(451, 850, part(p, 6.2, 6.38));
   put(plates.word1, p > 6.2 ? 1 : 0);
-  plates.word1.style.clipPath = p < 6.38 ? `inset(430px ${1300 - picked}px 420px 451px)` : 'none';
+  plates.word1.style.clipPath = p < 6.38 ? `inset(505px ${1300 - picked}px 345px 451px)` : 'none';
   put(plates.word2, move(p, 6.545, 6.56));
   const tabs = part(p, 6.98, 7.05) * (1 - part(p, 9, 9.06));
   put(plates.tab0, p < 7.6 ? tabs : 0);
@@ -181,7 +186,7 @@ function render(p, written) {
   $('.picked').style.width = FORMULA.w + 'px';
   $('.picked').style.height = FORMULA.h + 'px';
   put($('.picked'), during(p, 2.54, 2.97, .03), `translate(${PAGE.x + FORMULA.x + FORMULA.dx * away}px,${PAGE.y + FORMULA.y + FORMULA.dy * away}px)`);
-  put($('.caret'), p > 5.365 && p < 5.66 && (down % shiftPerEnter || p * 40 % 1 < .7) ? 1 : 0, `translate(${lineEnd + (down ? 448 - lineEnd : 0)}px,${391 + down}px)`);
+  put($('.caret'), p > 5.365 && p < 5.66 && (down % shiftPerEnter || p * 40 % 1 < .7) ? 1 : 0, `translate(${lineEnd + (down ? 448 - lineEnd : 0)}px,${427 + down}px)`);
 
   // Dialogs
   const dialog = Math.max(during(p, 4.2, 4.5, .04), during(p, 9.2, 9.66, .04));
@@ -207,11 +212,11 @@ function render(p, written) {
   // Pointer, pen and key. They keep their size on screen whatever the camera shows.
   const own = Math.min(1.3, .95 / scale), [px, py] = p > 2.36 && p < 2.52 ? lassoAt(p) : track(pointerKeys, p);
   const press = CLICKS.reduce((most, at) => Math.max(most, 1 - Math.abs(p - at) / .018), 0);
-  const busy = [[1.08, 1.27], [2.08, 2.94], [3.08, 3.34], [4.08, 4.5], [5.08, 5.42], [6.1, 6.64], [7.08, 7.66], [9.08, 9.66]].find(([from, to]) => p > from && p < to);
+  const busy = [[1.08, 1.27], [2.08, 2.94], [3.08, 3.72], [4.08, 4.5], [5.08, 5.42], [6.1, 6.64], [7.08, 7.66], [9.08, 9.66]].find(([from, to]) => p > from && p < to);
   put($('.pointer'), busy ? during(p, busy[0], busy[1], .03) : 0, `translate(${px - 5 * own}px,${py - 3 * own}px) scale(${own * (1 - .2 * press)})`);
   put($('.nib'), pen ? 1 : 0, pen ? `translate(${pen[0]}px,${pen[1] - 64 * own}px) scale(${own})` : undefined);
   const key = enters.reduce((most, at) => Math.max(most, 1 - Math.abs(p - at) / .02), 0);
-  put($('.enter'), during(p, 5.38, 5.65, .03), `translate(480px,${424 + down}px) scale(${own * (1 - .12 * key)}) translateY(${key * 4}px)`);
+  put($('.enter'), during(p, 5.38, 5.65, .03), `translate(480px,${460 + down}px) scale(${own * (1 - .12 * key)}) translateY(${key * 4}px)`);
 }
 document.querySelectorAll('.pointer, .nib, .enter').forEach(node => { node.style.transformOrigin = '0 0'; });
 $('.nib').style.transformOrigin = '0 100%';
@@ -305,14 +310,15 @@ function setLanguage() {
     img.decode().catch(() => {}); // now, not when the film gets to it
   });
   lineEnd = vi ? 819 : 991;
+  SPOTS.at(-1).splice(2, 4, ...(vi ? [976, 8, 83, 45] : [990, 8, 88, 45])); // the Save button
   pointerKeys = [
     [1.08, 420, 260], [1.17, 270, 96], [1.3, 270, 96],
-    [2.08, 600, 260], [2.16, 437, 94], [2.24, 437, 94], [2.36, lasso[0][0] + PAGE.x, lasso[0][1] + PAGE.y], [2.52, lasso[0][0] + PAGE.x, lasso[0][1] + PAGE.y], [2.6, PAGE.x + 581 + FORMULA.dx, PAGE.y + 298 + FORMULA.dy], [2.62, PAGE.x + 581 + FORMULA.dx, PAGE.y + 298 + FORMULA.dy], [2.8, PAGE.x + 581, PAGE.y + 298], [3, 1010, 560],
-    [3.08, 760, 740], [3.18, vi ? 592 : 580, 876], [3.4, vi ? 592 : 580, 876],
+    [2.08, 600, 260], [2.16, 437, 94], [2.24, 437, 94], [2.36, lasso[0][0] + PAGE.x, lasso[0][1] + PAGE.y], [2.52, lasso[0][0] + PAGE.x, lasso[0][1] + PAGE.y], [2.6, PAGE.x + 581 + FORMULA.dx, PAGE.y + 298 + FORMULA.dy], [2.62, PAGE.x + 581 + FORMULA.dx, PAGE.y + 298 + FORMULA.dy], [2.8, PAGE.x + 581, PAGE.y + 298], [3, 1010, 596],
+    [3.08, 1100, 700], [3.18, 944, 868], [3.22, 944, 868], [3.35, ...MENU.music], [3.38, ...MENU.music], [3.47, ...MENU.dots], [3.5, ...MENU.dots], [3.59, ...MENU.graph], [3.75, ...MENU.graph],
     [4.08, 1020, 210], [4.16, 1198, 32], [4.24, 1198, 32], [4.4, 868, 578], [4.6, 868, 578],
-    [5.08, 690, 260], [5.17, 520, 92], [5.23, 520, 92], [5.34, lineEnd, 404], [5.5, lineEnd, 404],
-    [6.1, 560, 560], [6.19, 452, 462], [6.2, 452, 462], [6.38, 838, 466], [6.42, 838, 466], [6.52, 668, 92], [6.8, 668, 92],
-    [7.08, 900, 330], [7.28, 775, 142], [7.36, 775, 142], [7.5, 570, 142], [7.58, 570, 142], [7.66, 640, 230],
+    [5.08, 690, 260], [5.17, 520, 92], [5.23, 520, 92], [5.34, lineEnd, 440], [5.5, lineEnd, 440],
+    [6.1, 560, 634], [6.19, 452, 536], [6.2, 452, 536], [6.38, 838, 540], [6.42, 838, 540], [6.52, 267, 131], [6.8, 267, 131],
+    [7.08, 868, 330], [7.28, 743, 142], [7.36, 743, 142], [7.5, 538, 142], [7.58, 538, 142], [7.66, 608, 230],
     [9.08, 940, 220], [9.16, 1016, 32], [9.24, 1016, 32], [9.54, 866, 612], [9.8, 866, 612],
   ];
   prepareInk(vi);

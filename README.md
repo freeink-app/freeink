@@ -16,7 +16,7 @@ When changing `styles.css` or `main.js`, bump the corresponding `?v=` value on a
 
 The scroll position of `features.html` plays a film. `tour.js` draws any moment of it: 0 to 1 is the opening, then one unit for each feature. The lists `CAMERA`, `SPOTS`, `CLICKS` and `pointerKeys` say what is shown when, in pixels of the 1300 × 900 app window. With reduced motion, each feature is one still picture.
 
-`assets/tour/` holds layers of the real app at twice that size, in English and Vietnamese: whole windows, and cut-outs of the toolbar, papers, dialogs and worksheet questions. On `tab0` to `tab2`, which have a row of tabs, the page is a little lower (`TAB` in `ink.js`). They have no ink: the page writes it, with the strokes in `tour.js`. Link to a feature with its `data-step` name, for example [the PDF exercise](https://freeink.huythedev.com/features.html#pdf).
+`assets/tour/` holds layers of the real app at twice that size, in English and Vietnamese: whole windows, and cut-outs of the toolbar, papers, the menu with the papers, dialogs and worksheet questions. On `word0` to `word2`, which have a second row of tools, the page is a little lower (`WORD` in `ink.js`). They have no ink: the page writes it, with the strokes in `tour.js`. Link to a feature with its `data-step` name, for example [the PDF exercise](https://freeink.huythedev.com/features.html#pdf).
 
 `ink.js` holds that handwriting and the exported page. The home page uses it too: `home.js` plays one scene in the window at the top and one in each feature card, from the same layers. A scene plays when it comes into view and again under the mouse. The other movement on the site is CSS at the end of the home page styles; browsers without scroll-driven animations show the page at rest.
 

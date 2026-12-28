@@ -2,8 +2,8 @@
 // Ink that writes itself on pictures of the app, for the feature tour (tour.js) and the home page (home.js).
 // Positions are pixels of the page in the 1300 x 900 app window of assets/tour.
 
-const PAGE = { x: 358, y: 142, w: 816, h: 708 };
-const TAB = { dx: 16, dy: 36 }; // on the pictures with tabs, the page is here instead
+const PAGE = { x: 358, y: 178, w: 816, h: 722 };
+const WORD = 38; // a Word file has a second row of tools, so its page is so much lower
 const clamp = x => Math.min(1, Math.max(0, x));
 const ease = x => x < .5 ? 4 * x ** 3 : 1 - (2 - 2 * x) ** 3 / 2;
 const mix = (a, b, t) => a + (b - a) * t;
@@ -100,7 +100,7 @@ function prepareInk(vi) {
     drawing: [
       stroke(INK, 3, [130,640, 130,470, 130,300]), stroke(INK, 3, [121,313, 130,299, 130,299, 139,313]),
       stroke(INK, 3, [130,640, 420,641, 720,640]), stroke(INK, 3, [707,631, 721,640, 721,640, 707,649]),
-      ...write('y', 92, 322, 1.35, INK), ...write('x', 700, 676, 1.35, INK),
+      ...write('y', 92, 322, 1.35, INK), ...write('x', 732, 646, 1.35, INK),
       stroke(RED, 5, Array.from({ length: 21 }, (_, i) => curve(i / 20)).flat()),
       stroke(BLUE, 3.6, [130,640, 168,571, 206,502]), stroke(BLUE, 3.6, [192,511, 207,500, 207,500, 208,518]),
       ...write('v_0', 142, 540, 1.35, BLUE),
@@ -162,29 +162,24 @@ function paintSheet(canvas, graph) {
   sizeCanvas(canvas, 816, 1056, 2);
   const ctx = canvas.getContext('2d');
   if (graph.naturalWidth) {
-    ctx.drawImage(graph, 0, 0, 816, 708);
-    ctx.drawImage(graph, 0, 704, 1632, 704, 0, 704, 816, 352); // squares without anything on them
+    ctx.drawImage(graph, 0, 0, 1632, 1280, 0, 0, 816, 640);
+    ctx.drawImage(graph, 0, 448, 1632, 832, 0, 640, 816, 416); // squares without anything on them
   }
   paintNote(ctx);
 }
 
 /** The whole note, or without its last line. */
-function paintNote(ctx, { dx, dy } = { dx: 0, dy: 0 }, isWhole = true) {
-  ctx.save();
-  ctx.translate(dx, dy);
+function paintNote(ctx, isWhole = true) {
   for (const part of ['marker', 'title', 'drawing']) draw(ctx, ink[part], 1);
   if (isWhole) draw(ctx, ink.formula, 1);
-  ctx.restore();
 }
 
 /** The note on the other computer, and the line that comes later. */
 function paintOther(other) {
   const [note, late] = other.querySelectorAll('canvas');
   for (const canvas of [note, late]) sizeCanvas(canvas, PAGE.w, PAGE.h, 1.5);
-  paintNote(note.getContext('2d'), TAB, false);
-  const ctx = late.getContext('2d');
-  ctx.translate(TAB.dx, TAB.dy);
-  draw(ctx, ink.formula, 1);
+  paintNote(note.getContext('2d'), false);
+  draw(late.getContext('2d'), ink.formula, 1);
 }
 
 /** Where the lock is on its way from one computer to the other. */
