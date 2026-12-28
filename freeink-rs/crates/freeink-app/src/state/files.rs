@@ -577,6 +577,29 @@ mod tests {
         let _ = std::fs::remove_file(path);
     }
 
+    /// A list in another order is another text for the library, which then waits for the disk.
+    #[test]
+    fn a_save_writes_the_same_lists_of_linked_files() {
+        let mut app = app();
+        for n in 0..20 {
+            let link = LinkedFile {
+                path: format!("{n}.docx").into(),
+                dirty: true,
+                seen: Some(n.to_string()),
+            };
+            app.linked_files.insert(n.to_string(), link);
+        }
+        let mut lists = || {
+            app.save_pending();
+            let read = |key| app.store.as_ref().unwrap().get_meta(key).unwrap().unwrap();
+            let lists = ["changed_links", "linked_versions"].map(read);
+            // As after opening another file.
+            app.linked_files = std::mem::take(&mut app.linked_files).into_iter().collect();
+            lists
+        };
+        assert_eq!(lists(), lists());
+    }
+
     #[test]
     fn a_link_of_the_version_before_makes_no_second_note() {
         let mut app = app();

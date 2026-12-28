@@ -576,4 +576,28 @@ impl NotebookStore {
         )?;
         Ok(())
     }
+
+    /// Like `set_meta`, but does not wait for the disk. Only for what a power cut may take back,
+    /// such as which note is open.
+    pub fn remember(&self, key: &str, value: &str) -> Result<(), IoError> {
+        self.conn.pragma_update(None, "synchronous", "NORMAL")?;
+        let done = self.set_meta(key, value);
+        self.conn.pragma_update(None, "synchronous", "FULL")?;
+        done
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn notes_wait_for_the_disk_after_something_small_was_remembered() {
+        let store = NotebookStore::open_in_memory().unwrap();
+        store.remember("tabs", "[1]").unwrap();
+        assert_eq!(store.get_meta("tabs").unwrap().as_deref(), Some("[1]"));
+        let full = |r: &rusqlite::Row| r.get::<_, i64>(0);
+        let mode = store.conn.query_row("PRAGMA synchronous", [], full);
+        assert_eq!(mode.unwrap(), 2);
+    }
 }

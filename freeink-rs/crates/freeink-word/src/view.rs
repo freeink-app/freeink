@@ -101,6 +101,19 @@ impl Span {
     }
 }
 
+/// Collects what is not ASCII in all texts. Pictures are also texts here, of many MB, so they are
+/// not read letter by letter.
+fn find_letters(value: &Value, letters: &mut BTreeSet<char>) {
+    match value {
+        Value::String(text) if !text.is_ascii() => {
+            letters.extend(text.chars().filter(|c| !c.is_ascii()));
+        }
+        Value::Array(items) => items.iter().for_each(|item| find_letters(item, letters)),
+        Value::Object(fields) => (fields.values()).for_each(|field| find_letters(field, letters)),
+        _ => {}
+    }
+}
+
 impl View {
     /// `file` is what the engine was opened with, and `ready` is called on another thread when a
     /// page was drawn.
@@ -123,8 +136,8 @@ impl View {
         let mut request = layout_request::region_layout_request(&package, PAGE_GAP);
         request["measurement"] = layout_request::measurement(&package);
         // Also the letters in text boxes, which are not in the text that is edited.
-        let all = package.to_string();
-        let letters = all.chars().filter(|c| !c.is_ascii()).collect();
+        let mut letters = BTreeSet::new();
+        find_letters(&package, &mut letters);
         Ok(Self {
             request,
             store: MeasureFonts::default(),
