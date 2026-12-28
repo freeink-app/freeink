@@ -17,7 +17,7 @@ pub struct PageView {
     partial: bool,
     /// The part of a Word page that ink was added to, which is not on screen yet.
     pub(super) changed: Option<DirtyRect>,
-    /// The PDF behind the page is still being drawn.
+    /// The PDF behind the page is still being drawn, and until then an older picture is shown.
     pub waiting: bool,
     /// Pictures of a Word page that are being drawn: their numbers and scales, and the ink that
     /// belongs above them.
@@ -157,7 +157,7 @@ impl FreeInkApp {
         in_view: bool,
     ) -> bool {
         if self.word.is_some() {
-            return self.prepare_word_page(ctx, idx);
+            return self.prepare_word_page(ctx, idx, in_view);
         }
         let page = &self.notes[self.current_note_idx].pages[idx];
         let scale = self.page_scale(ctx, idx);
@@ -167,7 +167,7 @@ impl FreeInkApp {
             .views
             .entry(idx)
             .or_insert_with(|| PageView::new(scale));
-        if !view.stale && view.surface.scale == scale {
+        if !view.stale && !view.waiting && view.surface.scale == scale {
             return false;
         }
         // An edit is drawn at once, but not a picture that the next step of the zoom replaces.
@@ -176,6 +176,14 @@ impl FreeInkApp {
         if unchanged && view.surface.scale != scale && !settle.is_zero() {
             ctx.request_repaint_after(settle); // stretch the old picture meanwhile
             return false;
+        }
+        // To stretch an old picture of a PDF takes longer than a frame, and the pages would jerk.
+        // The one on screen is stretched without that, and a page out of view has time.
+        if let Some(pdf) = page.pdf.as_ref().filter(|_| unchanged || !in_view) {
+            let is_empty = view.texture.is_none() && in_view;
+            if !is_empty && !self.resources.pdfs.is_ready(pdf, scale) {
+                return !std::mem::replace(&mut view.waiting, true);
+            }
         }
         view.surface.resize(scale, (PAGE_W, page.height()));
         // Finished pictures are not shown while the pen is down, so do not start one then.
@@ -191,7 +199,9 @@ impl FreeInkApp {
             });
         }
         let (part, missing) = view.surface.update(&page, &mut self.resources, wait, until);
-        view.stale = missing == Missing::Items;
+        // A page out of view goes on screen in the next frame if this one was busy enough.
+        let late = !in_view && part.is_some() && until.is_some_and(|until| Instant::now() > until);
+        view.stale = missing == Missing::Items || late;
         view.partial = view.stale;
         view.waiting = missing == Missing::Pdf;
         let full = view.surface.full_rect();
@@ -216,10 +226,8 @@ impl FreeInkApp {
     /// Show PDF pages that were drawn in the background.
     pub fn receive_pdf_pages(&mut self) {
         // Never swap the page picture under a moving pen.
-        if self.drawing.is_none() && self.resources.pdfs.receive() {
-            for view in self.views.values_mut().filter(|v| v.waiting) {
-                view.stale = true;
-            }
+        if self.drawing.is_none() {
+            self.resources.pdfs.receive();
         }
     }
 
@@ -462,6 +470,53 @@ mod tests {
         assert_eq!(app.complete_note(1).unwrap().files().len(), 1);
         app.switch_note(1);
         assert!(frame(&mut app, 1));
+    }
+
+    #[test]
+    fn a_pdf_page_waits_for_its_picture_out_of_view_and_after_a_zoom() {
+        let mut app = app();
+        app.resources.pdfs.wake = Some(Arc::new(|| {}));
+        let page = freeink_core::PdfPage {
+            file: "f".into(),
+            page: 0,
+            height: 1000.,
+            parts: Vec::new(),
+            data: Some(Arc::new(b"not a pdf".to_vec())),
+        };
+        app.current_page_mut().pdf = Some(page);
+        let ctx = egui::Context::default();
+        // What was done, and the scale of the picture that there is.
+        let show = |app: &mut FreeInkApp, in_view| {
+            let mut done = false;
+            let _ = ctx.run(Default::default(), |ctx| {
+                app.receive_pdf_pages();
+                done = app.prepare_page_until(ctx, 0, Some(Instant::now()), in_view);
+            });
+            let view = &app.views[&0];
+            let width = view.texture.as_ref().map(|t| t.size()[0] as f64 / PAGE_W);
+            (done, width, view.waiting)
+        };
+        // Until there is nothing left to do, which must not take many frames.
+        let wait = |app: &mut FreeInkApp, in_view| {
+            for _ in 0..500 {
+                let (done, width, waiting) = show(app, in_view);
+                if !done && !waiting {
+                    return width;
+                }
+                std::thread::sleep(Duration::from_millis(5));
+            }
+            panic!("it never came");
+        };
+        app.zoom = 1.;
+        assert_eq!(show(&mut app, false), (true, None, true), "ordered");
+        assert_eq!(show(&mut app, false), (false, None, true), "only once");
+        assert_eq!(wait(&mut app, false), Some(1.));
+        // The picture on screen stays until the sharp one is there.
+        app.zoom = 1.5;
+        app.zoomed_at -= Duration::from_secs(1);
+        assert_eq!(show(&mut app, true), (true, Some(1.), true));
+        assert_eq!(app.views[&0].surface.scale, 1.);
+        assert_eq!(wait(&mut app, true), Some(1.5));
     }
 
     #[test]

@@ -239,6 +239,15 @@ impl PdfPictures {
         any
     }
 
+    /// Whether `get` has the page at the size of its picture for `scale`, and orders it if not.
+    pub fn is_ready(&mut self, pdf: &PdfPage, scale: f32) -> bool {
+        let (w, h) = crate::page_pixels((PAGE_W, pdf.height), scale);
+        let fits = |j: &Job| j.same_page(pdf) && (j.w, j.h) == (w, h);
+        self.wake.is_none()
+            || self.ready.iter().any(|(j, _)| fits(j))
+            || self.get(pdf, w, h, false).1
+    }
+
     /// The page at `w` x `h` pixels, or meanwhile its latest picture at another size.
     /// The flag says whether that is the final one.
     pub fn get(&mut self, pdf: &PdfPage, w: u32, h: u32, wait: bool) -> (Option<&Pixmap>, bool) {

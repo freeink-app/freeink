@@ -304,7 +304,12 @@ impl FreeInkApp {
     }
 
     /// Orders the picture of a page if it is needed. Returns whether it was.
-    pub(in crate::state) fn prepare_word_page(&mut self, ctx: &egui::Context, idx: usize) -> bool {
+    pub(in crate::state) fn prepare_word_page(
+        &mut self,
+        ctx: &egui::Context,
+        idx: usize,
+        in_view: bool,
+    ) -> bool {
         let size = self.page_size(idx);
         let scale = self.page_scale(ctx, idx);
         let settle = Duration::from_millis(150).saturating_sub(self.zoomed_at.elapsed());
@@ -314,12 +319,12 @@ impl FreeInkApp {
         };
         let new = || PageView::new(scale);
         let view = self.views.entry(idx).or_insert_with(new);
-        if view.texture.is_none() {
+        if view.texture.is_none() && in_view {
             view.surface.resize(scale, size);
             view.surface.show_pixels(1, &[]);
             view.upload(ctx, view.surface.full_rect());
         }
-        if let Some(part) = view.changed.take() {
+        if let Some(part) = view.changed.take().filter(|_| view.texture.is_some()) {
             view.upload(ctx, part);
         }
         let ordered = view.orders.last().map_or(view.surface.scale, |o| o.1);
