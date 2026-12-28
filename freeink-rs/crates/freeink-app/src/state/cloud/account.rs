@@ -26,10 +26,10 @@ impl FreeInkApp {
                 "The server cannot be reached. Check the address and the internet connection."
             }
             Error::Refused(Problem::QuotaExceeded, ..) => {
-                "Your space in the cloud is full. New changes stay on this computer."
+                "Your cloud storage is full. New changes will only be saved on this computer."
             }
             Error::Refused(Problem::UpdateRequired, ..) => {
-                "This FreeInk and the server do not fit together. Update both."
+                "This version of FreeInk isn't compatible with the server. Please update both."
             }
             Error::Refused(_, message, _) => message,
             Error::Damaged(what) if *what == "the recovery code" => {

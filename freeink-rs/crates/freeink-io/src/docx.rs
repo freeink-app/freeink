@@ -44,14 +44,14 @@ const LONGEST_ROW: usize = 300;
 pub fn import_docx_file(path: &Path, engine: &mut TextEngine) -> Result<(Note, usize), IoError> {
     let meta = std::fs::metadata(path)?;
     if !meta.is_file() || meta.len() > MAX_DOCX_BYTES {
-        return Err(IoError::Invalid(
-            "DOCX exceeds the 25 MB import limit".into(),
-        ));
+        return Err(IoError::Invalid("Word file is larger than 25 MB".into()));
     }
     let file = File::open(path)?;
     let mut archive = ZipArchive::new(file).map_err(|e| IoError::Invalid(e.to_string()))?;
     if archive.len() > MAX_ZIP_ENTRIES {
-        return Err(IoError::Invalid("DOCX archive has too many entries".into()));
+        return Err(IoError::Invalid(
+            "This Word file is too complex to open".into(),
+        ));
     }
     let mut expanded: u64 = 0;
     for i in 0..archive.len() {
@@ -61,7 +61,7 @@ pub fn import_docx_file(path: &Path, engine: &mut TextEngine) -> Result<(Note, u
         expanded = expanded.saturating_add(entry.size());
         if expanded > LIMITS.zip_bytes {
             return Err(IoError::Invalid(
-                "DOCX expands beyond the 100 MB import limit".into(),
+                "This Word file is too large to open".into(),
             ));
         }
     }
@@ -127,7 +127,9 @@ pub fn import_docx_file(path: &Path, engine: &mut TextEngine) -> Result<(Note, u
             } => {
                 total_chars += text.chars().count();
                 if total_chars > LIMITS.text {
-                    return Err(IoError::Invalid("DOCX text exceeds import limit".into()));
+                    return Err(IoError::Invalid(
+                        "This Word file has too much text to open".into(),
+                    ));
                 }
                 pages.add_text(&text, heading, level, engine)?;
             }
@@ -179,7 +181,7 @@ impl Pages {
             self.full.push(std::mem::replace(&mut self.page, new));
             if self.full.len() >= LIMITS.pages {
                 return Err(IoError::Invalid(
-                    "DOCX exceeds the 2,000-page import limit".into(),
+                    "Word file is longer than 2,000 pages".into(),
                 ));
             }
             self.y = TOP;
@@ -257,7 +259,7 @@ fn read_text(archive: &mut ZipArchive<File>, name: &str) -> Result<Option<String
 }
 
 fn malformed(e: impl std::fmt::Display) -> IoError {
-    IoError::Invalid(format!("Malformed DOCX XML: {e}"))
+    IoError::Invalid(format!("This Word file is damaged: {e}"))
 }
 
 fn attribute(tag: &BytesStart, name: &str) -> Option<String> {

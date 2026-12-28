@@ -107,7 +107,7 @@ fn side_panel(app: &mut FreeInkApp, ui: &mut Ui, side: Rect) {
     });
     ui.add_space(20.);
     let text = app.t(
-        "Have the same notes on all your computers. FreeInk encrypts them before they leave this one, so nobody else can read them.",
+        "Keep the same notes on all your computers. Everything is encrypted before it leaves your device, so nobody else can read it.",
     );
     ui.label(RichText::new(text).size(13.5).line_height(Some(19.)));
     ui.add_space(8.);
@@ -315,7 +315,7 @@ fn form_fields(app: &mut FreeInkApp, ui: &mut Ui, slide_dx: f32, slide_alpha: f3
         ui.add_space(GAP);
         let is_new = way != Way::SignIn;
         let label = if is_new {
-            "New password, at least 10 letters"
+            "New password (at least 10 characters)"
         } else {
             "Password"
         };
@@ -435,7 +435,7 @@ fn password_meter(ui: &mut Ui, password: &str, t: &impl Fn(&'static str) -> Stri
         let note = if len >= 10 {
             t("Password is long enough")
         } else {
-            t("{count} of 10 letters").replace("{count}", &len.to_string())
+            t("{count} of 10 characters").replace("{count}", &len.to_string())
         };
         let color = if len >= 10 { green } else { muted(ui) };
         ui.add_space(4.);
@@ -477,9 +477,9 @@ fn server_section(
         ui.add_space(12. * expand);
         ui.scope(|ui| {
             ui.multiply_opacity(expand);
-            submit = text_field(ui, "server", &t("Address of the server"), None, server).0;
+            submit = text_field(ui, "server", &t("Server address"), None, server).0;
             ui.add_space(6.);
-            let note = t("The notes go through a server. The one of FreeInk is free, and you need an invitation. You can also use the one of somebody you know.");
+            let note = t("Your notes pass through a server. FreeInk’s server is free (invite only), or you can use a server run by someone you trust.");
             ui.label(RichText::new(note).size(12.).color(muted(ui)));
         });
     }

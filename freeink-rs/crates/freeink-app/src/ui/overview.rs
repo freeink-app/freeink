@@ -51,7 +51,7 @@ pub fn draw_bar(app: &mut FreeInkApp, ctx: &egui::Context) {
                     ui.add_space(8.);
                     let hint = match is_word {
                         true => "Click a page to open it.",
-                        false => "Click a page to open it, or drag it to another place. The circle chooses it.",
+                        false => "Click a page to open it, drag to reorder, or click the circle to select.",
                     };
                     let hint = RichText::new(app.t(hint)).color(muted(ui));
                     ui.add(egui::Label::new(hint).truncate());

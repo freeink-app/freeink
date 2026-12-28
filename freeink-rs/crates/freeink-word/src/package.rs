@@ -61,7 +61,7 @@ impl Package {
         package.document = package
             .relations_of("", &kind)?
             .pop()
-            .ok_or(WordError::Unsupported("it is not a normal Word file"))?
+            .ok_or(WordError::Unsupported("this is not a standard Word file"))?
             .target;
         Ok(package)
     }

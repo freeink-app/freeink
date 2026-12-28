@@ -387,7 +387,7 @@ pub fn validate_page(json: &str) -> Result<Page, RuntimeError> {
                     .filter(|s| is_embedded_image_src(s))
                     .ok_or_else(|| {
                         RuntimeError::Invalid(
-                            "Notes may contain embedded raster images only".into(),
+                            "Notes can only contain standard embedded images".into(),
                         )
                     })?;
                 Item::Image {
@@ -415,14 +415,14 @@ pub fn validate_page(json: &str) -> Result<Page, RuntimeError> {
         };
         let arr = masks
             .as_array()
-            .ok_or_else(|| RuntimeError::Invalid("Invalid pixel eraser data".into()))?;
+            .ok_or_else(|| RuntimeError::Invalid("Invalid eraser data".into()))?;
         let mut validated_masks = Vec::with_capacity(arr.len());
         for mask in arr {
             let mpts = mask
                 .get("points")
                 .and_then(Value::as_array)
                 .filter(|pts| !pts.is_empty())
-                .ok_or_else(|| RuntimeError::Invalid("Invalid pixel eraser data".into()))?;
+                .ok_or_else(|| RuntimeError::Invalid("Invalid eraser data".into()))?;
             let mut points = Vec::with_capacity(mpts.len());
             for p in mpts {
                 points.push(MaskPoint {

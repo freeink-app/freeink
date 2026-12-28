@@ -102,7 +102,7 @@ fn paper_button(app: &mut FreeInkApp, ui: &mut egui::Ui) {
     let (paper, landscape) = (page.template, page.landscape);
     let name = app.t(match has_paper {
         true => "Paper",
-        false => "This page is from a PDF and keeps its own paper",
+        false => "PDF pages keep their original background",
     });
     let button = icon_button(ui, has_paper, name, |p, c, stroke| {
         let size = match landscape && has_paper {

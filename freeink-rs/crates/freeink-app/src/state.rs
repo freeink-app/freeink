@@ -82,8 +82,8 @@ impl ActiveTool {
             Self::Pen => "Pen",
             Self::Pencil => "Pencil",
             Self::Highlighter => "Highlighter",
-            Self::ObjectEraser => "Object eraser",
-            Self::PixelEraser => "Pixel eraser",
+            Self::ObjectEraser => "Stroke eraser",
+            Self::PixelEraser => "Partial eraser",
             Self::Lasso => "Free lasso",
             Self::SquareLasso => "Square lasso",
             Self::Shape => "Shapes",
@@ -659,7 +659,7 @@ impl FreeInkApp {
             warnings.push(app.t(text));
         }
         if let Some(folder) = away {
-            let text = "There may be a good one in {folder}: connect its drive, choose Import and open the newest one. New backups do not go there any more.";
+            let text = "A good copy may still be in {folder}: connect that drive, choose Import, and open the newest one. New backups will no longer be saved there.";
             warnings.push(app.tf(text, "folder", folder.display()));
         }
         if skipped > 0 {
@@ -669,7 +669,7 @@ impl FreeInkApp {
         // A file at the start may have opened that note again.
         if let Some((_, title)) = crashed.filter(|(id, _)| app.current_note().id != *id) {
             let text =
-                "FreeInk closed by itself while it opened \"{title}\". Another note is open now.";
+                "FreeInk closed unexpectedly while opening \"{title}\", so another note was opened instead.";
             warnings.push(app.tf(text, "title", title));
         }
         if !warnings.is_empty() {

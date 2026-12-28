@@ -55,8 +55,8 @@ const SHORTCUTS: &[(&str, Keys)] = &[
         "Tools",
         &[
             ("P / K / H", "Pen / Pencil / Highlighter"),
-            ("E / Shift+E", "Eraser / Pixel eraser"),
-            ("Hold E / L / V", "Only while the key is down"),
+            ("E / Shift+E", "Stroke eraser / Partial eraser"),
+            ("Hold E / L / V", "Hold key to use temporarily"),
             ("L / S / T / V", "Lasso / Shapes / Text / Pan"),
             ("G", "Show all pages"),
             ("F11", "Full screen"),
@@ -98,7 +98,7 @@ const SHORTCUTS: &[(&str, Keys)] = &[
         &[
             ("Ctrl + N", "New note"),
             ("Ctrl + F / Enter", "Find a note / Open the first one"),
-            ("Ctrl + O", "Open .freeink / PDF / DOCX / Image"),
+            ("Ctrl + O", "Open .freeink, PDF, Word, or image"),
             ("Ctrl + W / Ctrl + Shift + W", "Close tab / Close all tabs"),
             ("Ctrl + Tab / Ctrl + Shift + Tab", "Next tab / Previous tab"),
             ("Ctrl + S", "Save"),
@@ -348,8 +348,8 @@ fn draw_rename(app: &mut FreeInkApp, ctx: &egui::Context) {
         return;
     }
     let (title, hint, done) = match app.rename_modal.naming {
-        Naming::NewFolder(_) => ("New folder", "Name of the folder", "Create"),
-        Naming::Folder(_) => ("Rename", "Name of the folder", "Rename"),
+        Naming::NewFolder(_) => ("New folder", "Folder name", "Create"),
+        Naming::Folder(_) => ("Rename", "Folder name", "Rename"),
         _ => ("Rename", "Untitled note", "Rename"),
     };
     let hint = app.t(hint);

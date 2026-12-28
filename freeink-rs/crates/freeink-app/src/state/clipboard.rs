@@ -158,7 +158,11 @@ impl FreeInkApp {
     /// Words of another program become a text in the middle of the view.
     fn paste_text(&mut self, text: &str) {
         if self.word.is_some() {
-            return self.show_toast(self.t("A Word file takes only ink here"), None, None);
+            return self.show_toast(
+                self.t("You can only write with ink on this Word file"),
+                None,
+                None,
+            );
         }
         let (color, size) = match self.ink {
             3 => (self.color.clone(), self.width),
@@ -185,9 +189,9 @@ impl FreeInkApp {
         let page = self.current_page().clone();
         let message = match render_page(&page, scale, background, &mut self.resources) {
             Ok(page) if copy_picture((page.width(), page.height(), pixels(&page))) => {
-                "Page copied to clipboard".into()
+                "Page copied".into()
             }
-            Ok(_) => "Clipboard copy failed".into(),
+            Ok(_) => "Could not copy".into(),
             Err(e) => e,
         };
         self.show_toast(message, None, None);

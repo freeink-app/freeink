@@ -77,7 +77,7 @@ impl Session {
         let package = Package::open(file)?;
         let tree = Tree::parse(package.text(&package.document)?)?;
         if tree.name(0) != "w:document" {
-            return Err(WordError::Unsupported("it is not a normal Word file"));
+            return Err(WordError::Unsupported("this is not a standard Word file"));
         }
         let mut inks = HashMap::new();
         let mut ink_nodes = InkNodes::new();
@@ -410,7 +410,9 @@ impl Session {
         let other = Self::open(file.to_vec())?;
         let stories = self.stories();
         if stories != other.stories() {
-            return Err(WordError::Unsupported("the saved file has other tables"));
+            return Err(WordError::Unsupported(
+                "the tables in the saved file don't match",
+            ));
         }
         for story in stories {
             let (now, saved) = (self.read(&story)?, other.read(&story)?);
@@ -421,7 +423,9 @@ impl Session {
                 "other numbers or indents"
             );
             if !same {
-                return Err(WordError::Unsupported("the saved file reads differently"));
+                return Err(WordError::Unsupported(
+                    "the saved file does not match the original",
+                ));
             }
         }
         Ok(())

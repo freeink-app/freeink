@@ -624,7 +624,7 @@ impl FreeInkApp {
                 for id in report.conflicts {
                     let id = id.to_string();
                     let note = self.notes.iter().find(|n| n.id.as_ref() == Some(&id));
-                    let text = "Two devices changed the same place in \"{title}\". Nothing is lost, but please check how it looks. What is missing there is under \"Earlier versions\" in the menu of the note.";
+                    let text = "Two devices edited the same spot in \"{title}\". Nothing was lost, but please check the page. Anything overwritten is saved under \"Earlier versions\" in the note menu.";
                     news.extend(note.map(|note| self.tf(text, "title", &note.title)));
                 }
                 for (notes, text) in [

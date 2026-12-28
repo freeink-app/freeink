@@ -20,7 +20,7 @@ const GROUPS: [(Group, Icon, &str); 4] = [
     (Group::General, Icon::Sliders, "General"),
     (Group::View, Icon::Screen, "Screen"),
     (Group::Writing, Icon::Pencil, "Pen and writing"),
-    (Group::Notes, Icon::Cloud, "Backup and sync"),
+    (Group::Notes, Icon::Cloud, "Backup and cloud"),
 ];
 
 const HEIGHT: f32 = 410.;
@@ -168,7 +168,7 @@ fn general(app: &mut FreeInkApp, ui: &mut Ui) {
     ];
     choices(ui, &mut app.dark, themes);
     gap(ui);
-    heading(ui, Icon::Info, app.t("Version of FreeInk"), None);
+    heading(ui, Icon::Info, app.t("About FreeInk"), None);
     ui.horizontal(|ui| update::update_entry(app, ui));
 }
 
@@ -177,12 +177,12 @@ fn view(app: &mut FreeInkApp, ui: &mut Ui) {
         ui,
         Icon::Toolbar,
         app.t("Toolbar"),
-        Some(app.t("In one row, the tools are at the top beside the name of the note")),
+        Some(app.t("Compact puts the tools on one row at the top beside the note title")),
     );
-    let kinds = [(false, app.t("With names")), (true, app.t("In one row"))];
+    let kinds = [(false, app.t("With labels")), (true, app.t("Compact"))];
     choices(ui, &mut app.tools_hidden, kinds);
-    let name = app.t("Floating button with quick tools");
-    let about = app.t("Pens and colors beside your hand. Drag it where you like");
+    let name = app.t("Quick tools button");
+    let about = app.t("Keep pens and colors within reach. Drag anywhere on screen.");
     row(ui, Icon::Dots, name.clone(), about, |ui| {
         switch(ui, &mut app.float.shown, &name);
     });
@@ -190,7 +190,7 @@ fn view(app: &mut FreeInkApp, ui: &mut Ui) {
         true => "F11, Ctrl+Cmd+F",
         false => "F11",
     };
-    let about = app.tf("Only the page and the tools ({keys})", "keys", keys);
+    let about = app.tf("Hide menus and focus on your page ({keys})", "keys", keys);
     row(ui, Icon::FullScreen, app.t("Full screen"), about, |ui| {
         let mut on = app.full_screen.is_some();
         switch(ui, &mut on, &app.t("Full screen"));
@@ -199,7 +199,7 @@ fn view(app: &mut FreeInkApp, ui: &mut Ui) {
         }
     });
     let name = app.t("Show drawing speed");
-    let about = app.t("Numbers for a report when drawing is slow");
+    let about = app.t("Show performance stats to include when reporting lag");
     row(ui, Icon::Speed, name.clone(), about, |ui| {
         switch(ui, &mut app.show_hud, &name);
     });
@@ -214,27 +214,22 @@ fn writing(app: &mut FreeInkApp, ui: &mut Ui) {
     ];
     choices(ui, &mut app.smoothing, levels);
     let name = app.t("Pen pressure");
-    let about = app.t("Off draws every stroke at one width");
+    let about = app.t("When off, every stroke has the same width");
     row(ui, Icon::Pressure, name.clone(), about, |ui| {
         switch(ui, &mut app.pressure, &name);
     });
     gap(ui);
-    heading(ui, Icon::Target, app.t("Pointer over the page"), None);
+    heading(ui, Icon::Target, app.t("Cursor on page"), None);
     // Two rows: in a small window, wide letters have no room for one.
     for kinds in [
-        [(Cursor::Tool, "Like the tool"), (Cursor::Dot, "Dot")],
+        [(Cursor::Tool, "Match tool"), (Cursor::Dot, "Dot")],
         [(Cursor::Cross, "Cross"), (Cursor::Arrow, "Arrow")],
     ] {
         let kinds = kinds.map(|(kind, name)| (kind, app.t(name)));
         choices(ui, &mut app.cursor, kinds);
     }
     gap(ui);
-    heading(
-        ui,
-        Icon::Mouse,
-        app.t("While the right button is held"),
-        None,
-    );
+    heading(ui, Icon::Mouse, app.t("Right-click shortcut"), None);
     use ActiveTool::{Lasso, ObjectEraser, PixelEraser, SquareLasso};
     for kinds in [[PixelEraser, ObjectEraser], [Lasso, SquareLasso]] {
         let kinds = kinds.map(|kind| (kind, app.t(kind.name())));
@@ -247,14 +242,14 @@ fn notes(app: &mut FreeInkApp, ui: &mut Ui) {
         ui.label(app.t("Save failed"));
         return;
     }
-    let about = app.t("The same notes on all your computers");
+    let about = app.t("Keep your notes up to date across all your computers");
     let mut open = None;
     row(ui, Icon::Cloud, "FreeInk Cloud".into(), about, |ui| {
         if ui.button(app.t("Open…")).clicked() {
             open = Some(FreeInkApp::open_cloud_dialog as fn(&mut _));
         }
     });
-    let about = app.t("A copy of all notes every day, also on a USB drive");
+    let about = app.t("Daily backup of all notes, optionally to a USB drive or cloud folder");
     row(ui, Icon::Disk, app.t("Automatic backup"), about, |ui| {
         if ui.button(app.t("Open…")).clicked() {
             open = Some(FreeInkApp::open_backup_dialog);

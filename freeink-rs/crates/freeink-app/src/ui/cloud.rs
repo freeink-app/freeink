@@ -224,13 +224,13 @@ fn deleted_notes(app: &mut FreeInkApp, ui: &mut Ui) {
         return;
     };
     if deleted.is_empty() {
-        ui.label(app.t("There are none."));
+        ui.label(app.t("No deleted notes."));
     }
     let mut back = None;
     for note in deleted {
         ui.horizontal(|ui| {
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                let button = egui::Button::new(app.t("Bring back"));
+                let button = egui::Button::new(app.t("Restore"));
                 if ui.add_enabled(!app.cloud.is_bringing, button).clicked() {
                     back = Some(note.note);
                 }
@@ -272,7 +272,7 @@ fn delete_account(app: &mut FreeInkApp, ui: &mut Ui) {
     ui.add_space(4.);
     ui.strong(app.t("The notes on this computer stay, and so do those on your other computers."));
     ui.add_space(4.);
-    ui.label(app.t("Everything in the cloud goes: the notes, their earlier versions and the account. Nobody can bring that back."));
+    ui.label(app.t("Everything in the cloud will be permanently deleted: your notes, earlier versions, and account. This cannot be undone."));
     password(app, ui);
     if app.cloud.is_leaving() {
         return;
@@ -296,7 +296,7 @@ fn new_password(app: &mut FreeInkApp, ui: &mut Ui) {
     heading(ui, app.t("Change password"));
     let texts = [
         "Current password",
-        "New password, at least 10 letters",
+        "New password (at least 10 characters)",
         "New password again",
         "Sign out all other devices",
     ];
@@ -534,12 +534,12 @@ pub mod tests {
         }
         // Server input starts collapsed for the default server, then expands on Change.
         let initial = visible_texts(&mut app, desktop);
-        assert!(!initial.contains("Address of the server"), "{initial:?}");
+        assert!(!initial.contains("Server address"), "{initial:?}");
         click_text(&mut app, desktop, "Change");
         let expanded = visible_texts(&mut app, desktop);
-        assert!(expanded.contains("Address of the server"), "{expanded:?}");
+        assert!(expanded.contains("Server address"), "{expanded:?}");
         click_text(&mut app, desktop, "Done");
-        assert!(!visible_texts(&mut app, desktop).contains("Address of the server"));
+        assert!(!visible_texts(&mut app, desktop).contains("Server address"));
 
         // Switching to New account shows invitation and password length progress.
         click_text(&mut app, desktop, "New account");
@@ -555,7 +555,7 @@ pub mod tests {
         assert!(!app.cloud.is_asking());
         let shown = visible_texts(&mut app, desktop);
         assert!(shown.contains("Invitation, if you have one"));
-        assert!(shown.contains("4 of 10 letters"));
+        assert!(shown.contains("4 of 10 characters"));
         app.cloud.entry.password = "abcdefghij".into();
         assert!(visible_texts(&mut app, desktop).contains("Password is long enough"));
 
