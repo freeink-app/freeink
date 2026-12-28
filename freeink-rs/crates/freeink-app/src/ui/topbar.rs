@@ -187,7 +187,7 @@ fn status(app: &mut FreeInkApp, ui: &mut egui::Ui, wide: bool) {
         .unwrap_or_else(|| {
             app.t(match app.cloud.is_up_to_date() {
                 true => "Saved on this device and in the cloud",
-                false => "Saved locally on this device",
+                false => "Saved on this device",
             })
         });
     let label = if wide || status != "Saved" {

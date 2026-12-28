@@ -42,20 +42,17 @@ pub fn draw_history(app: &mut FreeInkApp, ctx: &egui::Context) {
         if let Some(error) = &window.error {
             ui.colored_label(ui.visuals().error_fg_color, error);
         } else if let Some(gone) = missing {
-            let text = app.tf(
-                "Pages of this version that are gone: {count}",
-                "count",
-                gone,
-            );
+            let text = app.tf("Removed pages in this version: {count}", "count", gone);
             ui.colored_label(ui.visuals().error_fg_color, text);
         } else if window.version().is_some() {
-            let text = "It becomes a note of its own. The note as it is now stays, too.";
+            let text =
+                "This will be restored as a separate note. Your current note won't be changed.";
             ui.label(RichText::new(app.t(text)).size(12.5).color(muted(ui)));
         }
         ui.add_space(6.);
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
             if window.version().is_some() {
-                let button = primary(app.t("Bring this version back"));
+                let button = primary(app.t("Restore this version"));
                 back = ui.add_enabled(!app.cloud.is_bringing, button).clicked();
             }
             done = ui.add(secondary(app.t("Close"))).clicked();
@@ -81,7 +78,11 @@ fn nothing_yet(app: &FreeInkApp, window: &HistoryWindow, ui: &mut Ui) {
     } else {
         let (page, count) = (window.progress.0 + 1, window.progress.1.max(1));
         let vars = [("page", &*page.to_string()), ("count", &count.to_string())];
-        tr_fmt(app.lang, "Looking for them… {page} / {count}", &vars)
+        tr_fmt(
+            app.lang,
+            "Loading earlier versions… {page} / {count}",
+            &vars,
+        )
     };
     ui.label(RichText::new(text).color(muted(ui)));
 }
@@ -125,7 +126,7 @@ fn row(app: &FreeInkApp, ui: &mut Ui, (version, time): &(Version, String), chose
     text.append(&format!("\n{device}"), 0., format(12.5, muted(ui)));
     let mut row = ui.selectable_label(chosen, text);
     if version.copy {
-        row = row.on_hover_text(app.t("Two devices changed the same place. The note has what the other one wrote, and this is what it does not have."));
+        row = row.on_hover_text(app.t("Two devices edited the same spot. Your note kept the other device's version; this is the version that was replaced."));
     }
     row.clicked()
 }
@@ -225,7 +226,7 @@ mod tests {
                     !own.iter().any(|own| text.contains(own))
                 };
                 assert_eq!(same.iter().filter(own).count(), 0, "{same:?}");
-                let can_bring = all[0].contains("Bring this version back");
+                let can_bring = all[0].contains("Restore this version");
                 assert_eq!(can_bring, state == 2 || state == 3, "{all:?}");
             }
         }

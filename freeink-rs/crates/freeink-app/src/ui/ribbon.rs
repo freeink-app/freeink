@@ -333,7 +333,7 @@ pub fn tools(app: &mut FreeInkApp, ui: &mut Ui, labels: bool, quick: bool) {
                             ui.close_menu();
                         }
                     }
-                    note(ui, tr(lang, "Holding E uses this kind, too"));
+                    note(ui, tr(lang, "Holding E also uses this eraser"));
                 })
                 .response
             }
@@ -347,7 +347,7 @@ pub fn tools(app: &mut FreeInkApp, ui: &mut Ui, labels: bool, quick: bool) {
             Some(Highlighter) if app.tool == Highlighter => {
                 egui::menu::menu_custom_button(ui, button, |ui| {
                     crate::ui::roomy_menu(ui);
-                    for (follow, name) in [(true, "Along the text"), (false, "Freely")] {
+                    for (follow, name) in [(true, "Snap to text"), (false, "Freely")] {
                         if ui
                             .selectable_label(app.follow_text == follow, tr(lang, name))
                             .clicked()
@@ -370,7 +370,7 @@ pub fn tools(app: &mut FreeInkApp, ui: &mut Ui, labels: bool, quick: bool) {
                             ui.close_menu();
                         }
                     }
-                    note(ui, tr(lang, "Holding L uses this kind, too"));
+                    note(ui, tr(lang, "Holding L also uses this selection"));
                 })
                 .response
             }
@@ -451,7 +451,7 @@ pub fn tools(app: &mut FreeInkApp, ui: &mut Ui, labels: bool, quick: bool) {
         }
         let name = match tool {
             Some(kind @ (ObjectEraser | PixelEraser | SquareLasso)) => app.t(kind.name()),
-            Some(Highlighter) if app.follow_text => app.t("Highlighter: along the text"),
+            Some(Highlighter) if app.follow_text => app.t("Highlighter: snap to text"),
             None => app.t("Ruler: draw straight lines"),
             _ => label,
         };

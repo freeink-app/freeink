@@ -71,8 +71,8 @@ pub fn draw_tabs(app: &mut FreeInkApp, ctx: &egui::Context) {
 /// Hides the bar with the tools above, or shows it again.
 fn tools_button(app: &mut FreeInkApp, ui: &mut egui::Ui) {
     let (name, side) = match app.tools_hidden {
-        true => ("Show the toolbar", 1.),
-        false => ("Hide the toolbar", -1.),
+        true => ("Show toolbar", 1.),
+        false => ("Hide toolbar", -1.),
     };
     let button = icon_button(ui, true, app.t(name), |p, c, stroke| {
         let icon = Rect::from_center_size(c, vec2(18., 16.));
@@ -196,7 +196,7 @@ fn tab(
 
 /// All tabs in a menu, for when they do not fit.
 fn list(app: &FreeInkApp, ui: &mut egui::Ui, titles: &[String], action: &mut Option<Action>) {
-    let button = icon_button(ui, true, app.t("Open notes"), |p, c, s| {
+    let button = icon_button(ui, true, app.t("Open tabs"), |p, c, s| {
         chevron(p, c, s.color)
     });
     right_menu(ui, &button, |ui| {
@@ -291,7 +291,8 @@ fn start_page(app: &mut FreeInkApp, ui: &mut egui::Ui, columns: usize) -> Option
             }
         });
     }
-    let text = app.t("Closing a tab never deletes a note. All of them are under \"My notes\".");
+    let text =
+        app.t("Closing a tab doesn't delete your note. You can always find it under \"My notes\".");
     ui.label(RichText::new(text).size(12.5).color(muted(ui)));
     open
 }

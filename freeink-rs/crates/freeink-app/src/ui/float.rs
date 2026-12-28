@@ -72,7 +72,7 @@ pub fn draw_float(app: &mut FreeInkApp, ctx: &egui::Context, area: Rect) {
             let (rect, button) = ui.allocate_exact_size(place.size(), Sense::click_and_drag());
             round_button(app, ui, rect, button.hovered());
             let name = app.t(match app.float.open {
-                true => "Hide the quick tools",
+                true => "Hide quick tools",
                 false => "Quick tools",
             });
             button.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, true, &name));

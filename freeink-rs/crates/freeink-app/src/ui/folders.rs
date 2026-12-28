@@ -72,7 +72,7 @@ pub fn folder_row(
             *action = Some(FolderAction::Name(naming, folder.name.clone()));
             ui.close_menu();
         }
-        let remove = ui.button(app.t("Remove folder, keep its notes"));
+        let remove = ui.button(app.t("Delete folder (keep notes)"));
         if remove.clicked() {
             *action = Some(FolderAction::Remove(folder.name.clone()));
             ui.close_menu();
@@ -110,7 +110,7 @@ pub fn move_menu(
                 }
             }
         });
-        if note.folder.is_some() && ui.button(app.t("Take out of the folder")).clicked() {
+        if note.folder.is_some() && ui.button(app.t("Remove from folder")).clicked() {
             to(ui, None);
         }
         if ui.button(app.t("New folder…")).clicked() {

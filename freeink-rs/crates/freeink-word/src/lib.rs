@@ -35,7 +35,7 @@ pub enum WordError {
     Unsupported(&'static str),
     #[error("This part of the document cannot be edited here")]
     Locked,
-    #[error("The Word engine failed: {0}")]
+    #[error("Could not process the Word file: {0}")]
     Engine(String),
     #[error("{0}")]
     Ink(&'static str),

@@ -501,7 +501,7 @@ impl Note {
             .into(),
             Item::Text {
                 id: Some("welcome-body".into()),
-                text: "Write here with the pen. FreeInk saves by itself.\nClick “+ New note” on the left for fresh paper.\nStuck? Click “Help” at the lower left.".into(),
+                text: "Try writing here with your pen — FreeInk saves automatically.\nClick “+ New note” on the left for a fresh page.\nNeed help? Click “Help” at the bottom left.".into(),
                 x: 108.0,
                 y: 201.0,
                 w: 600.0,

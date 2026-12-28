@@ -341,8 +341,7 @@ impl FreeInkApp {
             }
         }
         if is_full {
-            let text =
-                "There is something at the bottom of the page that landscape paper has no room for";
+            let text = "Some content near the bottom wouldn't fit on landscape paper";
             self.show_toast(self.t(text), None, None);
         }
         if new.is_empty() {

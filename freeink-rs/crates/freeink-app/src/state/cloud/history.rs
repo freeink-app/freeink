@@ -156,7 +156,7 @@ impl FreeInkApp {
         let Some(idx) = idx else {
             return;
         };
-        let text = "It is among your notes now: \"{title}\".";
+        let text = "Restored as \"{title}\".";
         self.show_toast(self.tf(text, "title", &self.notes[idx].title), None, None);
         // Not if somebody closed the window and goes on elsewhere.
         let is_list = self.cloud.dialog_open && self.cloud.view == View::Deleted;

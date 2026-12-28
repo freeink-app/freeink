@@ -301,7 +301,7 @@ impl FreeInkApp {
     pub fn open_file_dialog(&mut self) {
         let Some(path) = rfd::FileDialog::new()
             .add_filter(
-                self.t("FreeInk / PDF / DOCX / Image"),
+                self.t("FreeInk, PDF, Word, or image"),
                 &[
                     "freeink", "json", "db", "pdf", "docx", "png", "jpg", "jpeg", "webp", "gif",
                 ],
@@ -397,9 +397,9 @@ impl FreeInkApp {
                 Ok(None) => self.show_toast(self.t("Word file opened as a note"), None, None),
                 Ok(Some((note, missing))) => {
                     self.add_note(note);
-                    let without = "DOCX imported without {count} pictures that FreeInk cannot read";
+                    let without = "Word file opened without {count} images FreeInk could not read";
                     let message = match missing {
-                        0 => self.t("DOCX imported"),
+                        0 => self.t("Word file opened"),
                         _ => self.tf(without, "count", missing),
                     };
                     self.show_toast(message, None, None);

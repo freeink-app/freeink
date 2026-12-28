@@ -37,7 +37,7 @@ impl FreeInkApp {
                 }
                 updater::UpdaterNotification::Ready(offer) => {
                     let text = if self.updater.for_everybody {
-                        "FreeInk {version} is ready. Windows asks for an administrator to install it."
+                        "FreeInk {version} is ready. Windows will ask for administrator permission to install it."
                     } else {
                         "FreeInk {version} is ready. It installs when you close the app."
                     };

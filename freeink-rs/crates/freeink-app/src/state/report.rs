@@ -61,8 +61,10 @@ fn send(address: &str, report: serde_json::Value) -> Result<(), &'static str> {
         // Anything else is not from the server of the reports.
         Ok(answer) if answer.status() == 204 => Ok(()),
         Err(ureq::Error::Status(400, _)) => Err("Check the email address."),
-        Err(ureq::Error::Status(429, _)) => Err("Too many reports. Try again in a minute."),
-        _ => Err("Could not send it. Check the internet connection and try again."),
+        Err(ureq::Error::Status(429, _)) => {
+            Err("Too many reports sent. Please wait a minute and try again.")
+        }
+        _ => Err("Could not send your report. Check your internet connection and try again."),
     }
 }
 
@@ -120,7 +122,7 @@ impl FreeInkApp {
         let result = match self.report.sending.as_ref().map(|s| s.try_recv()) {
             None | Some(Err(TryRecvError::Empty)) => return,
             Some(Ok(result)) => result,
-            Some(Err(TryRecvError::Disconnected)) => Err("Could not send it."),
+            Some(Err(TryRecvError::Disconnected)) => Err("Could not send your report."),
         };
         self.report.sending = None;
         match result {

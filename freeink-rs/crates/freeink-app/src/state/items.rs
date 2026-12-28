@@ -279,7 +279,11 @@ impl FreeInkApp {
     /// Place an image in the middle of the visible part of the page, ready to move or resize.
     pub fn insert_image(&mut self, img: ImportedImage) {
         if self.word.is_some() {
-            return self.show_toast(self.t("A Word file takes only ink here"), None, None);
+            return self.show_toast(
+                self.t("You can only write with ink on this Word file"),
+                None,
+                None,
+            );
         }
         self.commit_text_edit();
         let page_height = self.current_page().height();

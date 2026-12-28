@@ -39,8 +39,8 @@ Name: en; MessagesFile: compiler:Default.isl
 Name: vi; MessagesFile: Vietnamese.isl
 
 [CustomMessages]
-en.OldNotes=This computer has notes from an older FreeInk. This installer does not copy them.%n%nOpen the instructions for moving them first?%n%nYes: stop here and open the instructions.%nNo: install now. The old notes stay where they are.
-vi.OldNotes=Máy này có ghi chú của bản FreeInk cũ. Bộ cài này không tự chép chúng sang.%n%nMở hướng dẫn chuyển ghi chú trước?%n%nCó: dừng ở đây và mở hướng dẫn.%nKhông: cài luôn. Ghi chú cũ vẫn nằm nguyên chỗ cũ.
+en.OldNotes=This computer has notes from an older version of FreeInk. This installer won't copy them automatically.%n%nWould you like to open the instructions for moving them first?%n%nYes: pause here and open the instructions.%nNo: install now. Your old notes will stay where they are.
+vi.OldNotes=Máy tính này có ghi chú từ bản FreeInk cũ. Bộ cài sẽ không tự chép chúng sang.%n%nBạn có muốn mở hướng dẫn chuyển ghi chú trước không?%n%nCó: dừng lại và mở hướng dẫn.%nKhông: cài đặt ngay. Ghi chú cũ vẫn được giữ nguyên.
 
 [Tasks]
 Name: desktopicon; Description: "{cm:CreateDesktopIcon}"
