@@ -255,6 +255,16 @@ pub fn page_arrows(
     next
 }
 
+/// Scrolls while something is dragged this close to the top or the bottom of `window`.
+pub fn scroll_at_edge(ui: &egui::Ui, window: egui::Rect, pos: egui::Pos2, edge: f32) {
+    let beyond =
+        (edge - (pos.y - window.top())).max(0.) - (edge - (window.bottom() - pos.y)).max(0.);
+    if beyond != 0. {
+        ui.scroll_with_delta(egui::vec2(0., beyond.clamp(-edge, edge) * 0.3));
+        ui.ctx().request_repaint();
+    }
+}
+
 /// An empty sheet that lies on the desk.
 pub fn paper(ui: &Ui, rect: egui::Rect) {
     let shadow = egui::Shadow {

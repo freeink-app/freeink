@@ -12,6 +12,8 @@ pub enum FolderAction {
     Remove(String),
     /// A note, and where it goes.
     Move(String, Option<String>),
+    /// A note goes before another one, or behind it.
+    Place(String, String, bool),
 }
 
 /// The outline of a folder in a box of 18 x 14.
@@ -122,12 +124,12 @@ pub fn move_menu(
 }
 
 /// Shows where the dragged note would go, and moves it there when it is let go. `rows` are the
-/// places in the list with their folders. Anywhere else in `list` is outside of all folders.
+/// places in the list with their folders and notes. Anywhere else in `list` is outside of all folders.
 pub fn drop_note(
     app: &FreeInkApp,
     ui: &mut Ui,
     list: Rect,
-    rows: &[(Rect, Option<&str>)],
+    rows: &[(Rect, Option<&str>, Option<&str>)],
     action: &mut Option<FolderAction>,
 ) {
     /// This close to the top or the bottom the list scrolls.
@@ -140,30 +142,49 @@ pub fn drop_note(
         return;
     };
     let inside = list.contains(pos);
-    let row = rows.iter().find(|(row, _)| row.expand(2.).contains(pos));
-    let to = row.and_then(|(_, folder)| *folder);
+    let row = rows.iter().find(|(row, ..)| row.expand(2.).contains(pos));
+    let below = rows
+        .last()
+        .filter(|(row, folder, _)| pos.y > row.bottom() && folder.is_none());
+    let to = row.and_then(|(_, folder, _)| *folder);
     let moves = inside && to != note.folder.as_deref();
+    // The upper half of a note is the place before it, and the lower one the place behind it.
+    let beside = row
+        .or(below)
+        .filter(|_| inside)
+        .and_then(|(row, _, other)| {
+            let other = other.filter(|other| *other != id.as_str())?;
+            Some((row, other, pos.y > row.center().y))
+        });
     if ui.input(|i| i.pointer.any_released()) {
         egui::DragAndDrop::clear_payload(ui.ctx());
-        if moves {
+        if let Some((_, other, behind)) = beside {
+            *action = Some(FolderAction::Place(id.to_string(), other.into(), behind));
+        } else if moves {
             *action = Some(FolderAction::Move(id.to_string(), to.map(Into::into)));
         }
         return;
     }
     let accent = ui.visuals().hyperlink_color;
     let line = Stroke::new(1.5_f32, accent);
+    let p = ui.painter().with_clip_rect(list);
     if moves {
-        let places = rows.iter().filter(|(_, folder)| *folder == to);
-        let place = places.fold(Rect::NOTHING, |all, (row, _)| all.union(*row));
+        let places = rows.iter().filter(|(_, folder, _)| *folder == to);
+        let place = places.fold(Rect::NOTHING, |all, (row, ..)| all.union(*row));
         // Out of all folders: the whole list, if there is nothing outside yet.
         let place = if place.is_positive() { place } else { list };
-        let p = ui.painter().with_clip_rect(list);
         p.rect_stroke(place.shrink(1.), 9., line, StrokeKind::Inside);
     }
-    let over = (EDGE - (pos.y - list.top())).max(0.) - (EDGE - (list.bottom() - pos.y)).max(0.);
-    if inside && over != 0. {
-        ui.scroll_with_delta(vec2(0., over * 0.3));
-        ui.ctx().request_repaint();
+    if let Some((row, _, behind)) = beside {
+        let y = if behind {
+            row.bottom() + 2.
+        } else {
+            row.top() - 2.
+        };
+        p.hline(row.x_range(), y, Stroke::new(4_f32, accent));
+    }
+    if inside {
+        crate::ui::scroll_at_edge(ui, list, pos, EDGE);
     }
     // The name of the note goes along with the pointer.
     let layer = egui::LayerId::new(egui::Order::Tooltip, Id::new("dragged_note"));
@@ -252,6 +273,22 @@ mod tests {
             rows()[2].center() + vec2(0., 200.),
         );
         assert_eq!(folder(&app), None);
+        // Above the other note, and below it again.
+        let titles = |app: &FreeInkApp| {
+            app.notes
+                .iter()
+                .map(|n| n.title.clone())
+                .collect::<String>()
+        };
+        let open = app.library_note().id.clone();
+        for (from, to, side, order) in [(2, 1, -10., "ab"), (1, 2, 10., "ba")] {
+            let before = titles(&app);
+            let (from, to) = (rows()[from].center(), rows()[to].center());
+            drag(&mut app, from, to + vec2(0., side));
+            assert_ne!(titles(&app), before);
+            assert_eq!(titles(&app), order);
+            assert_eq!(app.library_note().id, open, "the same note is open");
+        }
         // A click closes the folder.
         drag(&mut app, rows()[0].center(), rows()[0].center());
         assert!(app.folders[0].closed);

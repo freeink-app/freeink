@@ -154,6 +154,8 @@ pub struct FreeInkApp {
     pub store: Result<NotebookStore, String>,
     pub notes: Vec<Note>,
     pub folders: Vec<Folder>,
+    /// The notes in the order that somebody gave them. Empty: the last changed one is first.
+    pub note_order: Vec<String>,
     pub current_note_idx: usize,
     pub tabs: Vec<tabs::Tab>,
     /// The tab of the open note. None shows the start page.
@@ -476,6 +478,7 @@ impl FreeInkApp {
             store,
             notes,
             folders: Vec::new(),
+            note_order: Vec::new(),
             current_note_idx,
             tabs: Vec::new(),
             tab: None,
@@ -619,6 +622,7 @@ impl FreeInkApp {
         };
 
         app.load_settings();
+        current_note_idx = app.current_note_idx;
         if is_new_library {
             let lang = app.lang;
             let note = &mut app.notes[0];

@@ -1,9 +1,11 @@
-# FreeInk 1.32.1
+# FreeInk 1.33.0
 
 [Tiếng Việt](#tiếng-việt) · [All versions](https://freeink.huythedev.com/changelog.html) · [How to update](https://freeink.huythedev.com/upgrade.html)
 
-## New in 1.32.1: clearer words
+## New in 1.33: sort pages and notes by dragging
 
+- **Drag a page in the sidebar to another place.** A line shows where it will be, and Undo brings it back. A drag beside the pages still scrolls the list. With a finger, the list scrolls everywhere.
+- **Drag a note above or below another one.** The list keeps your order, on this computer, and new notes come first. Dragging into a folder works as before.
 - The texts of the app are shorter and easier to understand, in English and Vietnamese.
 - The installer for people who still have the FreeInk before 1.1 uses a new Electron without known security holes. The app itself was not affected.
 
@@ -83,11 +85,11 @@ Good to know: FreeInk 1.10.0 and older show texts in the usual font. Highlights 
 
 | Your setup | What to do |
 | --- | --- |
-| New on Windows 10/11 x64 | Install `FreeInk-1.32.1-setup.exe`. |
-| Windows, without installing | Open `FreeInk-1.32.1-rust-windows-x64.exe` directly. |
+| New on Windows 10/11 x64 | Install `FreeInk-1.33.0-setup.exe`. |
+| Windows, without installing | Open `FreeInk-1.33.0-rust-windows-x64.exe` directly. |
 | FreeInk 1.0.1 or older on Windows | Choose **Updates → Download update → Restart to update** in the old app to copy your notes. |
-| FreeInk 1.0.1 or older from an MSI | [Back up your notes](https://freeink.huythedev.com/upgrade.html#manual), install `FreeInk-1.32.1-setup.exe` and open your backup. |
-| Apple silicon Mac | Open `FreeInk-1.32.1-rust-macos-arm64.dmg` and drag FreeInk to Applications. Notes from 1.0.1 or older: [back them up](https://freeink.huythedev.com/upgrade.html#manual) first. |
+| FreeInk 1.0.1 or older from an MSI | [Back up your notes](https://freeink.huythedev.com/upgrade.html#manual), install `FreeInk-1.33.0-setup.exe` and open your backup. |
+| Apple silicon Mac | Open `FreeInk-1.33.0-rust-macos-arm64.dmg` and drag FreeInk to Applications. Notes from 1.0.1 or older: [back them up](https://freeink.huythedev.com/upgrade.html#manual) first. |
 | Intel Mac | Use the [1.0.1 universal build](https://github.com/freeink-app/freeink/releases/tag/v1.0.1). |
 | Native 1.0.2 or newer | Check **••• → Updates** or wait for the automatic update. |
 
@@ -95,8 +97,10 @@ Your computer may warn you the first time: [this is what to click](https://freei
 
 ## Tiếng Việt
 
-**Mới trong 1.32.1: câu chữ dễ hiểu hơn**
+**Mới trong 1.33: kéo để sắp xếp trang và ghi chú**
 
+- **Kéo một trang trong cột trái sang chỗ khác.** Vạch xanh cho biết trang sẽ nằm ở đâu, bấm Hoàn tác để trả lại. Kéo ở vùng trống cạnh trang thì danh sách vẫn cuộn. Dùng ngón tay thì kéo ở đâu cũng là cuộn.
+- **Kéo một ghi chú lên trên hoặc xuống dưới ghi chú khác.** Danh sách giữ thứ tự của bạn trên máy này, ghi chú mới luôn nằm trên cùng. Kéo vào thư mục vẫn như trước.
 - Câu chữ trong app ngắn gọn và dễ hiểu hơn, cả tiếng Anh và tiếng Việt.
 - Bộ cài cho người còn dùng bản FreeInk cũ hơn 1.1 đã chuyển sang bản Electron mới, không còn lỗ hổng bảo mật đã biết. Bản thân app không bị ảnh hưởng.
 

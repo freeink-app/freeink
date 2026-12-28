@@ -512,8 +512,10 @@ impl FreeInkApp {
         let list = self.store.as_ref().ok();
         let list = list.and_then(|st| st.list_some(|id| !known.contains(id)).ok());
         for (note, _) in list.map(|list| list.notes).unwrap_or_default() {
-            let newer = |n: &Note| n.modified > note.modified;
-            let at = self.notes.iter().take_while(|n| newer(n)).count();
+            // Before those that have a place already.
+            let is_placed = |n: &Note| n.id.as_ref().is_some_and(|id| self.note_order.contains(id));
+            let newer = |n: &&Note| n.modified > note.modified && !is_placed(n);
+            let at = self.notes.iter().take_while(newer).count();
             self.notes.insert(at, note);
             self.current_note_idx += usize::from(at <= self.current_note_idx);
         }

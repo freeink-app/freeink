@@ -61,10 +61,12 @@ impl FreeInkApp {
         }
         self.current_note_mut().pages = pages;
         // The pictures go along with their pages.
-        let mut views = std::mem::take(&mut self.views);
-        for (to, from) in order.iter().enumerate() {
-            if let Some(view) = from.and_then(|from| views.remove(&from)) {
-                self.views.insert(to, view);
+        for views in [&mut self.views, &mut self.thumbs.views] {
+            let mut old = std::mem::take(views);
+            for (to, from) in order.iter().enumerate() {
+                if let Some(view) = from.and_then(|from| old.remove(&from)) {
+                    views.insert(to, view);
+                }
             }
         }
         let here = self.current_page_idx;
