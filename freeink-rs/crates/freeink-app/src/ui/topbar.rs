@@ -169,14 +169,7 @@ fn status(app: &mut FreeInkApp, ui: &mut egui::Ui, wide: bool) {
     } else if !app.unsaved.is_empty() {
         ("Saving…", muted(ui))
     } else {
-        (
-            "Saved",
-            if ui.visuals().dark_mode {
-                Color32::from_rgb(95, 218, 176)
-            } else {
-                Color32::from_rgb(19, 127, 96)
-            },
-        )
+        ("Saved", crate::ui::saved(ui))
     };
     let tip = app
         .save_error
@@ -187,7 +180,7 @@ fn status(app: &mut FreeInkApp, ui: &mut egui::Ui, wide: bool) {
         .unwrap_or_else(|| {
             app.t(match app.cloud.is_up_to_date() {
                 true => "Saved on this device and in the cloud",
-                false => "Saved locally on this device",
+                false => "Saved on this device",
             })
         });
     let label = if wide || status != "Saved" {
@@ -272,17 +265,17 @@ fn options_menu(app: &mut FreeInkApp, ui: &mut egui::Ui, tight: bool) {
 fn page_actions(app: &mut FreeInkApp, ui: &mut egui::Ui) {
     let mut action = None;
     if entry(ui, true, Icon::Copy, app.t("Duplicate page"), "").clicked() {
-        action = Some(FreeInkApp::duplicate_page as fn(&mut _));
+        action = Some(FreeInkApp::duplicate_page as fn(&mut _, usize));
     }
     if entry(ui, true, Icon::Sheet, app.t("Clear page"), "").clicked() {
-        action = Some(FreeInkApp::clear_page);
+        action = Some(|app: &mut FreeInkApp, _| app.clear_page());
     }
     let several = app.current_note().pages.len() > 1;
     if entry(ui, several, Icon::Bin, app.t("Delete page"), "").clicked() {
         action = Some(FreeInkApp::delete_page);
     }
     if let Some(action) = action {
-        action(app);
+        action(app, app.current_page_idx);
         ui.memory_mut(|m| m.close_popup());
     }
     ui.separator();

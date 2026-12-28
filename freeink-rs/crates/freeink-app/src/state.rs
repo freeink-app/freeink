@@ -82,8 +82,8 @@ impl ActiveTool {
             Self::Pen => "Pen",
             Self::Pencil => "Pencil",
             Self::Highlighter => "Highlighter",
-            Self::ObjectEraser => "Object eraser",
-            Self::PixelEraser => "Pixel eraser",
+            Self::ObjectEraser => "Stroke eraser",
+            Self::PixelEraser => "Partial eraser",
             Self::Lasso => "Free lasso",
             Self::SquareLasso => "Square lasso",
             Self::Shape => "Shapes",
@@ -154,6 +154,8 @@ pub struct FreeInkApp {
     pub store: Result<NotebookStore, String>,
     pub notes: Vec<Note>,
     pub folders: Vec<Folder>,
+    /// The notes in the order that somebody gave them. Empty: the last changed one is first.
+    pub note_order: Vec<String>,
     pub current_note_idx: usize,
     pub tabs: Vec<tabs::Tab>,
     /// The tab of the open note. None shows the start page.
@@ -476,6 +478,7 @@ impl FreeInkApp {
             store,
             notes,
             folders: Vec::new(),
+            note_order: Vec::new(),
             current_note_idx,
             tabs: Vec::new(),
             tab: None,
@@ -619,6 +622,7 @@ impl FreeInkApp {
         };
 
         app.load_settings();
+        current_note_idx = app.current_note_idx;
         if is_new_library {
             let lang = app.lang;
             let note = &mut app.notes[0];
@@ -659,7 +663,7 @@ impl FreeInkApp {
             warnings.push(app.t(text));
         }
         if let Some(folder) = away {
-            let text = "There may be a good one in {folder}: connect its drive, choose Import and open the newest one. New backups do not go there any more.";
+            let text = "A good copy may still be in {folder}: connect that drive, choose Import, and open the newest one. New backups will no longer be saved there.";
             warnings.push(app.tf(text, "folder", folder.display()));
         }
         if skipped > 0 {
@@ -669,7 +673,7 @@ impl FreeInkApp {
         // A file at the start may have opened that note again.
         if let Some((_, title)) = crashed.filter(|(id, _)| app.current_note().id != *id) {
             let text =
-                "FreeInk closed by itself while it opened \"{title}\". Another note is open now.";
+                "FreeInk closed unexpectedly while opening \"{title}\", so another note was opened instead.";
             warnings.push(app.tf(text, "title", title));
         }
         if !warnings.is_empty() {

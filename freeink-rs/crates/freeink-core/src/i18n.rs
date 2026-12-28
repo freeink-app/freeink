@@ -34,7 +34,7 @@ pub fn tr(lang: Language, key: &str) -> String {
         "New note" => "Ghi chú mới",
         "Double arrow" => "Mũi tên hai đầu",
         "Axes" => "Hệ trục tọa độ",
-        "Cube" => "Hình hộp",
+        "Cube" => "Hình lập phương",
         "Right triangle" => "Tam giác vuông",
         "Diamond" => "Hình thoi",
         "Parallelogram" => "Hình bình hành",
@@ -42,9 +42,9 @@ pub fn tr(lang: Language, key: &str) -> String {
         "Pentagon" => "Ngũ giác",
         "Hexagon" => "Lục giác",
         "Star" => "Ngôi sao",
-        "Narrow lines" => "Kẻ ngang hẹp",
-        "School squares" => "Ô ly",
-        "Small squares" => "Ô vuông nhỏ",
+        "Narrow lines" => "Giấy kẻ hẹp",
+        "School squares" => "Giấy ô ly",
+        "Small squares" => "Giấy ô nhỏ",
         "Triangle grid" => "Lưới tam giác",
         "Cornell notes" => "Giấy Cornell",
         "Dark squares" => "Bảng đen kẻ ô",
@@ -54,61 +54,69 @@ pub fn tr(lang: Language, key: &str) -> String {
         "Dashed line" => "Nét đứt",
         "Free lasso" => "Khoanh tự do",
         "Square lasso" => "Khoanh vuông",
-        "While the right button is held" => "Khi giữ chuột phải",
-        "Only while the key is down" => "Chỉ dùng khi đang giữ phím",
-        "Holding E uses this kind, too" => "Giữ phím E cũng dùng kiểu này",
-        "Holding L uses this kind, too" => "Giữ phím L cũng dùng kiểu này",
+        "While holding the right button" => "Khi giữ chuột phải",
+        "Hold key to use temporarily" => "Chỉ dùng khi đang giữ phím",
+        "Holding E also uses this eraser" => "Giữ phím E cũng dùng kiểu tẩy này",
+        "Holding L also uses this selection" => "Giữ phím L cũng dùng kiểu chọn này",
         "New folder" => "Thư mục mới",
         "New folder…" => "Thư mục mới…",
-        "Name of the folder" => "Tên thư mục",
+        "Folder name" => "Tên thư mục",
         "Create" => "Tạo",
         "Move to folder" => "Chuyển vào thư mục",
-        "Take out of the folder" => "Đưa ra khỏi thư mục",
-        "Remove folder, keep its notes" => "Bỏ thư mục, giữ ghi chú",
-        "Along the ruler or with Shift: a straight line" => "Vẽ theo thước hoặc giữ Shift: nét thẳng",
-        "Open notes" => "Ghi chú đang mở",
+        "Remove from folder" => "Đưa ra khỏi thư mục",
+        "Delete folder (keep notes)" => "Xóa thư mục (giữ lại ghi chú)",
+        "Along the ruler or with Shift: a straight line" => {
+            "Vẽ theo thước hoặc giữ Shift để vẽ đường thẳng"
+        }
+        "Open tabs" => "Đang mở",
         "Settings" => "Cài đặt",
         "Settings…" => "Cài đặt…",
         "General" => "Chung",
         "Screen" => "Màn hình",
         "Pen and writing" => "Bút và nét viết",
-        "Backup and sync" => "Sao lưu và đồng bộ",
-        "Version of FreeInk" => "Phiên bản FreeInk",
+        "Backup and cloud" => "Sao lưu và đám mây",
+        "About FreeInk" => "Phiên bản FreeInk",
         "Toolbar" => "Thanh công cụ",
-        "In one row, the tools are at the top beside the name of the note" => {
-            "Khi gọn một hàng, công cụ nằm trên cùng, cạnh tên ghi chú"
+        "Compact puts the tools on one row at the top beside the note title" => {
+            "Chế độ gọn đặt công cụ trên một hàng ở trên cùng, cạnh tên ghi chú"
         }
-        "With names" => "Có tên công cụ",
-        "In one row" => "Gọn một hàng",
+        "With labels" => "Đầy đủ",
+        "Compact" => "Gọn một hàng",
         "Full screen" => "Toàn màn hình",
         "Leave full screen" => "Thoát toàn màn hình",
-        "Only the page and the tools ({keys})" => "Chỉ còn trang giấy và công cụ ({keys})",
-        "The same notes on all your computers" => "Ghi chú giống nhau trên mọi máy của bạn",
-        "A copy of all notes every day, also on a USB drive" => {
-            "Mỗi ngày một bản sao của mọi ghi chú, cả trên USB"
+        "Hide menus and focus on your page ({keys})" => {
+            "Ẩn thanh tiêu đề, chỉ giữ trang giấy và công cụ ({keys})"
+        }
+        "Keep your notes up to date across all your computers" => {
+            "Dùng chung ghi chú trên mọi máy tính của bạn"
+        }
+        "Daily backup of all notes, optionally to a USB drive or cloud folder" => {
+            "Tự động sao lưu mỗi ngày, có thể lưu thêm vào USB hoặc thư mục đám mây"
         }
         "Open…" => "Mở…",
-        "Pens and colors beside your hand. Drag it where you like" => {
-            "Bút và màu ngay cạnh tay. Kéo tới chỗ nào cũng được"
+        "Keep pens and colors within reach. Drag anywhere on screen." => {
+            "Đặt bút và màu ngay cạnh tay, kéo đến đâu tùy thích."
         }
-        "Numbers for a report when drawing is slow" => "Các con số để báo lỗi khi vẽ bị chậm",
-        "Hide the toolbar" => "Thu gọn thanh công cụ",
-        "Show the toolbar" => "Hiện thanh công cụ",
+        "Show performance stats to include when reporting lag" => {
+            "Hiện thông số vẽ để gửi kèm khi báo lỗi chậm"
+        }
+        "Hide toolbar" => "Ẩn thanh công cụ",
+        "Show toolbar" => "Hiện thanh công cụ",
         "Close tab" => "Đóng thẻ",
         "Close other tabs" => "Đóng các thẻ khác",
         "Close all tabs" => "Đóng tất cả thẻ",
         "Close tab / Close all tabs" => "Đóng thẻ / Đóng tất cả",
         "Next tab / Previous tab" => "Thẻ sau / Thẻ trước",
-        "What are you writing today?" => "Hôm nay bạn viết gì?",
+        "What are you writing today?" => "Hôm nay bạn muốn viết gì?",
         "Open a file…" => "Mở tệp…",
         "PDF, Word, pictures and .freeink" => "PDF, Word, ảnh và .freeink",
         "Recent notes" => "Ghi chú gần đây",
-        "Closing a tab never deletes a note. All of them are under \"My notes\"." => {
-            "Đóng thẻ không xóa ghi chú. Tất cả vẫn nằm trong \"Ghi chú của tôi\"."
+        "Closing a tab doesn't delete your note. You can always find it under \"My notes\"." => {
+            "Đóng thẻ không xóa ghi chú. Bạn luôn có thể mở lại trong \"Ghi chú của tôi\"."
         }
         "Search notes…" => "Tìm ghi chú…",
-        "No matching notes" => "Không có ghi chú phù hợp",
-        "Saved locally on this device" => "Được lưu trên thiết bị này",
+        "No matching notes" => "Không tìm thấy ghi chú phù hợp",
+        "Saved on this device" => "Lưu trên máy này",
         "Untitled note" => "Ghi chú chưa đặt tên",
         "Unsaved" => "Chưa lưu",
         "Delete this note permanently?" => "Xóa vĩnh viễn ghi chú này?",
@@ -120,8 +128,8 @@ pub fn tr(lang: Language, key: &str) -> String {
         "Choose this page" => "Chọn trang này",
         "Add a page here" => "Thêm trang vào đây",
         "Click a page to open it." => "Bấm vào một trang để mở.",
-        "Click a page to open it, or drag it to another place. The circle chooses it." => {
-            "Bấm vào một trang để mở, hoặc kéo sang chỗ khác. Bấm vòng tròn để chọn."
+        "Click a page to open it, drag to reorder, or click the circle to select." => {
+            "Bấm vào trang để mở, kéo để đổi vị trí, hoặc bấm vòng tròn để chọn."
         }
         "Previous page" => "Trang trước",
         "Next page" => "Trang sau",
@@ -135,7 +143,7 @@ pub fn tr(lang: Language, key: &str) -> String {
         "Save now" => "Lưu ngay",
         "Save to .freeink file…" => "Lưu thành tệp .freeink…",
         "Save a copy as…" => "Lưu bản sao mới…",
-        "Show in folder" => "Mở thư mục",
+        "Show in folder" => "Mở thư mục chứa tệp",
         "Open" => "Mở tệp",
         "Stop saving to this file" => "Ngừng lưu vào tệp này",
         "Open .freeink file…" => "Mở tệp .freeink…",
@@ -143,34 +151,34 @@ pub fn tr(lang: Language, key: &str) -> String {
         "Automatic backup…" => "Sao lưu tự động…",
         "Automatic backup" => "Sao lưu tự động",
         "FreeInk copies all notes once a day and keeps up to three copies. If your notes are damaged, it opens the newest good copy." => {
-            "FreeInk sao lưu mọi ghi chú mỗi ngày một lần và giữ tối đa ba bản. Nếu ghi chú bị hỏng, FreeInk mở bản tốt mới nhất."
+            "FreeInk tự sao lưu toàn bộ ghi chú mỗi ngày một lần và giữ tối đa 3 bản. Nếu ghi chú gặp sự cố, FreeInk sẽ mở bản sao tốt mới nhất."
         }
-        "On this computer" => "Trên máy này",
-        "In a second folder" => "Ở thư mục thứ hai",
+        "On this computer" => "Trên máy tính này",
+        "In a second folder" => "Thư mục dự phòng",
         "Newest copy: {day}" => "Bản mới nhất: {day}",
-        "No copy yet" => "Chưa có bản nào",
+        "No copy yet" => "Chưa có bản sao nào",
         "Choose a USB drive or a cloud folder, so that your notes survive a broken disk." => {
-            "Chọn ổ USB hoặc thư mục đám mây để ghi chú vẫn còn khi ổ đĩa hỏng."
+            "Chọn ổ USB hoặc thư mục đám mây để ghi chú vẫn an toàn khi ổ cứng hỏng."
         }
         "Choose folder…" => "Chọn thư mục…",
         "Change folder…" => "Đổi thư mục…",
         "Stop using it" => "Ngừng dùng",
         "Could not use this folder" => "Không dùng được thư mục này",
         "The automatic backup failed" => "Sao lưu tự động thất bại",
-        "The backup to the second folder failed" => "Sao lưu vào thư mục thứ hai thất bại",
-        "The folder cannot be reached" => "Không mở được thư mục",
+        "The backup to the second folder failed" => "Không sao lưu được vào thư mục dự phòng",
+        "The folder cannot be reached" => "Không truy cập được thư mục",
         "Unsupported folder name" => "Tên thư mục không được hỗ trợ",
         "Your notes were damaged, so FreeInk opened its backup of {day}. The damaged file was kept." => {
-            "Kho ghi chú bị hỏng nên FreeInk đã mở bản sao lưu ngày {day}. Tệp hỏng vẫn được giữ lại."
+            "Kho ghi chú bị lỗi nên FreeInk đã mở bản sao lưu ngày {day}. Tệp cũ vẫn được giữ lại."
         }
         "The file with your notes was lost, so FreeInk opened its backup of {day}." => {
-            "Tệp kho ghi chú bị mất nên FreeInk đã mở bản sao lưu ngày {day}."
+            "Không tìm thấy tệp kho ghi chú nên FreeInk đã mở bản sao lưu ngày {day}."
         }
         "The file with your notes was lost, and no backup with notes could be opened." => {
-            "Tệp kho ghi chú bị mất, và không mở được bản sao lưu nào có ghi chú."
+            "Không tìm thấy tệp kho ghi chú và cũng không mở được bản sao lưu nào."
         }
-        "There may be a good one in {folder}: connect its drive, choose Import and open the newest one. New backups do not go there any more." => {
-            "Có thể còn bản tốt trong {folder}: hãy cắm ổ đĩa đó, chọn Nhập tệp và mở bản mới nhất. Bản sao lưu mới không còn được chép vào đó nữa."
+        "A good copy may still be in {folder}: connect that drive, choose Import, and open the newest one. New backups will no longer be saved there." => {
+            "Có thể vẫn còn bản tốt trong {folder}: hãy cắm ổ đĩa đó, chọn Nhập tệp rồi mở bản mới nhất. Bản sao lưu mới sẽ không còn được lưu vào đó nữa."
         }
         "Import" => "Nhập tệp",
         "Export" => "Xuất tệp",
@@ -187,16 +195,16 @@ pub fn tr(lang: Language, key: &str) -> String {
         "Rename" => "Đổi tên",
         "Damaged" => "Hỏng",
         "Delete" => "Xóa",
-        "Duplicate" => "Nhân bản",
+        "Duplicate" => "Tạo bản sao",
         "Add page" => "Thêm trang",
         "Delete page" => "Xóa trang",
         "Clear page" => "Xóa nội dung trang",
-        "Duplicate page" => "Nhân bản trang",
+        "Duplicate page" => "Tạo bản sao trang",
         "Pen" => "Bút mực",
         "Pencil" => "Bút chì",
         "Highlighter" => "Bút đánh dấu",
-        "Object eraser" => "Xóa đối tượng",
-        "Pixel eraser" => "Tẩy từng phần",
+        "Stroke eraser" => "Tẩy cả nét",
+        "Partial eraser" => "Tẩy từng phần",
         "Lasso" => "Khoanh chọn",
         "Shapes" => "Hình dạng",
         "Text" => "Văn bản",
@@ -208,37 +216,43 @@ pub fn tr(lang: Language, key: &str) -> String {
         "Size" => "Cỡ chữ",
         "Ink smoothing" => "Làm mượt nét",
         "Natural" => "Tự nhiên",
-        "To front" => "Lên trên cùng",
-        "To back" => "Xuống dưới cùng",
+        "To front" => "Đưa lên trên cùng",
+        "To back" => "Đưa xuống dưới cùng",
         "Image inserted" => "Đã chèn ảnh",
         "There is nothing to paste" => "Không có gì để dán",
-        "Drop files to open or insert them" => "Thả tệp để mở hoặc chèn",
+        "Drop files to open or insert them" => "Thả tệp vào đây để mở hoặc chèn",
         "Pen pressure" => "Lực nhấn bút",
-        "Pointer over the page" => "Con trỏ trên trang",
-        "Like the tool" => "Theo công cụ",
+        "Cursor on page" => "Con trỏ trên trang",
+        "Match tool" => "Theo công cụ",
         "Dot" => "Chấm",
         "Cross" => "Chữ thập",
-        "Off draws every stroke at one width" => "Tắt để mọi nét có cùng một độ dày",
-        "Smooth" => "Mượt cao",
+        "When off, every stroke has the same width" => {
+            "Khi tắt, mọi nét viết sẽ có độ dày như nhau"
+        }
+        "Smooth" => "Rất mượt",
         "Off" => "Tắt",
-        "Ruled paper" => "Giấy kẻ dòng",
+        "Ruled paper" => "Giấy kẻ ngang",
         "Blank paper" => "Giấy trắng",
         "Graph paper" => "Giấy ô vuông",
         "Dot grid" => "Giấy chấm",
         "Blackboard" => "Bảng đen",
         "Music staff" => "Khuông nhạc",
         "File name" => "Tên tệp",
-        "Pages to export" => "Trang xuất",
+        "Pages to export" => "Trang cần xuất",
         "Notes" => "Ghi chú",
         "Pages" => "Trang",
         "Portrait" => "Dọc",
         "Landscape" => "Ngang",
-        "This page is from a PDF and keeps its own paper" => "Trang này từ tệp PDF nên giữ nguyên giấy của nó",
-        "There is something at the bottom of the page that landscape paper has no room for" => "Phần dưới của trang có nội dung mà giấy ngang không đủ chỗ",
+        "PDF pages keep their original background" => {
+            "Trang này từ tệp PDF nên không đổi được mẫu giấy"
+        }
+        "Some content near the bottom wouldn't fit on landscape paper" => {
+            "Phần dưới trang có nội dung sẽ bị tràn nếu đổi sang giấy ngang"
+        }
         "All pages" => "Tất cả trang",
         "Current page" => "Trang hiện tại",
         "Custom range" => "Chọn trang",
-        "Include paper lines & background" => "Bao gồm mẫu giấy và nền",
+        "Include paper lines & background" => "Kèm mẫu giấy và màu nền",
         "Format" => "Định dạng",
         "Resolution" => "Độ phân giải",
         "Background" => "Nền trang",
@@ -248,65 +262,69 @@ pub fn tr(lang: Language, key: &str) -> String {
         "Current note (.freeink)" => "Ghi chú hiện tại (.freeink)",
         "All notes backup" => "Sao lưu tất cả ghi chú",
         "Pen / Pencil / Highlighter" => "Bút mực / Bút chì / Bút đánh dấu",
-        "Eraser / Pixel eraser" => "Tẩy / Tẩy từng phần",
+        "Stroke eraser / Partial eraser" => "Tẩy cả nét / Tẩy từng phần",
         "Lasso / Shapes / Text / Pan" => "Khoanh chọn / Hình dạng / Văn bản / Di chuyển",
-        "Pan canvas" => "Di chuyển trang",
+        "Pan canvas" => "Kéo trang",
         "Save as .freeink" => "Lưu thành tệp .freeink",
-        "Open .freeink / PDF / DOCX / Image" => "Mở tệp .freeink / PDF / DOCX / Ảnh",
-        "PDF opened, the original file stays as it is" => "Đã mở PDF, tệp gốc được giữ nguyên",
-        "Protected PDF" => "PDF có mật khẩu",
-        "\"{file}\" opens only with its password." => "Cần mật khẩu để mở \"{file}\".",
-        "Password" => "Mật khẩu",
-        "This password is wrong." => "Mật khẩu không đúng.",
-        "The note keeps a copy of the PDF without the password." => {
-            "Ghi chú giữ một bản sao của PDF không còn mật khẩu."
+        "Open .freeink, PDF, Word, or image" => "Mở tệp .freeink, PDF, Word hoặc ảnh",
+        "PDF opened, the original file stays as it is" => {
+            "Đã mở tệp PDF (tệp gốc vẫn được giữ nguyên)"
         }
-        "This PDF is protected with a password" => "PDF này được bảo vệ bằng mật khẩu",
-        "This PDF is damaged or not supported" => "PDF này bị hỏng hoặc không được hỗ trợ",
-        "This PDF is damaged. Print it to a new PDF and open that one." => "PDF này bị hỏng. Hãy in nó ra một PDF mới rồi mở tệp mới đó.",
-        "This PDF has no pages" => "PDF này không có trang nào",
+        "Protected PDF" => "PDF có mật khẩu",
+        "\"{file}\" opens only with its password." => "Cần nhập mật khẩu để mở \"{file}\".",
+        "Password" => "Mật khẩu",
+        "This password is wrong." => "Mật khẩu chưa đúng.",
+        "The note keeps a copy of the PDF without the password." => {
+            "Ghi chú sẽ lưu một bản sao PDF không đặt mật khẩu."
+        }
+        "This PDF is protected with a password" => "Tệp PDF này được bảo vệ bằng mật khẩu",
+        "This PDF is damaged or not supported" => "Tệp PDF này bị hỏng hoặc không được hỗ trợ",
+        "This PDF is damaged. Print it to a new PDF and open that one." => {
+            "Tệp PDF này bị hỏng. Hãy in nó ra một tệp PDF mới rồi mở tệp đó."
+        }
+        "This PDF has no pages" => "Tệp PDF này không có trang nào",
         "Export dialog" => "Xuất ghi chú",
         "Print" => "In",
         "Print…" => "In…",
         "Printing…" => "Đang in…",
         "Sent to the printer" => "Đã gửi tới máy in",
         "Could not print: {error}" => "Không in được: {error}",
-        "The print job stopped" => "Việc in bị dừng giữa chừng",
+        "The print job stopped" => "Lệnh in đã bị dừng giữa chừng",
         "Font" => "Phông chữ",
-        "Usual font" => "Phông thường dùng",
+        "Usual font" => "Phông mặc định",
         "Search fonts…" => "Tìm phông chữ…",
-        "Without Vietnamese letters" => "Thiếu chữ tiếng Việt",
-        "Along the text" => "Theo chữ",
+        "Without Vietnamese letters" => "Thiếu dấu tiếng Việt",
+        "Snap to text" => "Bám theo chữ",
         "Freely" => "Tự do",
-        "Highlighter: along the text" => "Bút đánh dấu: theo chữ",
+        "Highlighter: snap to text" => "Bút đánh dấu: bám theo chữ",
         "Printer" => "Máy in",
         "Looking for printers…" => "Đang tìm máy in…",
-        "Printer settings…" => "Cài đặt máy in…",
-        "System print window…" => "Cửa sổ in của hệ thống…",
+        "Printer settings…" => "Tùy chọn máy in…",
+        "System print dialog…" => "Hộp thoại in của hệ thống…",
         "This printer asks for a password. Use the print window of the system" => {
-            "Máy in này đòi mật khẩu. Hãy dùng cửa sổ in của hệ thống"
+            "Máy in này yêu cầu mật khẩu. Hãy dùng hộp thoại in của hệ thống"
         }
         "Pages to print" => "Trang cần in",
         "All" => "Tất cả",
         "This page" => "Trang này",
         "Choose" => "Tự chọn",
         "Copies" => "Số bản",
-        "One copy more" => "Thêm một bản",
-        "One copy less" => "Bớt một bản",
+        "More copies" => "Tăng số bản",
+        "Fewer copies" => "Giảm số bản",
         "Paper size" => "Khổ giấy",
         "Margins" => "Lề",
         "None" => "Không",
-        "Normal" => "Thường",
-        "Width of the margins" => "Độ rộng của lề",
+        "Normal" => "Bình thường",
+        "Margin width" => "Độ rộng lề",
         "Narrower margins" => "Lề hẹp hơn",
         "Wider margins" => "Lề rộng hơn",
-        "Size of the pages" => "Độ lớn của trang",
+        "Page scale" => "Tỉ lệ trang",
         "Smaller pages" => "Trang nhỏ hơn",
         "Larger pages" => "Trang lớn hơn",
         "Printers leave a thin edge of the paper empty. What lies there is not printed: look at the preview." => {
-            "Máy in luôn chừa trống một mép giấy mỏng. Phần nằm ở đó sẽ không được in: hãy nhìn hình xem trước."
+            "Máy in luôn chừa trống một mép giấy mỏng. Nội dung nằm sát mép này sẽ không được in — hãy kiểm tra ở khung xem trước."
         }
-        "Color" => "Màu",
+        "Color" => "Màu sắc",
         "In color" => "In màu",
         "Black and white" => "Đen trắng",
         "Print on both sides" => "In hai mặt",
@@ -314,103 +332,137 @@ pub fn tr(lang: Language, key: &str) -> String {
         "Like a book" => "Lật như sách",
         "Like a calendar" => "Lật như lịch",
         "This printer prints one side at a time. FreeInk prints the front sides, then shows how to put the sheets back for the others." => {
-            "Máy in này mỗi lần chỉ in một mặt. FreeInk in các mặt trước, rồi chỉ cách đặt giấy lại để in mặt sau."
+            "Máy in này mỗi lần chỉ in một mặt. FreeInk sẽ in hết các mặt trước, rồi hướng dẫn bạn đặt giấy lại để in mặt sau."
         }
         "Turn the sheets over" => "Lật giấy để in mặt sau",
-        "1. Wait until all sheets have come out." => "1. Chờ máy in ra hết giấy.",
+        "1. Wait until all sheets have come out." => "1. Chờ máy in xong hết giấy.",
         "2. Put the stack back so that the empty sides get printed. The edge that came out first goes in first again." => {
-            "2. Đặt cả xấp giấy lại vào máy sao cho mặt trống được in. Cạnh nào ra trước thì lại cho vào trước."
+            "2. Đặt cả xấp giấy vào lại khay để in mặt trống. Cạnh nào ra trước thì đưa vào trước."
         }
         "3. Look at the sheet on top of the stack. Which page is printed on it?" => {
-            "3. Nhìn tờ nằm trên cùng của xấp giấy. Tờ đó đã in trang nào?"
+            "3. Xem tờ nằm trên cùng của xấp giấy. Mặt đã in là trang nào?"
         }
-        "The first one: page {page}" => "Trang đầu: trang {page}",
-        "The last one: page {page}" => "Trang cuối: trang {page}",
+        "First page: page {page}" => "Trang đầu: trang {page}",
+        "Last page: page {page}" => "Trang cuối: trang {page}",
         "Not sure how your printer takes the paper? Try it with two sheets first." => {
-            "Chưa rõ máy in lấy giấy kiểu nào? Hãy thử trước với hai tờ."
+            "Chưa chắc máy in lấy giấy chiều nào? Hãy thử trước với hai tờ."
         }
         "Print the back sides" => "In mặt sau",
         "Sheets of paper: {count}" => "Số tờ giấy: {count}",
-        "No printer is set up" => "Chưa cài máy in nào",
+        "No printer is set up" => "Chưa có máy in nào được cài đặt",
         "Undo / Redo" => "Hoàn tác / Làm lại",
         "Delete selection" => "Xóa phần đã chọn",
         "Image (PNG/JPG)" => "Ảnh (PNG/JPG)",
         "Keyboard shortcuts" => "Phím tắt",
         "Help" => "Trợ giúp",
-        "Show me around" => "Chỉ tôi cách dùng",
-        "FreeInk points at each button and says what it does." => "FreeInk chỉ từng nút và nói nút đó để làm gì.",
-        "How do I…?" => "Tôi muốn làm một việc",
-        "Writing, printing, space for answers: step by step, in your browser." => "Viết, in, chừa chỗ giải bài: hướng dẫn từng bước, mở trong trình duyệt.",
-        "Something does not work" => "Có gì đó không chạy",
-        "The pen, a lost note, the printer: what to do, in your browser." => "Bút, máy in, mất ghi chú: cách xử lý, mở trong trình duyệt.",
-        "Write to the developer" => "Nhắn cho người làm app",
-        "Ask a question, report a problem or share an idea." => "Hỏi cách dùng, báo lỗi hay góp ý đều được.",
-        "Faster ways for those who like keys." => "Làm nhanh hơn bằng bàn phím.",
+        "Quick tour" => "Xem hướng dẫn nhanh",
+        "Walk through each button and see what it does." => {
+            "FreeInk sẽ chỉ từng nút và giải thích công dụng."
+        }
+        "User guide" => "Hướng dẫn sử dụng",
+        "Step-by-step guides for writing, printing, and more (opens in browser)." => {
+            "Cách viết, in, chừa chỗ giải bài từng bước (mở trong trình duyệt)."
+        }
+        "Troubleshooting" => "Xử lý sự cố",
+        "Fixes for pen, printer, or missing-note issues (opens in browser)." => {
+            "Cách khắc phục lỗi bút, máy in hoặc mất ghi chú (mở trong trình duyệt)."
+        }
+        "Contact the developer" => "Liên hệ nhà phát triển",
+        "Ask a question, report a bug, or share feedback." => {
+            "Hỏi cách dùng, báo lỗi hoặc gửi góp ý."
+        }
+        "Work faster with your keyboard." => "Thao tác nhanh hơn bằng bàn phím.",
         "Open {page} in your browser" => "Hãy mở {page} trong trình duyệt",
-        "Stuck? Click Help" => "Gặp khó? Bấm Trợ giúp",
-        "Steps for everything, answers to common problems, and a way to write to the developer. You can also see this tour again." => "Có hướng dẫn từng bước, cách xử lý sự cố thường gặp và chỗ nhắn cho người làm app. Bạn cũng xem lại được phần giới thiệu này.",
+        "Need help?" => "Cần trợ giúp?",
+        "Find step-by-step guides, troubleshooting tips, and a way to contact the developer. You can also replay this tour anytime." => {
+            "Xem hướng dẫn từng bước, cách xử lý sự cố và gửi góp ý cho nhà phát triển. Bạn cũng có thể xem lại phần giới thiệu này bất cứ lúc nào."
+        }
         "Welcome to FreeInk" => "Chào mừng đến với FreeInk",
         "Your ideas, in your own handwriting." => "Ý tưởng của bạn, bằng nét chữ của bạn.",
-        "Write here with the pen. FreeInk saves by itself.\nClick “+ New note” on the left for fresh paper.\nStuck? Click “Help” at the lower left." => "Dùng bút viết thử vào đây. FreeInk tự lưu.\nBấm “+ Ghi chú mới” ở bên trái để có giấy mới.\nGặp khó? Bấm “Trợ giúp” ở góc dưới bên trái.",
+        "Try writing here with your pen — FreeInk saves automatically.\nClick “+ New note” on the left for a fresh page.\nNeed help? Click “Help” at the bottom left." => {
+            "Hãy thử viết vào đây bằng bút — FreeInk sẽ tự động lưu.\nBấm “+ Ghi chú mới” ở bên trái để tạo trang mới.\nCần trợ giúp? Bấm “Trợ giúp” ở góc dưới bên trái."
+        }
         "Tools" => "Công cụ",
         "Edit" => "Chỉnh sửa",
         "Text tool" => "Công cụ Văn bản",
         "Files" => "Tệp",
         "Deselect" => "Bỏ chọn",
-        "Leave room in a PDF / Take it back" => "Chừa chỗ trống trong PDF / Bớt lại",
+        "Leave room in a PDF / Take it back" => "Chừa chỗ trống trong PDF / Thu gọn lại",
         "Bold / Italic / Underline (Word)" => "Đậm / Nghiêng / Gạch chân (Word)",
         "Skip" => "Bỏ qua",
         "Next" => "Tiếp",
         "Back" => "Quay lại",
         "Start writing" => "Bắt đầu viết",
         "Write on the page" => "Viết lên trang",
-        "Write with the pen: press harder for a wider line. Two fingers, or the wheel with Ctrl, move and zoom the page. Hold Space to drag it." => "Viết bằng bút: nhấn mạnh hơn thì nét đậm hơn. Dùng hai ngón tay, hoặc Ctrl và con lăn chuột, để di chuyển và phóng to trang. Giữ Space để kéo trang.",
-        "Pen, pencil and highlighter" => "Bút mực, bút chì và bút đánh dấu",
-        "Each one remembers its own color and width. The highlighter follows the text under it, or click it again to draw freely. The keys are P, K and H." => "Mỗi bút nhớ màu và độ dày riêng. Bút đánh dấu tô theo chữ, hoặc bấm lần nữa để vẽ tự do. Phím tắt là P, K và H.",
+        "Write with your pen: press harder for a wider line. Use two fingers or Ctrl + scroll wheel to move and zoom. Hold Space to drag the page." => {
+            "Dùng bút để viết: nhấn mạnh hơn để nét dày hơn. Dùng hai ngón tay hoặc giữ Ctrl và lăn chuột để di chuyển, phóng to. Giữ Space để kéo trang."
+        }
+        "Pen, pencil, and highlighter" => "Bút mực, bút chì và bút đánh dấu",
+        "Each tool remembers its own color and width. The highlighter snaps to text underneath, or click it again to highlight freely. Shortcuts: P, K, and H." => {
+            "Mỗi bút nhớ màu và độ dày riêng. Bút đánh dấu tự bám theo chữ, hoặc bấm thêm lần nữa để tô tự do. Phím tắt: P, K và H."
+        }
         "Color and width" => "Màu và độ dày",
-        "Press + for any other color. The keys 1 to 8 take the colors, [ and ] make the line thinner or thicker." => "Bấm + để chọn màu khác. Phím 1 đến 8 đổi màu, phím [ và ] làm nét mảnh hơn hoặc dày hơn.",
-        "Two erasers" => "Hai loại tẩy",
-        "One click takes the eraser, another one shows both kinds: one removes whole strokes, the other only what it touches. The eraser end of a pen works, too." => "Bấm một lần để lấy tẩy, bấm lần nữa để chọn: một loại xóa cả nét, loại kia chỉ xóa phần chạm vào. Đầu tẩy của bút cũng dùng được.",
+        "Click + to pick any color. Keys 1–8 switch colors, and [ or ] make your stroke thinner or thicker." => {
+            "Bấm + để chọn màu tùy ý. Phím 1–8 đổi màu, phím [ và ] làm nét mảnh hơn hoặc dày hơn."
+        }
+        "Two erasers" => "Hai kiểu tẩy",
+        "Click once for the eraser, or click again to switch modes: Stroke eraser removes whole lines, while Partial eraser removes only what it touches. Your pen's eraser end works too." => {
+            "Bấm một lần để chọn tẩy, bấm thêm lần nữa để đổi kiểu: Tẩy cả nét xóa nguyên đường vẽ, còn Tẩy từng phần chỉ xóa chỗ chạm vào. Đầu tẩy của bút cũng dùng được."
+        }
         "Move what you wrote" => "Di chuyển phần đã viết",
-        "Draw a loop around ink, text or pictures. Then move, resize, copy or delete them." => "Khoanh một vòng quanh nét viết, chữ hoặc hình ảnh. Sau đó di chuyển, đổi kích thước, sao chép hoặc xóa.",
+        "Draw a loop around ink, text, or images to move, resize, copy, or delete them." => {
+            "Khoanh một vòng quanh nét viết, chữ hoặc ảnh để di chuyển, đổi kích thước, sao chép hoặc xóa."
+        }
         "Shapes and straight lines" => "Hình dạng và đường thẳng",
-        "Click Shapes, and once more to see 15 of them as pictures. The ruler at the end of this row lies on the page: drag it, turn it by its ends, and draw along its sides." => "Bấm Hình, rồi bấm lần nữa để chọn 15 hình có ảnh minh họa. Thước ở cuối hàng này nằm trên trang: kéo để di chuyển, nắm hai đầu để xoay, rồi vẽ dọc theo mép.",
+        "Click Shapes, then click again to browse 15 ready-made shapes. Use the ruler at the end of the row to draw straight lines — drag to move it, or grab its ends to rotate." => {
+            "Bấm Hình dạng, rồi bấm thêm lần nữa để chọn 15 hình có sẵn. Thước ở cuối hàng giúp vẽ đường thẳng: kéo để di chuyển, nắm hai đầu để xoay."
+        }
         "Make room to solve homework" => "Chừa chỗ để giải bài",
-        "Click a line of a PDF or a Word file with this tool, then press Enter: the text below moves down and leaves space to write by hand. On other pages it types text." => "Chọn công cụ này, bấm vào một dòng trong PDF hoặc tệp Word rồi nhấn Enter: phần chữ bên dưới dời xuống, chừa chỗ để viết tay. Ở trang khác, công cụ này dùng để gõ chữ.",
+        "With this tool, click a line in a PDF or Word file and press Enter: the text below shifts down, leaving space to write by hand. On other pages, it types text." => {
+            "Chọn công cụ này, bấm vào một dòng trong tệp PDF hoặc Word rồi nhấn Enter: chữ bên dưới sẽ dời xuống để bạn viết tay. Ở trang khác, công cụ này dùng để gõ chữ."
+        }
         "Open your files" => "Mở tệp của bạn",
-        "PDFs, Word files, pictures and .freeink notes. You can also drop them on the window. PDFs stay as sharp as the original." => "PDF, tệp Word, hình ảnh và ghi chú .freeink. Có thể kéo thả tệp vào cửa sổ. PDF giữ nguyên độ nét như bản gốc.",
-        "Save, print and share" => "Lưu, in và chia sẻ",
-        "Notes save themselves. Under Save you can print, keep a file of your own and set up automatic backups. Export makes a PDF in full quality or a picture." => "Ghi chú tự lưu. Trong mục Lưu, bạn có thể in, lưu thành tệp riêng và đặt sao lưu tự động. Xuất tệp tạo PDF giữ nguyên chất lượng hoặc hình ảnh.",
-        "Pages and paper" => "Trang và loại giấy",
-        "The buttons in the corner of the page: choose lined, graph or music paper, upright or landscape, add pages and zoom. Click the page number to sort, copy or delete pages." => "Các nút ở góc trang giấy: chọn giấy kẻ dòng, ô vuông hoặc khuông nhạc, dọc hoặc ngang, thêm trang và phóng to thu nhỏ. Bấm vào số trang để sắp xếp, nhân bản hoặc xóa trang.",
+        "Open PDFs, Word files, images, and .freeink notes — or just drag and drop them into the window. PDFs stay as sharp as the original." => {
+            "Mở tệp PDF, Word, ảnh và ghi chú .freeink — hoặc kéo thả thẳng vào cửa sổ. Tệp PDF luôn giữ nguyên độ nét như bản gốc."
+        }
+        "Save, print, and share" => "Lưu, in và chia sẻ",
+        "Your notes save automatically. Under Save you can print, keep a standalone file, and set up daily backups. Export creates a crisp PDF or image." => {
+            "Ghi chú được tự động lưu. Trong mục Lưu, bạn có thể in, lưu thành tệp riêng hoặc bật sao lưu mỗi ngày. Mục Xuất tệp giúp tạo PDF sắc nét hoặc ảnh."
+        }
+        "Pages and paper" => "Trang và mẫu giấy",
+        "Use the buttons in the corner to switch paper styles, portrait or landscape, add pages, and zoom. Click the page number to reorder, copy, or delete pages." => {
+            "Dùng các nút ở góc trang để đổi mẫu giấy, xoay dọc/ngang, thêm trang và phóng to thu nhỏ. Bấm vào số trang để sắp xếp, tạo bản sao hoặc xóa trang."
+        }
         "All your notes" => "Tất cả ghi chú",
-        "New notes, search and the list are here. Click Pages to see small pictures of the pages of the open note. The button at the top hides and shows it all." => "Tạo ghi chú mới, tìm kiếm và danh sách ghi chú nằm ở đây. Bấm Trang để xem hình nhỏ các trang của ghi chú đang mở. Nút phía trên dùng để ẩn hoặc hiện cả cột.",
+        "Create new notes, search, and browse your list here. Click Pages to see thumbnails of the open note. The top button hides or shows this sidebar." => {
+            "Tạo ghi chú mới, tìm kiếm và xem danh sách tại đây. Bấm Trang để xem hình nhỏ các trang đang mở. Nút ở trên cùng dùng để ẩn hoặc hiện thanh bên."
+        }
         "Show drawing speed" => "Hiện tốc độ vẽ",
-        "Floating button with quick tools" => "Nút nổi có công cụ nhanh",
+        "Quick tools button" => "Nút công cụ nhanh",
         "Quick tools" => "Công cụ nhanh",
-        "Hide the quick tools" => "Thu gọn công cụ nhanh",
+        "Hide quick tools" => "Ẩn công cụ nhanh",
         "Drag to move" => "Kéo để di chuyển",
         "Thinner" => "Mảnh hơn",
-        "Thicker" => "Đậm hơn",
+        "Thicker" => "Dày hơn",
         "Custom color" => "Màu tùy chỉnh",
         "Hex color" => "Mã màu hex",
         "Hue" => "Sắc màu",
         "Saturation" => "Độ bão hòa",
         "Brightness" => "Độ sáng",
-        "Page copied to clipboard" => "Đã sao chép ảnh của trang, giờ bạn có thể dán",
+        "Page copied" => "Đã sao chép ảnh trang",
         "Note deleted" => "Đã xóa ghi chú",
         "New note created" => "Đã tạo ghi chú mới",
-        "Note duplicated" => "Đã nhân bản ghi chú",
+        "Note duplicated" => "Đã tạo bản sao ghi chú",
         "Editable note imported" => "Đã nhập ghi chú có thể chỉnh sửa",
         "That file will not change any more. The note stays in FreeInk" => {
-            "Tệp đó sẽ không thay đổi nữa. Ghi chú vẫn còn trong FreeInk"
+            "Tệp đó sẽ không còn thay đổi nữa. Ghi chú vẫn được giữ trong FreeInk"
         }
         "Undo" => "Hoàn tác",
         "Redo" => "Làm lại",
         "Fit" => "Vừa trang",
         "Options" => "Tùy chọn",
         "Theme" => "Giao diện",
-        "System" => "Hệ thống",
+        "System" => "Theo hệ thống",
         "Light" => "Sáng",
         "Dark" => "Tối",
         "Light mode" => "Chế độ sáng",
@@ -423,84 +475,96 @@ pub fn tr(lang: Language, key: &str) -> String {
         "Triangle" => "Hình tam giác",
         "Type your note…" => "Nhập nội dung…",
         "Press Enter for blank lines here, Delete to remove them" => {
-            "Bấm Enter để chừa dòng trống ở đây, Delete để bỏ bớt"
+            "Nhấn Enter để chừa thêm dòng trống, nhấn Delete để bớt lại"
         }
         "Keeps every stroke, shape, text box, image, and eraser mask fully editable." => {
-            "Giữ nguyên toàn bộ nét viết, hình vẽ, chữ, ảnh và vùng tẩy để mở sửa lại sau."
+            "Giữ nguyên mọi nét viết, hình vẽ, chữ, ảnh và vùng tẩy để mở chỉnh sửa lại sau."
         }
-        "For a problem: what you did, and what happened. For the pen: which tablet you use." => {
-            "Nếu là lỗi: bạn vừa làm gì, và điều gì xảy ra. Lỗi bút thì ghi thêm tên bảng vẽ."
+        "If reporting a bug, tell us what you did and what happened. For pen issues, please mention your tablet model." => {
+            "Nếu báo lỗi, hãy mô tả bạn đã làm gì và điều gì xảy ra. Với lỗi bút, vui lòng ghi thêm tên bảng vẽ."
         }
-        "Your email, for the invitation" => "Email của bạn, để nhận lời mời",
-        "Your email, if you want an answer" => "Email của bạn, nếu muốn nhận trả lời",
-        "Add the last crashes" => "Gửi kèm nhật ký các lần app bị tắt đột ngột",
-        "Can hold file names or a few words of a note" => {
-            "Có thể chứa tên tệp hoặc vài chữ trong ghi chú"
+        "Your email (to receive the invitation)" => "Email của bạn (để nhận lời mời)",
+        "Your email (optional, if you'd like a reply)" => {
+            "Email của bạn (không bắt buộc, nếu muốn nhận phản hồi)"
+        }
+        "Include recent crash logs" => "Gửi kèm nhật ký lỗi gần đây",
+        "May contain file names or snippets of text from your notes" => {
+            "Có thể chứa tên tệp hoặc một vài chữ trong ghi chú"
         }
         "Show" => "Xem",
-        "Also sent: {computer}. Your notes are not." => {
-            "Gửi kèm: {computer}. Ghi chú của bạn không được gửi."
+        "Also included: {computer}. Your notes are not included." => {
+            "Sẽ gửi kèm: {computer}. Ghi chú của bạn không được gửi kèm."
         }
         "Send" => "Gửi",
         "Report sent. Thank you!" => "Đã gửi. Cảm ơn bạn!",
-        "Check the email address." => "Hãy kiểm tra lại địa chỉ email.",
-        "Too many reports. Try again in a minute." => {
-            "Bạn gửi hơi nhiều. Hãy thử lại sau một phút."
+        "Check the email address." => "Vui lòng kiểm tra lại địa chỉ email.",
+        "Too many reports sent. Please wait a minute and try again." => {
+            "Bạn vừa gửi quá nhiều lần. Vui lòng chờ một phút rồi thử lại."
         }
-        "Could not send it. Check the internet connection and try again." => {
-            "Chưa gửi được. Hãy kiểm tra mạng rồi thử lại."
+        "Could not send your report. Check your internet connection and try again." => {
+            "Chưa gửi được. Vui lòng kiểm tra kết nối mạng rồi thử lại."
         }
-        "Could not send it." => "Chưa gửi được.",
+        "Could not send your report." => "Chưa gửi được.",
         "Checking…" => "Đang kiểm tra…",
         "Downloading…" => "Đang tải…",
-        "Installing…" => "Đang cài…",
+        "Installing…" => "Đang cài đặt…",
         "Click to try again" => "Bấm để thử lại",
         "Check for updates" => "Kiểm tra cập nhật",
-        "There is a new FreeInk in the Microsoft Store." => "Microsoft Store đã có FreeInk bản mới.",
+        "There is a new FreeInk in the Microsoft Store." => {
+            "Đã có phiên bản FreeInk mới trên Microsoft Store."
+        }
         "Open the Store to update" => "Mở Store để cập nhật",
         "Restart to update" => "Khởi động lại để cập nhật",
         "You have the latest FreeInk version." => "Bạn đang dùng phiên bản FreeInk mới nhất.",
         "Update ready to install" => "Bản cập nhật đã sẵn sàng cài đặt",
         "Could not open your saved notes. Changes are not being saved; use Save to .freeink file to keep them." => {
-            "Không thể mở ghi chú đã lưu. Thay đổi chưa được lưu; hãy dùng Lưu thành tệp .freeink để giữ lại."
+            "Không thể mở kho ghi chú đã lưu. Các thay đổi đang không được lưu; hãy dùng Lưu thành tệp .freeink để giữ lại."
         }
-        "FreeInk closed by itself while it opened \"{title}\". Another note is open now." => {
-            "FreeInk đã tự đóng khi mở \"{title}\". Giờ một ghi chú khác đang mở."
+        "FreeInk closed unexpectedly while opening \"{title}\", so another note was opened instead." => {
+            "FreeInk gặp lỗi và tự đóng khi mở \"{title}\", nên đã chuyển sang mở một ghi chú khác."
         }
         "{count} damaged notes could not be opened. They were left untouched in the database." => {
-            "Không thể mở {count} ghi chú bị hỏng. Chúng vẫn được giữ nguyên trên máy."
+            "Không mở được {count} ghi chú bị hỏng. Chúng vẫn được giữ nguyên trên máy."
         }
         "This note is damaged. It stays untouched in the library." => {
-            "Ghi chú này bị hỏng. Nó vẫn được giữ nguyên trong thư viện."
+            "Ghi chú này bị hỏng và vẫn được giữ nguyên trong kho ghi chú."
         }
-        "The library is damaged" => "Thư viện bị hỏng",
+        "The library is damaged" => "Kho ghi chú bị hỏng",
         "The library is damaged. Restart FreeInk to go back to its last good copy." => {
-            "Thư viện bị hỏng. Hãy mở lại FreeInk để quay về bản sao tốt gần nhất."
+            "Kho ghi chú bị hỏng. Hãy khởi động lại FreeInk để khôi phục bản sao tốt gần nhất."
         }
         "{count} damaged notes were left out" => "đã bỏ qua {count} ghi chú bị hỏng",
         "Could not save notes before updating" => "Không thể lưu ghi chú trước khi cập nhật",
         "Saved to {file}" => "Đã lưu vào {file}",
         "Saved to {file}. The other version that was in it is now the note \"{title}\"" => {
-            "Đã lưu vào {file}. Bản khác có sẵn trong tệp giờ là ghi chú \"{title}\""
+            "Đã lưu vào {file}. Phiên bản cũ có sẵn trong tệp được lưu thành ghi chú \"{title}\""
         }
         "other version" => "bản khác",
         "{file} was changed elsewhere, so this is its content now. Undo brings back your pages" => {
-            "{file} đã được sửa ở nơi khác, nên đây là nội dung mới của tệp. Hoàn tác để lấy lại các trang của bạn"
+            "{file} đã được sửa ở nơi khác nên nội dung mới đã được tải lại. Hoàn tác để lấy lại các trang của bạn"
         }
         "The file holds something that FreeInk cannot read, so it was not replaced. Use {mod}+Shift+S to save to another file" => {
-            "FreeInk không đọc được nội dung trong tệp nên không ghi đè. Hãy dùng {mod}+Shift+S để lưu vào tệp khác"
+            "FreeInk không đọc được nội dung trong tệp nên không ghi đè. Hãy dùng {mod}+Shift+S để lưu thành tệp khác"
         }
         "Saved \"{file}\"" => "Đã lưu \"{file}\"",
-        "Saved in FreeInk · {mod}+Shift+S to save as .freeink" => "Đã lưu trong FreeInk · {mod}+Shift+S để lưu thành tệp .freeink",
+        "Saved in FreeInk · {mod}+Shift+S to save as .freeink" => {
+            "Đã lưu trong FreeInk · {mod}+Shift+S để lưu thành tệp .freeink"
+        }
         "Backed up {count} notes" => "Đã sao lưu {count} ghi chú",
         "Backup failed" => "Sao lưu thất bại",
         "Restored {count} notes from backup" => "Đã khôi phục {count} ghi chú từ bản sao lưu",
         "Switched to open note \"{title}\"" => "Đã chuyển sang ghi chú đang mở \"{title}\"",
-        "A Word file takes only ink here" => "File Word ở đây chỉ nhận nét mực",
-        "If the file is open in Word, close it there first" => "Nếu tệp đang mở trong Word, hãy đóng nó ở đó trước",
-        "Save it as a Word file, and export it in Word" => "Hãy lưu thành tệp Word, rồi xuất trong Word",
-        "Word file opened as a note" => "Đã mở tệp Word thành một ghi chú",
-        "{file} was changed elsewhere, so this is its content now" => "{file} đã bị sửa ở nơi khác nên đây là nội dung mới của nó",
+        "You can only write with ink on this Word file" => "Tệp Word này chỉ hỗ trợ viết tay",
+        "If the file is open in Word, close it there first" => {
+            "Nếu tệp đang mở trong Word, hãy đóng nó ở đó trước"
+        }
+        "Save as a Word file, then export from Word" => {
+            "Hãy lưu thành tệp Word rồi xuất trong Microsoft Word"
+        }
+        "Word file opened as a note" => "Đã mở tệp Word thành ghi chú",
+        "{file} was changed elsewhere, so this is its content now" => {
+            "{file} đã được sửa ở nơi khác nên nội dung mới đã được tải lại"
+        }
         "Click in the text to type" => "Bấm vào chữ để gõ",
         "Save as another Word file…" => "Lưu thành tệp Word khác…",
         "Bold" => "Đậm",
@@ -511,36 +575,42 @@ pub fn tr(lang: Language, key: &str) -> String {
         "Align right" => "Căn phải",
         "Justify" => "Căn đều hai bên",
         "The Word file is damaged" => "Tệp Word bị hỏng",
-        "This change cannot be saved in the Word file" => "Thay đổi này không lưu được vào tệp Word",
-        "This part of the document cannot be edited here" => "Phần này của tài liệu không sửa được ở đây",
-        "The Word engine failed" => "Bộ xử lý Word gặp lỗi",
-        "it stopped" => "nó đã dừng",
-        "There is no text here that ink could belong to" => "Ở đây không có chữ nào để gắn nét vào",
-        "locked text was edited" => "chữ bị khóa đã bị sửa",
-        "a table was moved or deleted" => "một bảng đã bị di chuyển hoặc xóa",
-        "the saved file has other tables" => "tệp lưu ra có bảng khác",
-        "the saved file reads differently" => "tệp lưu ra đọc lại không giống",
-        "an object was copied" => "một đối tượng đã bị sao chép",
-        "a link was copied" => "một liên kết đã bị sao chép",
-        "it is not a normal Word file" => "đây không phải tệp Word thông thường",
-        "there is a table in front" => "có một bảng ở phía trước",
-        "DOCX imported" => "Đã mở tệp Word",
-        "DOCX imported without {count} pictures that FreeInk cannot read" => {
-            "Đã mở tệp Word, thiếu {count} hình mà FreeInk không đọc được"
+        "This change cannot be saved in the Word file" => "Không lưu được thay đổi này vào tệp Word",
+        "This part of the document cannot be edited here" => {
+            "Phần này của tài liệu không chỉnh sửa được ở đây"
         }
-        "Supported: .freeink, .pdf, .docx, PNG, JPG, WebP, GIF" => "Hỗ trợ: .freeink, .pdf, .docx, PNG, JPG, WebP, GIF",
+        "Could not process the Word file" => "Không xử lý được tệp Word",
+        "the editor stopped unexpectedly" => "trình xử lý dừng đột ngột",
+        "There is no text here that ink could belong to" => {
+            "Ở đây không có chữ nào để gắn nét viết vào"
+        }
+        "protected text was edited" => "phần chữ được bảo vệ đã bị sửa",
+        "a table was moved or deleted" => "một bảng đã bị di chuyển hoặc xóa",
+        "the tables in the saved file don't match" => "cấu trúc bảng sau khi lưu không khớp",
+        "the saved file does not match the original" => "tệp sau khi lưu không khớp với bản gốc",
+        "an embedded item was copied" => "một mục nhúng đã bị sao chép",
+        "a link was copied" => "một liên kết đã bị sao chép",
+        "this is not a standard Word file" => "đây không phải tệp Word tiêu chuẩn",
+        "a table is right before this spot" => "có một bảng ngay trước vị trí này",
+        "Word file opened" => "Đã mở tệp Word",
+        "Word file opened without {count} images FreeInk could not read" => {
+            "Đã mở tệp Word (bỏ qua {count} ảnh không hỗ trợ)"
+        }
+        "Supported: .freeink, .pdf, .docx, PNG, JPG, WebP, GIF" => {
+            "Hỗ trợ: .freeink, .pdf, .docx, PNG, JPG, WebP, GIF"
+        }
         "Exported \"{file}\"" => "Đã xuất \"{file}\"",
         "Exported {count} images" => "Đã xuất {count} ảnh",
         "Could not draw the page" => "Không thể vẽ trang này",
-        "Clipboard copy failed" => "Không sao chép được",
+        "Could not copy" => "Không thể sao chép",
         "FreeInk {version} did not start here. Your previous version is back." => {
-            "FreeInk {version} không khởi động được trên máy này. Đã quay về bản trước đó."
+            "FreeInk {version} không khởi động được trên máy này. Đã quay lại phiên bản trước đó."
         }
         "FreeInk {version} is available" => "Đã có FreeInk {version}",
         "copy" => "bản sao",
         "FreeInk Notebook" => "Ghi chú FreeInk",
         "FreeInk Backup" => "Bản sao lưu FreeInk",
-        "FreeInk / PDF / DOCX / Image" => "FreeInk / PDF / DOCX / Ảnh",
+        "FreeInk, PDF, Word, or image" => "FreeInk, PDF, Word hoặc ảnh",
         "PDF Document" => "Tài liệu PDF",
         "JPEG Image" => "Ảnh JPEG",
         "PNG Image" => "Ảnh PNG",
@@ -558,7 +628,7 @@ pub fn tr(lang: Language, key: &str) -> String {
         "Copy" => "Sao chép",
         "Copy / Cut / Paste" => "Sao chép / Cắt / Dán",
         "Copied · {mod}+V to paste" => "Đã sao chép · {mod}+V để dán",
-        "Select all / Duplicate" => "Chọn tất cả / Nhân bản",
+        "Select all / Duplicate" => "Chọn tất cả / Tạo bản sao",
         "Finish typing" => "Nhập xong văn bản",
         "I/O error" => "Lỗi đọc hoặc ghi tệp",
         "JSON error" => "Lỗi đọc dữ liệu",
@@ -568,28 +638,36 @@ pub fn tr(lang: Language, key: &str) -> String {
         "Damaged file" => "Tệp bị hỏng",
         "Damaged PDF" => "PDF bị hỏng",
         "No pages available" => "Không có trang nào",
-        "Enter at least one page number (e.g. 1-3, 5)" => "Hãy nhập ít nhất một số trang (ví dụ 1-3, 5)",
-        "Invalid page range. Use numbers like 1-3, 5" => "Số trang không hợp lệ. Hãy nhập như 1-3, 5",
+        "Enter at least one page number (e.g. 1-3, 5)" => {
+            "Hãy nhập ít nhất một số trang (ví dụ 1-3, 5)"
+        }
+        "Invalid page range. Use numbers like 1-3, 5" => {
+            "Số trang không hợp lệ. Hãy nhập như 1-3, 5"
+        }
         "Page numbers must be between 1 and {total}" => "Số trang phải từ 1 đến {total}",
         "Invalid image dimensions" => "Kích thước ảnh không hợp lệ",
-        "Invalid note coordinates or dimensions" => "Vị trí hoặc kích thước trong ghi chú không hợp lệ",
+        "Invalid note coordinates or dimensions" => {
+            "Vị trí hoặc kích thước trong ghi chú không hợp lệ"
+        }
         "Invalid note page" => "Trang ghi chú không hợp lệ",
         "Invalid ink" => "Nét viết không hợp lệ",
-        "Notes may contain embedded raster images only" => "Ghi chú chỉ có thể chứa ảnh được nhúng sẵn",
+        "Notes can only contain standard embedded images" => {
+            "Ghi chú chỉ hỗ trợ ảnh nhúng thông thường"
+        }
         "Unsupported note item" => "Ghi chú có nội dung không được hỗ trợ",
-        "Invalid pixel eraser data" => "Dữ liệu vùng tẩy không hợp lệ",
+        "Invalid eraser data" => "Dữ liệu tẩy không hợp lệ",
         "Invalid note" => "Ghi chú không hợp lệ",
         "no pages" => "không có trang nào",
         "The Word file of a note is missing" => "Thiếu tệp Word của một ghi chú",
         "The PDF behind a page is missing" => "Thiếu tệp PDF gốc của một trang",
         "Backup contains no notes" => "Bản sao lưu không có ghi chú nào",
-        "DOCX exceeds the 25 MB import limit" => "Tệp Word lớn hơn 25 MB",
-        "DOCX archive has too many entries" => "Tệp Word này quá phức tạp",
-        "DOCX expands beyond the 100 MB import limit" => "Tệp Word này quá lớn",
+        "Word file is larger than 25 MB" => "Tệp Word vượt quá giới hạn 25 MB",
+        "This Word file is too complex to open" => "Tệp Word này quá phức tạp để mở",
+        "This Word file is too large to open" => "Tệp Word này quá lớn để mở",
         "This is not a Word document" => "Đây không phải là tài liệu Word",
-        "Malformed DOCX XML" => "Tệp Word bị lỗi",
-        "DOCX text exceeds import limit" => "Tệp Word có quá nhiều chữ",
-        "DOCX exceeds the 2,000-page import limit" => "Tệp Word dài hơn 2.000 trang",
+        "This Word file is damaged" => "Tệp Word này bị hỏng",
+        "This Word file has too much text to open" => "Tệp Word này có quá nhiều chữ để mở",
+        "Word file is longer than 2,000 pages" => "Tệp Word vượt quá giới hạn 2.000 trang",
         "Unsupported embedded image" => "Ảnh nhúng không được hỗ trợ",
         "No pages to export" => "Không có trang nào để xuất",
         "FreeInk files must be smaller than 1 GB" => "Tệp FreeInk phải nhỏ hơn 1 GB",
@@ -606,89 +684,127 @@ pub fn tr(lang: Language, key: &str) -> String {
         "Download failed" => "Tải xuống thất bại",
         "Downloaded file is empty" => "Tệp tải về bị trống",
         "Downloaded archive is corrupted" => "Tệp tải về bị hỏng",
-        "Downloaded file is not a valid Windows executable" => "Tệp tải về không phải là ứng dụng Windows hợp lệ",
+        "Downloaded file is not a valid Windows executable" => {
+            "Tệp tải về không phải là ứng dụng Windows hợp lệ"
+        }
         "{count} notes moved from the old FreeInk" => "Đã chuyển {count} ghi chú từ FreeInk cũ",
         "{count} notes copied from the other FreeInk on this computer. What you write from now on is only here." => {
-            "Đã chép {count} ghi chú từ bản FreeInk kia trên máy này. Từ giờ, những gì bạn viết chỉ có ở đây."
+            "Đã chép {count} ghi chú từ phiên bản FreeInk khác trên máy này. Từ giờ, những gì bạn viết sẽ chỉ lưu ở đây."
         }
         "The other FreeInk on this computer is open. Close it, then press OK to copy your notes to this one." => {
-            "Bản FreeInk kia trên máy này đang mở. Hãy đóng nó, rồi bấm OK để chép ghi chú sang đây."
+            "Phiên bản FreeInk khác trên máy này đang mở. Hãy đóng nó lại rồi bấm OK để chép ghi chú sang đây."
         }
         "The notes of the other FreeInk on this computer could not be copied. They are still there. Start without them?" => {
-            "Không chép được ghi chú của bản FreeInk kia trên máy này. Chúng vẫn còn nguyên ở đó. Mở FreeInk mà không có chúng?"
+            "Không chép được ghi chú từ phiên bản FreeInk khác trên máy này. Chúng vẫn còn nguyên ở đó. Bạn có muốn mở FreeInk mà không chép sang không?"
         }
-        "FreeInk {version} is ready. Windows asks for an administrator to install it." => {
-            "FreeInk {version} đã sẵn sàng. Windows sẽ hỏi quyền quản trị viên để cài."
+        "FreeInk {version} is ready. Windows will ask for administrator permission to install it." => {
+            "FreeInk {version} đã sẵn sàng. Windows sẽ yêu cầu quyền quản trị để cài đặt."
         }
-        "Nothing was installed. An administrator has to agree" => {
-            "Chưa cài gì cả. Cần quản trị viên đồng ý"
+        "Update cancelled — administrator permission is required." => {
+            "Chưa cài đặt — cần quyền quản trị viên để tiếp tục."
         }
         "FreeInk {version} is ready. It installs when you close the app." => {
-            "FreeInk {version} đã sẵn sàng. Bản mới sẽ được cài khi bạn đóng ứng dụng."
+            "FreeInk {version} đã sẵn sàng và sẽ tự cài đặt khi bạn đóng ứng dụng."
         }
         "Your latest changes could not be saved. Close anyway and lose them?" => {
-            "Không thể lưu các thay đổi mới nhất. Vẫn đóng và mất chúng?"
+            "Không thể lưu các thay đổi mới nhất. Bạn vẫn muốn đóng và mất các thay đổi đó?"
         }
         "The download is incomplete" => "Tệp tải về chưa đầy đủ",
         "Cannot read the download" => "Không đọc được tệp tải về",
         "The release has no checksum, so nothing was installed" => {
-            "Bản phát hành thiếu mã kiểm tra nên chưa được cài"
+            "Bản phát hành thiếu mã kiểm tra nên chưa được cài đặt"
         }
         "The download does not match the release" => "Tệp tải về không khớp với bản phát hành",
         "Update failed" => "Cập nhật thất bại",
         "\"{title}\" was deleted on another device." => "\"{title}\" đã bị xóa trên thiết bị khác.",
-        "Two devices changed the same place in \"{title}\". Nothing is lost, but please check how it looks. What is missing there is under \"Earlier versions\" in the menu of the note." => "Hai thiết bị sửa cùng một chỗ trong \"{title}\". Không mất gì cả, nhưng hãy xem lại. Phần nào thiếu thì nằm ở \"Các bản trước\" trong menu của ghi chú.",
-        "{count} notes need a newer FreeInk. Update it to see their changes." => "{count} ghi chú cần bản FreeInk mới hơn. Hãy cập nhật để thấy thay đổi của chúng.",
-        "{count} notes are damaged in the cloud. Here they stay as they are." => "{count} ghi chú bị hỏng trên đám mây. Trên máy này chúng vẫn nguyên vẹn.",
-        "Sign in to FreeInk Cloud again. Your notes are safe on this computer." => "Hãy đăng nhập lại FreeInk Cloud. Ghi chú của bạn vẫn an toàn trên máy này.",
-        "The server cannot be reached. Check the address and the internet connection." => "Không kết nối được với máy chủ. Hãy kiểm tra địa chỉ và mạng.",
-        "Your space in the cloud is full. New changes stay on this computer." => "Chỗ của bạn trên đám mây đã đầy. Thay đổi mới chỉ nằm trên máy này.",
-        "This FreeInk and the server do not fit together. Update both." => "Bản FreeInk này không hợp với máy chủ. Hãy cập nhật cả hai.",
+        "Two devices edited the same spot in \"{title}\". Nothing was lost, but please check the page. Anything overwritten is saved under \"Earlier versions\" in the note menu." => {
+            "Hai thiết bị vừa sửa cùng một chỗ trong \"{title}\". Không có gì bị mất, nhưng bạn hãy kiểm tra lại nhé. Phần bị ghi đè vẫn được giữ trong mục \"Phiên bản trước\" của ghi chú."
+        }
+        "{count} notes need a newer FreeInk. Update it to see their changes." => {
+            "{count} ghi chú cần phiên bản FreeInk mới hơn. Hãy cập nhật để xem thay đổi."
+        }
+        "{count} notes are damaged in the cloud. Here they stay as they are." => {
+            "{count} ghi chú trên đám mây bị lỗi. Bản trên máy này vẫn được giữ nguyên."
+        }
+        "Sign in to FreeInk Cloud again. Your notes are safe on this computer." => {
+            "Vui lòng đăng nhập lại FreeInk Cloud. Ghi chú của bạn vẫn an toàn trên máy này."
+        }
+        "The server cannot be reached. Check the address and the internet connection." => {
+            "Không kết nối được với máy chủ. Vui lòng kiểm tra địa chỉ và kết nối mạng."
+        }
+        "Your cloud storage is full. New changes will only be saved on this computer." => {
+            "Dung lượng đám mây đã đầy. Các thay đổi mới sẽ chỉ lưu trên máy này."
+        }
+        "This version of FreeInk isn't compatible with the server. Please update both." => {
+            "Phiên bản FreeInk này không tương thích với máy chủ. Vui lòng cập nhật cả hai."
+        }
         "This is not the address of a server" => "Đây không phải địa chỉ của một máy chủ",
         "The user name or the password is wrong" => "Sai tên người dùng hoặc mật khẩu",
-        "The password or the code is wrong" => "Sai mật khẩu hoặc mã",
-        "This user name is taken" => "Tên người dùng này đã có người dùng",
-        "This server takes no new accounts" => "Máy chủ này không nhận tài khoản mới",
-        "This server needs an invitation, and this one is not valid" => "Máy chủ này cần lời mời, và lời mời này không dùng được",
-        "A user name has 3 to 64 letters without accents, digits or . _ - @ +" => "Tên người dùng có 3 đến 64 ký tự: chữ không dấu, số hoặc . _ - @ +",
-        "Too many requests. Try again in a minute" => "Bạn thử quá nhiều lần. Hãy thử lại sau một phút",
-        "There is no such device" => "Không có thiết bị này",
-        "Sign in again" => "Hãy đăng nhập lại",
-        "I have written it down" => "Tôi đã ghi lại",
+        "The password or the code is wrong" => "Sai mật khẩu hoặc mã khôi phục",
+        "This user name is taken" => "Tên người dùng này đã có người sử dụng",
+        "This server takes no new accounts" => "Máy chủ này tạm ngừng nhận tài khoản mới",
+        "This server needs an invitation, and this one is not valid" => {
+            "Máy chủ này yêu cầu lời mời và mã mời bạn nhập không hợp lệ"
+        }
+        "A user name has 3 to 64 letters without accents, digits or . _ - @ +" => {
+            "Tên người dùng gồm 3 đến 64 ký tự: chữ không dấu, số hoặc . _ - @ +"
+        }
+        "Too many requests. Try again in a minute" => {
+            "Bạn thử quá nhiều lần. Vui lòng chờ một phút rồi thử lại"
+        }
+        "There is no such device" => "Không tìm thấy thiết bị này",
+        "Sign in again" => "Vui lòng đăng nhập lại",
+        "I have written it down" => "Tôi đã lưu lại mã này",
         "Sign in" => "Đăng nhập",
         "Create account" => "Tạo tài khoản",
-        "Write down your recovery code" => "Hãy ghi lại mã khôi phục",
-        "If you forget your password, only this code opens your notes in the cloud again. Nobody can send you a new one. Keep it on paper or in a password manager." => "Nếu quên mật khẩu, chỉ mã này mở lại được ghi chú trên đám mây. Không ai gửi lại mã khác được. Hãy ghi ra giấy hoặc cất trong trình quản lý mật khẩu.",
-        "Have the same notes on all your computers. FreeInk encrypts them before they leave this one, so nobody else can read them." => "Có cùng ghi chú trên mọi máy tính của bạn. FreeInk mã hóa chúng trước khi gửi đi, nên không ai khác đọc được.",
-        "The notes go through a server. The one of FreeInk is free, and you need an invitation. You can also use the one of somebody you know." => "Ghi chú đi qua một máy chủ. Máy chủ của FreeInk miễn phí, và bạn cần có lời mời. Bạn cũng có thể dùng máy chủ của người quen.",
+        "Write down your recovery code" => "Hãy lưu lại mã khôi phục",
+        "If you forget your password, only this code opens your notes in the cloud again. Nobody can send you a new one. Keep it on paper or in a password manager." => {
+            "Nếu quên mật khẩu, chỉ có mã này mới mở lại được ghi chú trên đám mây. Không ai cấp lại mã khác được. Hãy ghi ra giấy hoặc lưu trong trình quản lý mật khẩu."
+        }
+        "Keep the same notes on all your computers. They are encrypted before they leave this one, so nobody else can read them." => {
+            "Dùng chung ghi chú trên mọi máy tính của bạn. Ghi chú được mã hóa trước khi gửi đi nên không ai khác đọc được."
+        }
+        "Your notes pass through a server. FreeInk’s server is free (invite only), or you can use a server run by someone you trust." => {
+            "Ghi chú được chuyển qua máy chủ. Máy chủ của FreeInk miễn phí (cần lời mời), hoặc bạn có thể dùng máy chủ riêng của người quen."
+        }
         "Ask for an invitation" => "Xin lời mời",
-        "Please send me an invitation for FreeInk Cloud." => "Cho mình xin lời mời dùng FreeInk Cloud.",
+        "Please send me an invitation for FreeInk Cloud." => {
+            "Cho mình xin lời mời dùng FreeInk Cloud."
+        }
         "How this works" => "Cách hoạt động",
         "Privacy" => "Quyền riêng tư",
         "New account" => "Tài khoản mới",
-        "Address of the server" => "Địa chỉ máy chủ",
+        "Server address" => "Địa chỉ máy chủ",
         "User name" => "Tên người dùng",
-        "New password, at least 10 letters" => "Mật khẩu mới, ít nhất 10 ký tự",
-        "Invitation, if you have one" => "Lời mời, nếu có",
+        "New password (at least 10 characters)" => "Mật khẩu mới (ít nhất 10 ký tự)",
+        "Invitation, if you have one" => "Mã mời (nếu có)",
         "Recovery code" => "Mã khôi phục",
-        "I forgot my password" => "Tôi quên mật khẩu",
+        "I forgot my password" => "Quên mật khẩu?",
         "Back to sign in" => "Quay lại đăng nhập",
         "Recover your account" => "Khôi phục tài khoản",
-        "Use your recovery code and choose a new password." => "Dùng mã khôi phục của bạn và đặt mật khẩu mới.",
+        "Use your recovery code and choose a new password." => {
+            "Nhập mã khôi phục của bạn và đặt mật khẩu mới."
+        }
         "Server" => "Máy chủ",
         "Change" => "Đổi",
         "Show password" => "Hiện mật khẩu",
         "Hide password" => "Ẩn mật khẩu",
-        "{count} of 10 letters" => "{count} trên 10 ký tự",
+        "{count} of 10 characters" => "{count}/10 ký tự",
         "Password is long enough" => "Mật khẩu đã đủ dài",
-        "All notes of this computer go to the cloud, and those of your other devices come here." => "Mọi ghi chú trên máy này sẽ lên đám mây, và ghi chú từ các thiết bị khác của bạn sẽ về đây.",
-        "Your notes are on their way…" => "Đang gửi và nhận ghi chú…",
-        "No connection. FreeInk tries again by itself." => "Không có kết nối. FreeInk sẽ tự thử lại.",
-        "The last changes go to the cloud soon." => "Các thay đổi mới nhất sắp được gửi lên đám mây.",
-        "All notes are in the cloud." => "Mọi ghi chú đã có trên đám mây.",
+        "All notes of this computer go to the cloud, and those of your other devices come here." => {
+            "Toàn bộ ghi chú trên máy này sẽ được đưa lên đám mây, và ghi chú từ các thiết bị khác sẽ tải về đây."
+        }
+        "Your notes are on their way…" => "Đang cập nhật ghi chú…",
+        "No connection. FreeInk tries again by itself." => {
+            "Không có kết nối mạng. FreeInk sẽ tự thử lại sau."
+        }
+        "The last changes go to the cloud soon." => {
+            "Các thay đổi mới nhất sẽ sớm được gửi lên đám mây."
+        }
+        "All notes are in the cloud." => "Tất cả ghi chú đã có trên đám mây.",
         "Check now" => "Kiểm tra ngay",
         "Space" => "Dung lượng",
-        "{used} MB of {all} MB" => "{used} MB trên {all} MB",
+        "{used} of {all}" => "{used} / {all}",
         "Devices" => "Thiết bị",
         "This computer" => "Máy này",
         "used today" => "dùng hôm nay",
@@ -696,47 +812,71 @@ pub fn tr(lang: Language, key: &str) -> String {
         "used {days} days ago" => "dùng {days} ngày trước",
         "Sign out" => "Đăng xuất",
         "Stop using it on this computer" => "Ngừng dùng trên máy này",
-        "Your notes stay here and in the cloud." => "Ghi chú của bạn vẫn còn ở đây và trên đám mây.",
+        "Your notes stay here and in the cloud." => "Ghi chú của bạn vẫn còn ở máy này và trên đám mây.",
         "Change password…" => "Đổi mật khẩu…",
         "Change password" => "Đổi mật khẩu",
         "Current password" => "Mật khẩu hiện tại",
         "New password again" => "Nhập lại mật khẩu mới",
-        "Sign out all other devices" => "Đăng xuất mọi thiết bị khác",
-        "They need the new password then. Do that if somebody else knows the old one. The recovery code stays the same." => "Khi đó chúng cần mật khẩu mới. Hãy chọn nếu có người khác biết mật khẩu cũ. Mã khôi phục vẫn như trước.",
-        "The new passwords are not the same." => "Hai mật khẩu mới không giống nhau.",
+        "Sign out all other devices" => "Đăng xuất tất cả thiết bị khác",
+        "They need the new password then. Do that if somebody else knows the old one. The recovery code stays the same." => {
+            "Các thiết bị đó sẽ cần đăng nhập lại bằng mật khẩu mới. Hãy chọn mục này nếu có người khác biết mật khẩu cũ. Mã khôi phục vẫn giữ nguyên."
+        }
+        "The new passwords are not the same." => "Hai mật khẩu mới chưa khớp nhau.",
         "Your password is changed." => "Đã đổi mật khẩu.",
         "New recovery code…" => "Mã khôi phục mới…",
         "New recovery code" => "Mã khôi phục mới",
-        "You get a new code, and the old one stops working. Do that if you lost it, or if somebody else saw it." => "Bạn nhận mã mới, còn mã cũ hết tác dụng. Hãy làm vậy nếu bạn làm mất mã, hoặc có người khác thấy nó.",
+        "You get a new code, and the old one stops working. Do that if you lost it, or if somebody else saw it." => {
+            "Bạn sẽ nhận mã mới, còn mã cũ sẽ ngừng hoạt động. Hãy làm vậy nếu bạn làm mất mã hoặc nghi ngờ có người khác đã thấy."
+        }
         "Delete account…" => "Xóa tài khoản…",
         "Delete account" => "Xóa tài khoản",
-        "The notes on this computer stay, and so do those on your other computers." => "Ghi chú trên máy này vẫn còn, và trên các máy khác của bạn cũng vậy.",
-        "Everything in the cloud goes: the notes, their earlier versions and the account. Nobody can bring that back." => "Mọi thứ trên đám mây sẽ mất: ghi chú, các bản trước và tài khoản. Không ai lấy lại được.",
-        "First, the newest notes come here…" => "Đang lấy các ghi chú mới nhất về trước…",
-        "Perhaps not all notes of the cloud are on this computer." => "Có thể chưa đủ mọi ghi chú trên đám mây có mặt ở máy này.",
-        "Your account is deleted. Your notes are still on this computer." => "Đã xóa tài khoản. Ghi chú của bạn vẫn còn trên máy này.",
-        "Something went wrong. Try again." => "Có lỗi xảy ra. Hãy thử lại.",
-        "Earlier versions" => "Các bản trước",
-        "Earlier versions…" => "Các bản trước…",
-        "Looking for them… {page} / {count}" => "Đang tìm… {page} / {count}",
-        "There are no earlier versions yet. Every time a change goes to the cloud, the server keeps the version before it." => "Chưa có bản nào trước đây. Mỗi khi có thay đổi được gửi lên đám mây, máy chủ giữ lại bản trước đó.",
-        "{device}, not in the note" => "{device}, không có trong ghi chú",
-        "Two devices changed the same place. The note has what the other one wrote, and this is what it does not have." => "Hai thiết bị sửa cùng một chỗ. Ghi chú giữ những gì thiết bị kia viết, còn đây là phần không có trong đó.",
-        "This version is a Word file. Bring it back to read it." => "Bản này là tệp Word. Hãy lấy lại để đọc.",
-        "Pages of this version that are gone: {count}" => "Số trang của bản này không còn nữa: {count}",
-        "It becomes a note of its own. The note as it is now stays, too." => "Bản này sẽ thành một ghi chú riêng. Ghi chú hiện tại vẫn giữ nguyên.",
-        "Bring this version back" => "Lấy lại bản này",
-        "It is among your notes now: \"{title}\"." => "Đã có trong danh sách ghi chú: \"{title}\".",
+        "The notes on this computer stay, and so do those on your other computers." => {
+            "Ghi chú trên máy này và các máy tính khác của bạn vẫn được giữ nguyên."
+        }
+        "Everything in the cloud will be permanently deleted: your notes, earlier versions, and account. This cannot be undone." => {
+            "Toàn bộ dữ liệu trên đám mây sẽ bị xóa vĩnh viễn: ghi chú, các phiên bản trước và tài khoản. Không thể khôi phục lại."
+        }
+        "First, the newest notes come here…" => "Đang tải các ghi chú mới nhất về máy trước…",
+        "Perhaps not all notes of the cloud are on this computer." => {
+            "Có thể máy này chưa tải đủ ghi chú từ đám mây."
+        }
+        "Your account is deleted. Your notes are still on this computer." => {
+            "Đã xóa tài khoản. Ghi chú của bạn vẫn còn trên máy này."
+        }
+        "Something went wrong. Try again." => "Có lỗi xảy ra. Vui lòng thử lại.",
+        "Earlier versions" => "Phiên bản trước",
+        "Earlier versions…" => "Phiên bản trước…",
+        "Loading earlier versions… {page} / {count}" => "Đang tải… {page} / {count}",
+        "There are no earlier versions yet. Every time a change goes to the cloud, the server keeps the version before it." => {
+            "Chưa có phiên bản trước nào. Mỗi khi gửi thay đổi lên đám mây, máy chủ sẽ giữ lại bản trước đó."
+        }
+        "{device}, not in the note" => "{device}, không còn trong ghi chú",
+        "Two devices edited the same spot. Your note kept the other device's version; this is the version that was replaced." => {
+            "Hai thiết bị đã sửa cùng một chỗ. Ghi chú hiện tại giữ phần của thiết bị kia, còn đây là phần đã bị thay thế."
+        }
+        "This version is a Word file. Restore it to read it." => {
+            "Bản này là tệp Word. Hãy khôi phục để mở xem."
+        }
+        "Removed pages in this version: {count}" => "Số trang đã bị xóa ở bản này: {count}",
+        "This will be restored as a separate note. Your current note won't be changed." => {
+            "Bản này sẽ được tạo thành một ghi chú riêng. Ghi chú hiện tại vẫn giữ nguyên."
+        }
+        "Restore this version" => "Khôi phục bản này",
+        "Restored as \"{title}\"." => "Đã khôi phục thành ghi chú \"{title}\".",
         "Deleted notes…" => "Ghi chú đã xóa…",
         "Deleted notes" => "Ghi chú đã xóa",
-        "The server keeps them for a while, usually for 30 days." => "Máy chủ giữ chúng một thời gian, thường là 30 ngày.",
-        "There are none." => "Không có ghi chú nào.",
-        "Bring back" => "Lấy lại",
-        "The server does not have all of it any more." => "Máy chủ không còn giữ đủ nội dung này.",
+        "The server keeps them for a while, usually for 30 days." => {
+            "Máy chủ giữ chúng một thời gian, thường là 30 ngày."
+        }
+        "No deleted notes." => "Không có ghi chú nào.",
+        "Restore" => "Khôi phục",
+        "The server does not have all of it any more." => {
+            "Máy chủ không còn lưu đủ nội dung này."
+        }
         "deleted today" => "xóa hôm nay",
         "deleted yesterday" => "xóa hôm qua",
         "deleted {days} days ago" => "xóa {days} ngày trước",
-        "Saved on this device and in the cloud" => "Đã lưu trên thiết bị này và trên đám mây",
+        "Saved on this device and in the cloud" => "Lưu trên máy này và trên đám mây",
         other => other,
     };
     mapped.to_string()

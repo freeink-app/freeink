@@ -796,9 +796,9 @@ fn a_note_keeps_its_pages_when_two_computers_delete_all_of_them() {
     first.look();
     second.look();
     first.app.current_page_idx = 0;
-    first.app.delete_page();
+    first.app.delete_page(first.app.current_page_idx);
     second.app.current_page_idx = 1;
-    second.app.delete_page();
+    second.app.delete_page(second.app.current_page_idx);
     first.look();
     second.look();
     first.look();

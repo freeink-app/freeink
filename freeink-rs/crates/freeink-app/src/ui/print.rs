@@ -24,7 +24,7 @@ enum Next {
 const SYSTEM_WINDOW: &str = if cfg!(windows) {
     "Printer settings…"
 } else {
-    "System print window…"
+    "System print dialog…"
 };
 
 pub fn draw_print(app: &mut FreeInkApp, ctx: &egui::Context) {
@@ -127,8 +127,8 @@ pub fn draw_print_backs(app: &mut FreeInkApp, ctx: &egui::Context) {
         if first != last {
             let page = |text, page| app.tf(text, "page", page);
             let tops = [
-                (false, page("The first one: page {page}", first)),
-                (true, page("The last one: page {page}", last)),
+                (false, page("First page: page {page}", first)),
+                (true, page("Last page: page {page}", last)),
             ];
             let mut top = app.last_sheet_on_top;
             ui.vertical_centered_justified(|ui| choices(ui, &mut top, tops));
@@ -304,7 +304,7 @@ fn printer_choices(
         return next;
     };
     if printer.max_copies > 1 {
-        let names = ["Copies", "One copy less", "One copy more"];
+        let names = ["Copies", "Fewer copies", "More copies"];
         let copies = 1..=printer.max_copies;
         amount(ui, lang, names, &mut printer.copies, copies, 1, "");
     }
@@ -324,10 +324,10 @@ fn printer_choices(
     ];
     ui.vertical_centered_justified(|ui| choices(ui, margin, margins));
     if let Some(millimetres) = margin.as_mut().filter(|millimetres| **millimetres > 0) {
-        let names = ["Width of the margins", "Narrower margins", "Wider margins"];
+        let names = ["Margin width", "Narrower margins", "Wider margins"];
         amount(ui, lang, names, millimetres, 1..=50, 1, " mm");
     }
-    let names = ["Size of the pages", "Smaller pages", "Larger pages"];
+    let names = ["Page scale", "Smaller pages", "Larger pages"];
     amount(ui, lang, names, &mut state.size, 50..=150, 5, "%");
     let [left, top, w, h] = printer.place(*margin, state.size);
     let [area_left, area_top, area_w, area_h] = printer.area;

@@ -600,11 +600,11 @@ mod tests {
         app.commit_text_edit();
         app.undo();
         assert_eq!(ids(&app), two);
-        app.delete_page();
+        app.delete_page(app.current_page_idx);
         assert_eq!(ids(&app), two[1..]);
         app.undo();
         assert_eq!(ids(&app), two);
-        app.duplicate_page();
+        app.duplicate_page(app.current_page_idx);
         let three: HashSet<_> = ids(&app).into_iter().collect();
         assert_eq!(three.len(), 3);
     }
@@ -629,7 +629,7 @@ mod tests {
         assert_eq!(app.current_page_idx, 4);
 
         // Also a deleted page, but not when every page changes.
-        app.delete_page();
+        app.delete_page(app.current_page_idx);
         app.go_to_page(0);
         app.undo();
         assert_eq!(app.current_page_idx, 4);

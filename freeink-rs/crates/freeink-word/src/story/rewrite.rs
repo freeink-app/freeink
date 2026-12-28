@@ -76,7 +76,7 @@ pub fn write(
                     (None, Some(next)) if next.was.blocks.is_empty() => {
                         tree.nodes[next.node].span.start
                     }
-                    _ => return Err(WordError::Unsupported("there is a table in front")),
+                    _ => return Err(WordError::Unsupported("a table is right before this spot")),
                 };
                 edits.push((at..at, slots.loose));
             }
@@ -194,7 +194,7 @@ impl<'a> Window<'a> {
             }));
         }
         if self.old.iter().any(|s| s.is_locked()) {
-            return Err(WordError::Unsupported("locked text was edited"));
+            return Err(WordError::Unsupported("protected text was edited"));
         }
         let mut old = Vec::new();
         for (i, source) in self.old.iter().enumerate() {
@@ -451,7 +451,7 @@ impl<'a> Window<'a> {
                     whole: None,
                 })
             }
-            _ => return Err(WordError::Unsupported("an object was copied")),
+            _ => return Err(WordError::Unsupported("an embedded item was copied")),
         };
         let base = base.and_then(|(atom, was)| Some((atom, atom.run?, was)));
         let (attributes, properties) = match base {

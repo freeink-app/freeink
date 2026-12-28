@@ -4,8 +4,15 @@ mod auth;
 mod picture;
 
 use crate::state::{now_ms, FreeInkApp, View};
-use crate::ui::{bold, checkbox, field, hint, modals::dialog, muted, primary, secondary, RED};
-use egui::{Align, Layout, RichText, ScrollArea, TextEdit, Ui};
+use crate::ui::icons::{self, Icon};
+use crate::ui::settings::{gap, heading, row};
+use crate::ui::{
+    bold, checkbox, draw_lines, field, hint, modals::dialog, muted, primary, saved, secondary,
+    BLUE, RED,
+};
+use egui::{
+    vec2, Align, Align2, Color32, Frame, Layout, RichText, ScrollArea, Sense, Stroke, TextEdit, Ui,
+};
 
 pub fn draw_cloud(app: &mut FreeInkApp, ctx: &egui::Context) {
     if !app.cloud.dialog_open {
@@ -54,7 +61,7 @@ pub fn draw_cloud(app: &mut FreeInkApp, ctx: &egui::Context) {
     }
 }
 
-fn heading(ui: &mut Ui, text: String) {
+fn title(ui: &mut Ui, text: String) {
     ui.label(RichText::new(text).font(bold(14.)));
 }
 
@@ -116,7 +123,7 @@ fn is_long(password: &str) -> bool {
 
 fn recovery_code(app: &mut FreeInkApp, ui: &mut Ui) {
     let code = app.cloud.code.clone().unwrap_or_default();
-    heading(ui, app.t("Write down your recovery code"));
+    title(ui, app.t("Write down your recovery code"));
     ui.add_space(4.);
     ui.label(app.t("If you forget your password, only this code opens your notes in the cloud again. Nobody can send you a new one. Keep it on paper or in a password manager."));
     ui.add_space(12.);
@@ -133,88 +140,190 @@ fn recovery_code(app: &mut FreeInkApp, ui: &mut Ui) {
 
 /// After somebody is signed in.
 fn overview(app: &mut FreeInkApp, ui: &mut Ui) {
-    let Some(account) = &app.cloud.account else {
-        return;
-    };
-    heading(ui, account.user.clone());
-    let server = account.server.trim_start_matches("https://").to_string();
-    small(ui, server);
-    ui.add_space(8.);
-    ui.horizontal(|ui| {
-        let state = if app.cloud.is_working() {
-            ui.spinner();
-            app.t("Your notes are on their way…")
-        } else if let Some(problem) = app.cloud.problems.first() {
-            problem.clone()
-        } else if app.cloud.has_failed() {
-            app.t("No connection. FreeInk tries again by itself.")
-        } else if app.cloud.is_up_to_date() {
-            app.t("All notes are in the cloud.")
-        } else {
-            app.t("The last changes go to the cloud soon.")
-        };
-        ui.add(egui::Label::new(state).wrap());
-    });
-    if !app.cloud.is_working() && ui.button(app.t("Check now")).clicked() {
-        app.cloud.hurry();
-    }
-    ui.add_space(12.);
+    account(app, ui);
+    ui.add_space(-6.);
+    let mut act: Option<fn(&mut FreeInkApp)> = None;
     let mut leaves = None;
     if let Some(details) = &app.cloud.details {
-        heading(ui, app.t("Space"));
-        let mb = |bytes: u64| (bytes as f64 / 1e6).ceil();
-        let used = app.tf("{used} MB of {all} MB", "used", mb(details.bytes));
-        ui.label(used.replace("{all}", &mb(details.quota).to_string()));
-        ui.add_space(12.);
-        heading(ui, app.t("Devices"));
+        gap(ui);
+        heading(ui, Icon::Screen, app.t("Devices"), None);
         for session in &details.sessions {
+            let days = (now_ms() / 1000 - session.used) / (24 * 60 * 60);
+            let used = match days {
+                _ if session.current => app.t("This computer"),
+                ..=0 => app.t("used today"),
+                1 => app.t("used yesterday"),
+                _ => app.tf("used {days} days ago", "days", days),
+            };
             ui.horizontal(|ui| {
+                ui.set_min_height(32.);
+                ui.add_space(25.); // below the word "Devices"
                 ui.label(&session.device);
-                let days = (now_ms() / 1000 - session.used) / (24 * 60 * 60);
-                small(
-                    ui,
-                    match days {
-                        _ if session.current => app.t("This computer"),
-                        ..=0 => app.t("used today"),
-                        1 => app.t("used yesterday"),
-                        _ => app.tf("used {days} days ago", "days", days),
-                    },
-                );
-                if !session.current && ui.button(app.t("Sign out")).clicked() {
-                    leaves = Some(session.id);
-                }
+                small(ui, used);
+                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                    if !session.current && ui.button(app.t("Sign out")).clicked() {
+                        leaves = Some(session.id);
+                    }
+                });
             });
         }
-        ui.add_space(4.);
     }
-    ui.horizontal_wrapped(|ui| {
-        if ui.button(app.t("Deleted notes…")).clicked() {
-            app.find_deleted_notes();
+    gap(ui);
+    ui.scope(|ui| {
+        plain(ui);
+        if opens(ui, Icon::Update, app.t("Deleted notes…")) {
+            act = Some(FreeInkApp::find_deleted_notes);
         }
-        if ui.button(app.t("Change password…")).clicked() {
-            app.cloud.show(View::Password);
+        if opens(ui, Icon::Key, app.t("Change password…")) {
+            act = Some(|app| app.cloud.show(View::Password));
         }
-        if ui.button(app.t("New recovery code…")).clicked() {
-            app.cloud.show(View::Code);
+        if opens(ui, Icon::Sheet, app.t("New recovery code…")) {
+            act = Some(|app| app.cloud.show(View::Code));
         }
     });
-    ui.add_space(12.);
+    let name = app.t("Stop using it on this computer");
+    let about = app.t("Your notes stay here and in the cloud.");
+    row(ui, Icon::Leave, name, about, |ui| {
+        if ui.button(app.t("Stop using it")).clicked() {
+            act = Some(FreeInkApp::turn_cloud_off);
+        }
+    });
+    gap(ui);
+    plain(ui);
+    let color = ui.visuals().error_fg_color;
+    let name = RichText::new(app.t("Delete account…")).color(color);
+    if icons::row(ui, true, (Icon::Bin, color), name, "").clicked() {
+        act = Some(FreeInkApp::ask_to_delete);
+    }
     if let Some(session) = leaves {
         app.sign_out_device(session);
     }
-    if ui.button(app.t("Stop using it on this computer")).clicked() {
-        app.turn_cloud_off();
-    }
-    small(ui, app.t("Your notes stay here and in the cloud."));
-    ui.add_space(12.);
-    let color = ui.visuals().error_fg_color;
-    if (ui.button(RichText::new(app.t("Delete account…")).color(color))).clicked() {
-        app.ask_to_delete();
+    if let Some(act) = act {
+        act(app);
     }
 }
 
+/// Who is signed in, whether the notes are in the cloud, and how full it is.
+fn account(app: &mut FreeInkApp, ui: &mut Ui) {
+    let Some(account) = &app.cloud.account else {
+        return;
+    };
+    let mut check = false;
+    let card = Frame::new()
+        .stroke(ui.visuals().widgets.noninteractive.bg_stroke)
+        .corner_radius(10)
+        .inner_margin(16);
+    card.show(ui, |ui| {
+        ui.horizontal(|ui| {
+            ui.spacing_mut().item_spacing.x = 12.;
+            let (place, _) = ui.allocate_exact_size(vec2(40., 40.), Sense::hover());
+            let p = ui.painter();
+            p.circle_filled(place.center(), 20., BLUE);
+            let first: String = account.user.chars().take(1).collect();
+            let (middle, font) = (Align2::CENTER_CENTER, bold(18.));
+            p.text(
+                place.center(),
+                middle,
+                first.to_uppercase(),
+                font,
+                Color32::WHITE,
+            );
+            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                let button = secondary(app.t("Check now"));
+                check = ui.add_enabled(!app.cloud.is_working(), button).clicked();
+                ui.with_layout(Layout::top_down(Align::LEFT), |ui| {
+                    ui.spacing_mut().item_spacing.y = 2.;
+                    let name = RichText::new(&account.user).font(bold(16.));
+                    ui.add(egui::Label::new(name).truncate());
+                    let server = account.server.trim_start_matches("https://");
+                    let server = RichText::new(server).size(12.5).color(muted(ui));
+                    ui.add(egui::Label::new(server).truncate());
+                });
+            });
+        });
+        ui.add_space(8.);
+        ui.horizontal(|ui| {
+            let (color, state) = if app.cloud.is_working() {
+                (BLUE, app.t("Your notes are on their way…"))
+            } else if let Some(problem) = app.cloud.problems.first() {
+                (ui.visuals().error_fg_color, problem.clone())
+            } else if app.cloud.has_failed() {
+                let text = "No connection. FreeInk tries again by itself.";
+                (ui.visuals().warn_fg_color, app.t(text))
+            } else if app.cloud.is_up_to_date() {
+                (saved(ui), app.t("All notes are in the cloud."))
+            } else {
+                (BLUE, app.t("The last changes go to the cloud soon."))
+            };
+            let (place, _) = ui.allocate_exact_size(vec2(14., 14.), Sense::hover());
+            if app.cloud.is_working() {
+                egui::Spinner::new().paint_at(ui, place);
+            } else {
+                ui.painter().circle_filled(place.center(), 4., color);
+            }
+            ui.add(egui::Label::new(state).wrap());
+        });
+        if let Some(details) = &app.cloud.details {
+            let used = app.tf("{used} of {all}", "used", size(details.bytes));
+            let used = used.replace("{all}", &size(details.quota));
+            ui.horizontal(|ui| {
+                small(ui, app.t("Space"));
+                ui.with_layout(Layout::right_to_left(Align::Center), |ui| small(ui, used));
+            });
+            let part = (details.bytes as f32 / details.quota.max(1) as f32).min(1.);
+            let color = if part > 0.9 { RED } else { BLUE };
+            let (bar, _) = ui.allocate_exact_size(vec2(ui.available_width(), 6.), Sense::hover());
+            let p = ui.painter();
+            p.rect_filled(bar, 3., ui.visuals().widgets.hovered.weak_bg_fill);
+            let full = bar.with_max_x(bar.left() + (bar.width() * part).max(6.));
+            p.rect_filled(full, 3., color);
+        }
+    });
+    if check {
+        app.cloud.hurry();
+    }
+}
+
+/// 1 GB is 1024 MB, as the server counts.
+fn size(bytes: u64) -> String {
+    let mb = (bytes as f64 / f64::from(1 << 20)).ceil();
+    if mb < 1024. {
+        return format!("{mb} MB");
+    }
+    format!("{} GB", (mb / 102.4).round() / 10.)
+}
+
+/// Rows without a background, their icons below those of the headings.
+fn plain(ui: &mut Ui) {
+    ui.spacing_mut().item_spacing.y = 2.;
+    ui.spacing_mut().button_padding.x = 0.;
+    let accent = ui.visuals().hyperlink_color;
+    let looks = &mut ui.visuals_mut().widgets;
+    for look in [&mut looks.inactive, &mut looks.hovered, &mut looks.active] {
+        look.weak_bg_fill = Color32::TRANSPARENT;
+    }
+    looks.hovered.fg_stroke.color = accent;
+}
+
+/// A row that leads to another view, with an arrow at its end.
+fn opens(ui: &mut Ui, icon: Icon, name: String) -> bool {
+    let color = muted(ui);
+    let row = ui.with_layout(Layout::top_down_justified(Align::LEFT), |ui| {
+        icons::entry(ui, true, icon, name, "")
+    });
+    let end = row.inner.rect.right_center() - vec2(6., 0.);
+    let line = Stroke::new(1.5_f32, color);
+    draw_lines(
+        ui.painter(),
+        end,
+        line,
+        &[&[[-2., -4.], [2., 0.], [-2., 4.]]],
+    );
+    row.inner.clicked()
+}
+
 fn deleted_notes(app: &mut FreeInkApp, ui: &mut Ui) {
-    heading(ui, app.t("Deleted notes"));
+    title(ui, app.t("Deleted notes"));
     small(
         ui,
         app.t("The server keeps them for a while, usually for 30 days."),
@@ -224,13 +333,13 @@ fn deleted_notes(app: &mut FreeInkApp, ui: &mut Ui) {
         return;
     };
     if deleted.is_empty() {
-        ui.label(app.t("There are none."));
+        ui.label(app.t("No deleted notes."));
     }
     let mut back = None;
     for note in deleted {
         ui.horizontal(|ui| {
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                let button = egui::Button::new(app.t("Bring back"));
+                let button = egui::Button::new(app.t("Restore"));
                 if ui.add_enabled(!app.cloud.is_bringing, button).clicked() {
                     back = Some(note.note);
                 }
@@ -253,7 +362,7 @@ fn deleted_notes(app: &mut FreeInkApp, ui: &mut Ui) {
 }
 
 fn new_code(app: &mut FreeInkApp, ui: &mut Ui) {
-    heading(ui, app.t("New recovery code"));
+    title(ui, app.t("New recovery code"));
     ui.add_space(4.);
     ui.label(app.t("You get a new code, and the old one stops working. Do that if you lost it, or if somebody else saw it."));
     password(app, ui);
@@ -268,11 +377,11 @@ fn password(app: &mut FreeInkApp, ui: &mut Ui) {
 }
 
 fn delete_account(app: &mut FreeInkApp, ui: &mut Ui) {
-    heading(ui, app.t("Delete account"));
+    title(ui, app.t("Delete account"));
     ui.add_space(4.);
     ui.strong(app.t("The notes on this computer stay, and so do those on your other computers."));
     ui.add_space(4.);
-    ui.label(app.t("Everything in the cloud goes: the notes, their earlier versions and the account. Nobody can bring that back."));
+    ui.label(app.t("Everything in the cloud will be permanently deleted: your notes, earlier versions, and account. This cannot be undone."));
     password(app, ui);
     if app.cloud.is_leaving() {
         return;
@@ -293,10 +402,10 @@ fn delete_account(app: &mut FreeInkApp, ui: &mut Ui) {
 }
 
 fn new_password(app: &mut FreeInkApp, ui: &mut Ui) {
-    heading(ui, app.t("Change password"));
+    title(ui, app.t("Change password"));
     let texts = [
         "Current password",
-        "New password, at least 10 letters",
+        "New password (at least 10 characters)",
         "New password again",
         "Sign out all other devices",
     ];
@@ -328,7 +437,7 @@ pub mod tests {
     use super::*;
     use crate::cloud::Way;
     use crate::state::tests::app;
-    use egui::{vec2, Pos2, Rect, Shape, Vec2};
+    use egui::{Pos2, Rect, Shape, Vec2};
     use freeink_core::Language;
     use freeink_sync::client::history::Deleted;
     use std::collections::HashSet;
@@ -446,6 +555,7 @@ pub mod tests {
                 let names = [
                     "FreeInk Cloud",
                     "an",
+                    "A",
                     "notes.example.org",
                     server,
                     "Mac",
@@ -534,12 +644,12 @@ pub mod tests {
         }
         // Server input starts collapsed for the default server, then expands on Change.
         let initial = visible_texts(&mut app, desktop);
-        assert!(!initial.contains("Address of the server"), "{initial:?}");
+        assert!(!initial.contains("Server address"), "{initial:?}");
         click_text(&mut app, desktop, "Change");
         let expanded = visible_texts(&mut app, desktop);
-        assert!(expanded.contains("Address of the server"), "{expanded:?}");
+        assert!(expanded.contains("Server address"), "{expanded:?}");
         click_text(&mut app, desktop, "Done");
-        assert!(!visible_texts(&mut app, desktop).contains("Address of the server"));
+        assert!(!visible_texts(&mut app, desktop).contains("Server address"));
 
         // Switching to New account shows invitation and password length progress.
         click_text(&mut app, desktop, "New account");
@@ -555,7 +665,7 @@ pub mod tests {
         assert!(!app.cloud.is_asking());
         let shown = visible_texts(&mut app, desktop);
         assert!(shown.contains("Invitation, if you have one"));
-        assert!(shown.contains("4 of 10 letters"));
+        assert!(shown.contains("4 of 10 characters"));
         app.cloud.entry.password = "abcdefghij".into();
         assert!(visible_texts(&mut app, desktop).contains("Password is long enough"));
 

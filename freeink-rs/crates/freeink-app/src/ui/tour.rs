@@ -11,62 +11,62 @@ const STEPS: [(&[&str], &str, &str); 12] = [
     (
         &["Page"],
         "Write on the page",
-        "Write with the pen: press harder for a wider line. Two fingers, or the wheel with Ctrl, move and zoom the page. Hold Space to drag it.",
+        "Write with your pen: press harder for a wider line. Use two fingers or Ctrl + scroll wheel to move and zoom. Hold Space to drag the page.",
     ),
     (
         &["Pen", "Highlighter"],
-        "Pen, pencil and highlighter",
-        "Each one remembers its own color and width. The highlighter follows the text under it, or click it again to draw freely. The keys are P, K and H.",
+        "Pen, pencil, and highlighter",
+        "Each tool remembers its own color and width. The highlighter snaps to text underneath, or click it again to highlight freely. Shortcuts: P, K, and H.",
     ),
     (
         &["Colors"],
         "Color and width",
-        "Press + for any other color. The keys 1 to 8 take the colors, [ and ] make the line thinner or thicker.",
+        "Click + to pick any color. Keys 1–8 switch colors, and [ or ] make your stroke thinner or thicker.",
     ),
     (
         &["Eraser"],
         "Two erasers",
-        "One click takes the eraser, another one shows both kinds: one removes whole strokes, the other only what it touches. The eraser end of a pen works, too.",
+        "Click once for the eraser, or click again to switch modes: Stroke eraser removes whole lines, while Partial eraser removes only what it touches. Your pen's eraser end works too.",
     ),
     (
         &["Lasso"],
         "Move what you wrote",
-        "Draw a loop around ink, text or pictures. Then move, resize, copy or delete them.",
+        "Draw a loop around ink, text, or images to move, resize, copy, or delete them.",
     ),
     (
         &["Shapes"],
         "Shapes and straight lines",
-        "Click Shapes, and once more to see 15 of them as pictures. The ruler at the end of this row lies on the page: drag it, turn it by its ends, and draw along its sides.",
+        "Click Shapes, then click again to browse 15 ready-made shapes. Use the ruler at the end of the row to draw straight lines — drag to move it, or grab its ends to rotate.",
     ),
     (
         &["Text"],
         "Make room to solve homework",
-        "Click a line of a PDF or a Word file with this tool, then press Enter: the text below moves down and leaves space to write by hand. On other pages it types text.",
+        "With this tool, click a line in a PDF or Word file and press Enter: the text below shifts down, leaving space to write by hand. On other pages, it types text.",
     ),
     (
         &["Import"],
         "Open your files",
-        "PDFs, Word files, pictures and .freeink notes. You can also drop them on the window. PDFs stay as sharp as the original.",
+        "Open PDFs, Word files, images, and .freeink notes — or just drag and drop them into the window. PDFs stay as sharp as the original.",
     ),
     (
         &["Save", "Export"],
-        "Save, print and share",
-        "Notes save themselves. Under Save you can print, keep a file of your own and set up automatic backups. Export makes a PDF in full quality or a picture.",
+        "Save, print, and share",
+        "Your notes save automatically. Under Save you can print, keep a standalone file, and set up daily backups. Export creates a crisp PDF or image.",
     ),
     (
         &["Pages"],
         "Pages and paper",
-        "The buttons in the corner of the page: choose lined, graph or music paper, upright or landscape, add pages and zoom. Click the page number to sort, copy or delete pages.",
+        "Use the buttons in the corner to switch paper styles, portrait or landscape, add pages, and zoom. Click the page number to reorder, copy, or delete pages.",
     ),
     (
         &["Notes"],
         "All your notes",
-        "New notes, search and the list are here. Click Pages to see small pictures of the pages of the open note. The button at the top hides and shows it all.",
+        "Create new notes, search, and browse your list here. Click Pages to see thumbnails of the open note. The top button hides or shows this sidebar.",
     ),
     (
         &["Help"],
-        "Stuck? Click Help",
-        "Steps for everything, answers to common problems, and a way to write to the developer. You can also see this tour again.",
+        "Need help?",
+        "Find step-by-step guides, troubleshooting tips, and a way to contact the developer. You can also replay this tour anytime.",
     ),
 ];
 

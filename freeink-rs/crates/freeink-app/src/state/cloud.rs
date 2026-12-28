@@ -512,8 +512,10 @@ impl FreeInkApp {
         let list = self.store.as_ref().ok();
         let list = list.and_then(|st| st.list_some(|id| !known.contains(id)).ok());
         for (note, _) in list.map(|list| list.notes).unwrap_or_default() {
-            let newer = |n: &Note| n.modified > note.modified;
-            let at = self.notes.iter().take_while(|n| newer(n)).count();
+            // Before those that have a place already.
+            let is_placed = |n: &Note| n.id.as_ref().is_some_and(|id| self.note_order.contains(id));
+            let newer = |n: &&Note| n.modified > note.modified && !is_placed(n);
+            let at = self.notes.iter().take_while(newer).count();
             self.notes.insert(at, note);
             self.current_note_idx += usize::from(at <= self.current_note_idx);
         }
@@ -624,7 +626,7 @@ impl FreeInkApp {
                 for id in report.conflicts {
                     let id = id.to_string();
                     let note = self.notes.iter().find(|n| n.id.as_ref() == Some(&id));
-                    let text = "Two devices changed the same place in \"{title}\". Nothing is lost, but please check how it looks. What is missing there is under \"Earlier versions\" in the menu of the note.";
+                    let text = "Two devices edited the same spot in \"{title}\". Nothing was lost, but please check the page. Anything overwritten is saved under \"Earlier versions\" in the note menu.";
                     news.extend(note.map(|note| self.tf(text, "title", &note.title)));
                 }
                 for (notes, text) in [

@@ -52,7 +52,7 @@ pub struct WordDoc {
 /// The engine is large and reads files of all kinds: a failed assertion there must not end the app.
 fn guarded<T>(work: impl FnOnce() -> Result<T, WordError>) -> Result<T, WordError> {
     catch_unwind(AssertUnwindSafe(work))
-        .unwrap_or_else(|_| Err(WordError::Engine("it stopped".into())))
+        .unwrap_or_else(|_| Err(WordError::Engine("the editor stopped unexpectedly".into())))
 }
 
 /// Whether a path is that of a Word file.
@@ -301,7 +301,7 @@ impl FreeInkApp {
     /// Tells that something is not possible with a Word file. Returns whether one is open.
     pub fn refuse_for_word(&mut self) -> bool {
         if self.word.is_some() {
-            let text = "Save it as a Word file, and export it in Word";
+            let text = "Save as a Word file, then export from Word";
             self.show_toast(self.t(text), None, None);
         }
         self.word.is_some()

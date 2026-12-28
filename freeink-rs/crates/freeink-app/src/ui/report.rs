@@ -13,12 +13,12 @@ pub fn draw_report(app: &mut FreeInkApp, ctx: &egui::Context) {
     }
     let log = app.crash_log();
     let mut done = false;
-    let close = dialog(ctx, app.t("Write to the developer"), 480., |ui| {
+    let close = dialog(ctx, app.t("Contact the developer"), 480., |ui| {
         let sending = app.report.is_sending();
         ui.add_enabled_ui(!sending, |ui| {
-            ui.label(app.t("Ask a question, report a problem or share an idea."));
+            ui.label(app.t("Ask a question, report a bug, or share feedback."));
             let example =
-                app.t("For a problem: what you did, and what happened. For the pen: which tablet you use.");
+                app.t("If reporting a bug, tell us what you did and what happened. For pen issues, please mention your tablet model.");
             let example = hint(ui, example);
             let message = TextEdit::multiline(&mut app.report.message)
                 .hint_text(example)
@@ -30,9 +30,9 @@ pub fn draw_report(app: &mut FreeInkApp, ctx: &egui::Context) {
                 .show(ui, |ui| field(ui, message));
             ui.add_space(6.);
             ui.label(app.t(if app.report.needs_email {
-                "Your email, for the invitation"
+                "Your email (to receive the invitation)"
             } else {
-                "Your email, if you want an answer"
+                "Your email (optional, if you'd like a reply)"
             }));
             let email = TextEdit::singleline(&mut app.report.email)
                 .char_limit(254)
@@ -41,9 +41,9 @@ pub fn draw_report(app: &mut FreeInkApp, ctx: &egui::Context) {
             if let Some(log) = &log {
                 ui.add_space(4.);
                 ui.horizontal(|ui| {
-                    let text = app.t("Add the last crashes");
+                    let text = app.t("Include recent crash logs");
                     checkbox(ui, &mut app.report.with_log, text)
-                        .on_hover_text(app.t("Can hold file names or a few words of a note"));
+                        .on_hover_text(app.t("May contain file names or snippets of text from your notes"));
                     if ui.small_button(app.t("Show")).clicked() {
                         let _ = opener::open(log);
                     }
@@ -53,7 +53,7 @@ pub fn draw_report(app: &mut FreeInkApp, ctx: &egui::Context) {
         ui.add_space(4.);
         let computer = format!("FreeInk {CURRENT_VERSION}, {}", report::system());
         let about = app.tf(
-            "Also sent: {computer}. Your notes are not.",
+            "Also included: {computer}. Your notes are not included.",
             "computer",
             computer,
         );

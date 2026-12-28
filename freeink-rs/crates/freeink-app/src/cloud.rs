@@ -401,7 +401,7 @@ pub fn enter(entry: &Entry, library: &Path) -> Result<(Account, Option<String>),
     let [oldest, newest] = api.server()?.protocol;
     if !(oldest..=newest).contains(&PROTOCOL) {
         return Err(failed(
-            "This FreeInk and the server do not fit together. Update both.",
+            "This version of FreeInk isn't compatible with the server. Please update both.",
         ));
     }
     let device = match std::env::consts::OS {

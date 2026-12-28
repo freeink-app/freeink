@@ -255,6 +255,16 @@ pub fn page_arrows(
     next
 }
 
+/// Scrolls while something is dragged this close to the top or the bottom of `window`.
+pub fn scroll_at_edge(ui: &egui::Ui, window: egui::Rect, pos: egui::Pos2, edge: f32) {
+    let beyond =
+        (edge - (pos.y - window.top())).max(0.) - (edge - (window.bottom() - pos.y)).max(0.);
+    if beyond != 0. {
+        ui.scroll_with_delta(egui::vec2(0., beyond.clamp(-edge, edge) * 0.3));
+        ui.ctx().request_repaint();
+    }
+}
+
 /// An empty sheet that lies on the desk.
 pub fn paper(ui: &Ui, rect: egui::Rect) {
     let shadow = egui::Shadow {
@@ -449,6 +459,14 @@ pub fn primary(text: String) -> Button<'static> {
 /// Cancel and Close: as large as the button beside it.
 pub fn secondary(text: String) -> Button<'static> {
     Button::new(text).min_size(vec2(88., 34.))
+}
+
+/// The green of what is saved.
+pub fn saved(ui: &Ui) -> Color32 {
+    match ui.visuals().dark_mode {
+        true => Color32::from_rgb(95, 218, 176),
+        false => Color32::from_rgb(19, 127, 96),
+    }
 }
 
 pub fn muted(ui: &Ui) -> Color32 {

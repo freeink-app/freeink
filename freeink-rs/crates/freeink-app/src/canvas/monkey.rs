@@ -395,9 +395,9 @@ impl Monkey {
                 let action = self.random.next(9);
                 self.log.push(format!("page action {action}"));
                 match action {
-                    0 => self.app.duplicate_page(),
+                    0 => self.app.duplicate_page(self.app.current_page_idx),
                     1 => self.app.clear_page(),
-                    2 => self.app.delete_page(),
+                    2 => self.app.delete_page(self.app.current_page_idx),
                     7 | 8 => self.sort_pages(),
                     3 => self.copied = self.app.selected_items(),
                     4 | 5 => self.app.paste_items(&self.copied),

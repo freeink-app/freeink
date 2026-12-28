@@ -207,6 +207,15 @@ pub fn row_menu(
     });
 }
 
+/// A finger scrolls a list, everything else drags what is in it. egui takes a pen for a finger.
+pub fn drag_sense(app: &FreeInkApp, ui: &egui::Ui) -> egui::Sense {
+    let now = ui.input(|i| i.time) * 1000.;
+    match ui.input(|i| i.any_touches()) && app.palm.accepts_touch(now) {
+        true => egui::Sense::click(),
+        false => egui::Sense::click_and_drag(),
+    }
+}
+
 fn notes(app: &mut FreeInkApp, ui: &mut egui::Ui) {
     let new = primary(format!("+   {}", app.t("New note")));
     if ui.add_sized([ui.available_width(), 40.], new).clicked() {
@@ -263,13 +272,7 @@ fn notes(app: &mut FreeInkApp, ui: &mut egui::Ui) {
             action = Some(SidebarAction::Switch(*i));
         }
     }
-    // A finger scrolls the list, everything else drags a note. egui takes a pen for a finger.
-    let now = ui.input(|i| i.time) * 1000.;
-    let finger = ui.input(|i| i.any_touches()) && app.palm.accepts_touch(now);
-    let sense = match finger {
-        true => egui::Sense::click(),
-        false => egui::Sense::click_and_drag(),
-    };
+    let sense = drag_sense(app, ui);
     let list = ui.available_rect_before_wrap();
     egui::ScrollArea::vertical()
         .auto_shrink([false, false])
@@ -280,7 +283,7 @@ fn notes(app: &mut FreeInkApp, ui: &mut egui::Ui) {
                 let (i, inside) = match entry {
                     Entry::Folder(idx, count) => {
                         let row = folder_row(app, ui, idx, count, &mut folder_action);
-                        places.push((row, Some(app.folders[idx].name.as_str())));
+                        places.push((row, Some(app.folders[idx].name.as_str()), None));
                         continue;
                     }
                     Entry::Note(i, inside) => (i, inside),
@@ -291,7 +294,8 @@ fn notes(app: &mut FreeInkApp, ui: &mut egui::Ui) {
                 ui.push_id(&note.id, |ui| {
                     let (mut row, response) =
                         ui.allocate_exact_size(vec2(ui.available_width(), 58.), sense);
-                    places.push((row, note.folder.as_deref().filter(|_| inside)));
+                    let folder = note.folder.as_deref().filter(|_| inside);
+                    places.push((row, folder, note.id.as_deref()));
                     if inside {
                         row.min.x += 14.;
                     }
@@ -413,6 +417,7 @@ fn notes(app: &mut FreeInkApp, ui: &mut egui::Ui) {
         Some(FolderAction::Name(naming, name)) => app.ask_for_name(naming, name),
         Some(FolderAction::Remove(name)) => app.remove_folder(&name),
         Some(FolderAction::Move(note, folder)) => app.move_to_folder(&note, folder.as_deref()),
+        Some(FolderAction::Place(note, other, behind)) => app.place_note(&note, &other, behind),
         None => {}
     }
     if let Some(act) = action {

@@ -17,28 +17,28 @@ enum Help {
 const ENTRIES: [(Help, &str, &str); 5] = [
     (
         Help::Tour,
-        "Show me around",
-        "FreeInk points at each button and says what it does.",
+        "Quick tour",
+        "Walk through each button and see what it does.",
     ),
     (
         Help::Page("guide.html"),
-        "How do I…?",
-        "Writing, printing, space for answers: step by step, in your browser.",
+        "User guide",
+        "Step-by-step guides for writing, printing, and more (opens in browser).",
     ),
     (
         Help::Page("report.html"),
-        "Something does not work",
-        "The pen, a lost note, the printer: what to do, in your browser.",
+        "Troubleshooting",
+        "Fixes for pen, printer, or missing-note issues (opens in browser).",
     ),
     (
         Help::Message,
-        "Write to the developer",
-        "Ask a question, report a problem or share an idea.",
+        "Contact the developer",
+        "Ask a question, report a bug, or share feedback.",
     ),
     (
         Help::Shortcuts,
         "Keyboard shortcuts",
-        "Faster ways for those who like keys.",
+        "Work faster with your keyboard.",
     ),
 ];
 

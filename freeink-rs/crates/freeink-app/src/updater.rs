@@ -301,7 +301,7 @@ impl UpdaterController {
                 self.stage = ready.clone();
                 self.setup = None;
                 notices.push(UpdaterNotification::Error {
-                    message: "Nothing was installed. An administrator has to agree".into(),
+                    message: "Update cancelled — administrator permission is required.".into(),
                     quiet: false,
                 });
             }

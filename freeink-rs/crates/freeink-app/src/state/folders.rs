@@ -2,9 +2,10 @@
 //! in the settings, so that an empty one stays.
 
 use serde::{Deserialize, Serialize};
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 use super::FreeInkApp;
+use freeink_core::Note;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Folder {
@@ -39,6 +40,33 @@ impl FreeInkApp {
     /// Puts a note into a folder, or takes it out of all.
     pub fn move_to_folder(&mut self, note: &str, folder: Option<&str>) {
         self.change_folders(|id, _| (id == Some(note)).then(|| folder.map(Into::into)));
+    }
+
+    /// Puts a note before another one in the list or behind it, and into the same folder.
+    pub fn place_note(&mut self, note: &str, other: &str, behind: bool) {
+        let ids = self.notes.iter().filter_map(|n| n.id.clone());
+        let mut order: Vec<_> = ids.filter(|id| id != note).collect();
+        let Some(at) = order.iter().position(|id| id == other) else {
+            return;
+        };
+        order.insert(at + usize::from(behind), note.into());
+        self.note_order = order;
+        self.sort_notes();
+        let other = self.notes.iter().find(|n| n.id.as_deref() == Some(other));
+        let folder = other.and_then(|n| n.folder.clone());
+        self.move_to_folder(note, folder.as_deref());
+    }
+
+    /// By the places that somebody gave them. Notes that came later are at the top.
+    pub(super) fn sort_notes(&mut self) {
+        let open = self.notes[self.current_note_idx].id.clone();
+        let order = self.note_order.iter().zip(1..);
+        let places: HashMap<_, usize> = order.collect();
+        let place = |note: &Note| note.id.as_ref().and_then(|id| places.get(id));
+        self.notes
+            .sort_by_key(|note| place(note).copied().unwrap_or(0));
+        let open = self.notes.iter().position(|note| note.id == open);
+        self.current_note_idx = open.unwrap_or(0);
     }
 
     /// Another folder may have that name already. Then they become one.
@@ -126,7 +154,7 @@ impl FreeInkApp {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use freeink_core::{Note, PageTemplate};
+    use freeink_core::PageTemplate;
     use freeink_io::IoError;
 
     #[test]
@@ -147,7 +175,9 @@ mod tests {
         };
         name(&mut app, Naming::NewFolder(Some("a".into())), " Math ");
         name(&mut app, Naming::NewFolder(None), "Empty");
-        app.move_to_folder("b", Some("Math"));
+        app.place_note("b", "a", true);
+        app.place_note("c", "a", false);
+        app.move_to_folder("c", None);
         // The note that is open keeps its folder when it is saved, a closed one its pages.
         app.persist_current_note();
         app.save_settings();
@@ -167,6 +197,17 @@ mod tests {
             ["a", "b", "c"].map(|id| folder(&app, id)),
             ["Math", "Math", ""]
         );
+        // They stay where they were put, and a note that is new comes first.
+        let ids = |app: &FreeInkApp| -> Vec<_> {
+            app.notes.iter().filter_map(|n| n.id.clone()).collect()
+        };
+        assert_eq!(ids(&app)[..3], ["c", "a", "b"]);
+        assert_eq!(app.library_note().id.as_deref(), Some("c"), "the open one");
+        app.notes
+            .push(Note::new("d".into(), "d", PageTemplate::Blank, 0));
+        app.sort_notes();
+        assert_eq!(ids(&app)[..2], ["d", "c"]);
+        app.forget_note(0);
         let open = app.notes.iter().position(|n| n.id.as_deref() == Some("a"));
         assert!(app.switch_note(open.unwrap()));
         assert_eq!(app.current_note().pages.len(), 1);

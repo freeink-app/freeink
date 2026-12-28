@@ -111,7 +111,8 @@ impl WordDoc {
                             other => shape_stroke(other).map(|stroke| vec![stroke]),
                         });
                         if parts.is_none() {
-                            left_out = Some("A Word file takes only ink here".to_owned());
+                            left_out =
+                                Some("You can only write with ink on this Word file".to_owned());
                         }
                         for item in parts.into_iter().flatten().map(Arc::new) {
                             new.push((page, item.clone()));

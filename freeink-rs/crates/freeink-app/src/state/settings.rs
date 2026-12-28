@@ -34,6 +34,8 @@ pub struct Settings {
     float: FloatTools,
     tools_hidden: bool,
     folders: Vec<Folder>,
+    /// The notes in the order that somebody gave them, or empty.
+    note_order: Vec<String>,
     print_margin: Option<u16>,
     /// The paper of the last new note.
     paper: PageTemplate,
@@ -63,6 +65,7 @@ impl Default for Settings {
             float: FloatTools::default(),
             tools_hidden: false,
             folders: Vec::new(),
+            note_order: Vec::new(),
             print_margin: None,
             paper: PageTemplate::Ruled,
             landscape: false,
@@ -150,6 +153,7 @@ impl FreeInkApp {
             float: self.float.clone(),
             tools_hidden: self.tools_hidden,
             folders: self.folders.clone(),
+            note_order: self.note_order.clone(),
             print_margin: self.print_margin,
             paper: self.new_note_modal.template,
             landscape: self.new_note_modal.landscape,
@@ -196,6 +200,8 @@ impl FreeInkApp {
         self.tools_hidden = s.tools_hidden;
         self.folders = s.folders;
         self.find_folders();
+        self.note_order = s.note_order;
+        self.sort_notes();
         self.print_margin = s.print_margin;
         self.new_note_modal.template = s.paper;
         self.new_note_modal.landscape = s.landscape;

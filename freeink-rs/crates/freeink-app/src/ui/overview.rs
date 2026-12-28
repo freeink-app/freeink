@@ -51,7 +51,7 @@ pub fn draw_bar(app: &mut FreeInkApp, ctx: &egui::Context) {
                     ui.add_space(8.);
                     let hint = match is_word {
                         true => "Click a page to open it.",
-                        false => "Click a page to open it, or drag it to another place. The circle chooses it.",
+                        false => "Click a page to open it, drag to reorder, or click the circle to select.",
                     };
                     let hint = RichText::new(app.t(hint)).color(muted(ui));
                     ui.add(egui::Label::new(hint).truncate());
@@ -369,6 +369,24 @@ fn draw_plus(p: &egui::Painter, center: Pos2, line: Stroke, r: f32) {
     );
 }
 
+/// A page that is dragged: above everything, smaller, and beside the pointer, so that the line can be
+/// seen. Returns where it is.
+pub fn draw_dragged(
+    ui: &egui::Ui,
+    page: (f64, f64),
+    view: Option<&PageView>,
+    pos: Pos2,
+) -> (egui::Painter, Rect) {
+    let layer = egui::LayerId::new(egui::Order::Tooltip, Id::new("dragged_page"));
+    let p = ui.ctx().layer_painter(layer);
+    let size = vec2(page.0 as f32, page.1 as f32) * scale_of(page) * 0.6;
+    let sheet = Rect::from_min_size(pos + vec2(10., 10.), size);
+    let edge = Stroke::new(1.5_f32, ui.visuals().hyperlink_color);
+    p.rect(sheet, 2., Color32::WHITE, edge, StrokeKind::Outside);
+    draw_picture(view, &p, sheet, 1.);
+    (p, sheet)
+}
+
 /// The empty place behind the last page.
 fn new_page(
     app: &FreeInkApp,
@@ -440,21 +458,8 @@ fn drag(
     ctx.set_cursor_icon(CursorIcon::Grabbing);
     let accent = ui.visuals().hyperlink_color;
     ui.painter().rect_filled(line, 2., accent);
-    let beyond =
-        (EDGE - (pos.y - window.top())).max(0.) - (EDGE - (window.bottom() - pos.y)).max(0.);
-    if beyond != 0. {
-        ui.scroll_with_delta(vec2(0., beyond.clamp(-EDGE, EDGE) * 0.3));
-        ctx.request_repaint();
-    }
-    // Above everything, smaller, and beside the pointer, so the line can be seen.
-    let layer = egui::LayerId::new(egui::Order::Tooltip, Id::new("overview_drag"));
-    let p = ctx.layer_painter(layer);
-    let page = app.page_size(idx);
-    let size = vec2(page.0 as f32, page.1 as f32) * scale_of(page) * 0.6;
-    let sheet = Rect::from_min_size(pos + vec2(10., 10.), size);
-    let edge = Stroke::new(1.5_f32, accent);
-    p.rect(sheet, 2., Color32::WHITE, edge, StrokeKind::Outside);
-    draw_picture(app.views.get(&idx), &p, sheet, 1.);
+    crate::ui::scroll_at_edge(ui, window, pos, EDGE);
+    let (p, sheet) = draw_dragged(ui, app.page_size(idx), app.views.get(&idx), pos);
     if count > 1 {
         p.circle_filled(sheet.right_top(), 12., BLUE);
         let white = Color32::WHITE;
