@@ -19,71 +19,71 @@ const draw = (tag, attributes, ...children) => {
 /* What was measured: English, Vietnamese, and what the sizes of it count. */
 const STROKES = ['strokes on the page', 'nét trên trang'], PAGES = ['pages', 'trang'], NOTES = ['notes', 'ghi chú'];
 const METRICS = {
-  start: ['Start until your note is there', 'Mở app đến khi thấy ghi chú', PAGES],
-  memory: ['Memory in use', 'Bộ nhớ đang dùng', PAGES],
-  memory_peak: ['Most memory during the start', 'Bộ nhớ cao nhất lúc mở', PAGES],
-  idle_cpu: ['Processor while nothing happens', 'CPU khi không làm gì', PAGES],
-  pen_move: ['Drawing the line under the pen', 'Vẽ nét theo đầu bút', STROKES],
-  pen_move_p95: ['Drawing the line, slowest 5%', 'Vẽ nét, 5% chậm nhất', STROKES],
+  start: ['Launch until your note appears', 'Mở ứng dụng đến khi hiện ghi chú', PAGES],
+  memory: ['RAM usage', 'Lượng RAM sử dụng', PAGES],
+  memory_peak: ['Peak RAM during startup', 'RAM cao nhất lúc khởi động', PAGES],
+  idle_cpu: ['Idle CPU usage', 'CPU khi để yên', PAGES],
+  pen_move: ['Drawing ink under the pen', 'Vẽ nét theo đầu bút', STROKES],
+  pen_move_p95: ['Drawing ink (slowest 5%)', 'Vẽ nét (5% chậm nhất)', STROKES],
   pen_up: ['Lifting the pen', 'Nhấc bút', STROKES],
   erase_strokes: ['Erasing whole strokes', 'Tẩy cả nét', STROKES],
   erase_parts: ['Erasing parts of strokes', 'Tẩy từng phần nét', STROKES],
   undo: ['Undo', 'Hoàn tác', STROKES],
   redo: ['Redo', 'Làm lại', STROKES],
-  lasso_select: ['Selecting with the lasso', 'Khoanh chọn bằng lasso', STROKES],
-  lasso_move: ['Moving the selection', 'Kéo phần đã chọn', STROKES],
-  lasso_drop: ['Letting the selection go', 'Thả phần đã chọn', STROKES],
+  lasso_select: ['Lasso selection', 'Khoanh chọn', STROKES],
+  lasso_move: ['Dragging a selection', 'Kéo vùng chọn', STROKES],
+  lasso_drop: ['Dropping a selection', 'Thả vùng chọn', STROKES],
   open_page: ['Switching to another note', 'Chuyển sang ghi chú khác', STROKES],
-  scroll_p95: ['Scrolling, slowest 5%', 'Cuộn trang, 5% chậm nhất', STROKES],
-  scroll_worst: ['Scrolling, slowest picture', 'Cuộn trang, hình chậm nhất', STROKES],
-  scroll_late: ['Late pictures while scrolling', 'Hình bị trễ khi cuộn', STROKES],
-  zoom_sharp: ['Sharp again after zooming', 'Nét trở lại sau khi phóng to', STROKES],
-  live_scroll_fps: ['Pictures a second, scrolling', 'Số hình mỗi giây khi cuộn'],
-  live_scroll_p99: ['Slowest 1% of the pictures, scrolling', '1% hình chậm nhất khi cuộn'],
-  live_write_fps: ['Pictures a second, writing', 'Số hình mỗi giây khi viết'],
-  live_write_p99: ['Slowest 1% of the pictures, writing', '1% hình chậm nhất khi viết'],
-  pages_open: ['Opening the library, one long note', 'Mở thư viện, một ghi chú dài', PAGES],
-  pages_save: ['Saving one new stroke, one long note', 'Lưu một nét mới, một ghi chú dài', PAGES],
-  pages_size: ['Library on the disk, one long note', 'Thư viện trên đĩa, một ghi chú dài', PAGES],
-  notes_open: ['Opening the library, many notes', 'Mở thư viện, nhiều ghi chú', NOTES],
-  notes_save: ['Saving one new stroke, many notes', 'Lưu một nét mới, nhiều ghi chú', NOTES],
-  notes_size: ['Library on the disk, many notes', 'Thư viện trên đĩa, nhiều ghi chú', NOTES],
-  note_open: ['Opening a .freeink file', 'Mở tệp .freeink', PAGES],
-  note_save: ['Writing a .freeink file', 'Ghi tệp .freeink', PAGES],
-  backup: ['Backup of all notes in one file', 'Sao lưu mọi ghi chú vào một tệp', PAGES],
-  restore: ['Restoring that backup', 'Khôi phục bản sao lưu đó', PAGES],
+  scroll_p95: ['Scrolling (slowest 5%)', 'Cuộn trang (5% chậm nhất)', STROKES],
+  scroll_worst: ['Scrolling (worst frame)', 'Cuộn trang (khung hình chậm nhất)', STROKES],
+  scroll_late: ['Late frames while scrolling', 'Khung hình bị trễ khi cuộn', STROKES],
+  zoom_sharp: ['Sharpening after zoom', 'Sắc nét lại sau khi phóng to', STROKES],
+  live_scroll_fps: ['Frames per second (FPS), scrolling', 'Số khung hình/giây (FPS) khi cuộn'],
+  live_scroll_p99: ['Slowest 1% of frames, scrolling', '1% khung hình chậm nhất khi cuộn'],
+  live_write_fps: ['Frames per second (FPS), writing', 'Số khung hình/giây (FPS) khi viết'],
+  live_write_p99: ['Slowest 1% of frames, writing', '1% khung hình chậm nhất khi viết'],
+  pages_open: ['Opening library (one long note)', 'Mở thư viện (một ghi chú dài)', PAGES],
+  pages_save: ['Saving one stroke (one long note)', 'Lưu một nét mới (một ghi chú dài)', PAGES],
+  pages_size: ['Disk size (one long note)', 'Dung lượng trên đĩa (một ghi chú dài)', PAGES],
+  notes_open: ['Opening library (many notes)', 'Mở thư viện (nhiều ghi chú)', NOTES],
+  notes_save: ['Saving one stroke (many notes)', 'Lưu một nét mới (nhiều ghi chú)', NOTES],
+  notes_size: ['Disk size (many notes)', 'Dung lượng trên đĩa (nhiều ghi chú)', NOTES],
+  note_open: ['Opening a .freeink file', 'Mở file .freeink', PAGES],
+  note_save: ['Saving a .freeink file', 'Ghi file .freeink', PAGES],
+  backup: ['Backing up all notes to one file', 'Sao lưu mọi ghi chú vào một file', PAGES],
+  restore: ['Restoring that backup', 'Khôi phục bản sao lưu', PAGES],
   daily_backup: ['Automatic daily backup', 'Tự động sao lưu hằng ngày', PAGES],
-  recovery: ['Recovery of a damaged library', 'Cứu thư viện bị hỏng', PAGES],
-  pdf_open: ['Opening a PDF', 'Mở PDF', PAGES],
-  pdf_open_blocked: ['Longest pause while a PDF opens', 'Lần khựng lâu nhất khi mở PDF', PAGES],
-  pdf_scroll_p95: ['Scrolling a PDF, slowest 5%', 'Cuộn PDF, 5% chậm nhất', PAGES],
-  pdf_text: ['Text you can still select after export', 'Chữ còn chọn được sau khi xuất', PAGES],
-  pdf_export_short_size: ['Exported PDF (the original has 2.2 MB)', 'PDF xuất ra (bản gốc 2,2 MB)', PAGES],
+  recovery: ['Recovering a damaged library', 'Khôi phục thư viện bị hỏng', PAGES],
+  pdf_open: ['Opening a PDF', 'Mở file PDF', PAGES],
+  pdf_open_blocked: ['Longest freeze while opening PDF', 'Khoảng khựng lâu nhất khi mở PDF', PAGES],
+  pdf_scroll_p95: ['Scrolling a PDF (slowest 5%)', 'Cuộn PDF (5% chậm nhất)', PAGES],
+  pdf_text: ['Text still selectable after export', 'Chữ vẫn bôi đen được sau khi xuất', PAGES],
+  pdf_export_short_size: ['Exported PDF size (original: 2.2 MB)', 'Dung lượng PDF xuất ra (gốc 2,2 MB)', PAGES],
   pdf_export_short: ['Exporting an annotated PDF', 'Xuất PDF đã ghi chú', PAGES],
   ink_export: ['Exporting 12,500 strokes to PDF', 'Xuất 12.500 nét ra PDF', PAGES],
-  ink_export_size: ['Size of that PDF', 'Dung lượng PDF đó', PAGES],
-  word_open: ['Opening a Word file', 'Mở tệp Word', PAGES],
-  word_save: ['Saving a Word file', 'Lưu tệp Word'],
+  ink_export_size: ['Size of that exported PDF', 'Dung lượng file PDF đó', PAGES],
+  word_open: ['Opening a Word file', 'Mở file Word', PAGES],
+  word_save: ['Saving a Word file', 'Lưu file Word'],
 };
-/* The same for everybody, for the simple charts at the top. */
+/* Plain-language labels for the overview charts at the top. */
 const EASY = {
-  pen_move: ['Writing', 'Viết', 'the line follows your pen', 'nét hiện ra theo đầu bút'],
-  erase_strokes: ['Erasing whole strokes', 'Tẩy cả nét', 'on a written page', 'trên trang đã viết đầy'],
-  scroll_p95: ['Scrolling', 'Cuộn trang', 'through a written note', 'trong ghi chú đã viết đầy'],
-  open_page: ['Changing to another note', 'Chuyển sang ghi chú khác', 'with a written page', 'với trang đã viết đầy'],
-  start: ['Starting the app', 'Mở app', 'with a note of 200 pages', 'với ghi chú 200 trang'],
-  pdf_open: ['Opening a PDF', 'Mở tệp PDF', 'with 15 pages', '15 trang'],
-  pages_save: ['Saving what you wrote', 'Lưu nét vừa viết', 'in a note of 200 pages', 'trong ghi chú 200 trang'],
-  undo: ['Undo', 'Hoàn tác', 'on a written page', 'trên trang đã viết đầy'],
-  ink_export: ['Making a PDF', 'Tạo tệp PDF', 'from 50 pages of ink', 'từ 50 trang viết tay'],
-  memory: ['Memory it takes', 'Bộ nhớ bị chiếm', 'with a note of 200 pages', 'với ghi chú 200 trang'],
-  notes_open: ['Opening all your notes', 'Mở toàn bộ ghi chú'],
+  pen_move: ['Writing', 'Viết', 'ink follows your pen', 'nét bám theo đầu bút'],
+  erase_strokes: ['Erasing strokes', 'Tẩy cả nét', 'on a full page', 'trên trang đã viết đầy'],
+  scroll_p95: ['Scrolling', 'Cuộn trang', 'through a full note', 'trong ghi chú đã viết đầy'],
+  open_page: ['Switching notes', 'Chuyển ghi chú', 'to a full page', 'sang trang đã viết đầy'],
+  start: ['Launching the app', 'Mở ứng dụng', 'with a 200-page note', 'với ghi chú 200 trang'],
+  pdf_open: ['Opening a PDF', 'Mở file PDF', '15 pages', '15 trang'],
+  pages_save: ['Saving a stroke', 'Lưu nét vừa viết', 'in a 200-page note', 'trong ghi chú 200 trang'],
+  undo: ['Undo', 'Hoàn tác', 'on a full page', 'trên trang đã viết đầy'],
+  ink_export: ['Exporting a PDF', 'Xuất file PDF', 'from 50 inked pages', 'từ 50 trang viết tay'],
+  memory: ['RAM usage', 'Lượng RAM sử dụng', 'with a 200-page note', 'với ghi chú 200 trang'],
+  notes_open: ['Opening all notes', 'Mở toàn bộ ghi chú'],
 };
 const MORE_IS_BETTER = new Set(['live_scroll_fps', 'live_write_fps', 'pdf_text']);
 const TRENDS = {
-  windows: ['Download for Windows', 'Tệp tải cho Windows'],
-  mac: ['Download for Mac', 'Tệp tải cho Mac'],
-  packages: ['Packages of others in the source', 'Gói của bên khác trong mã nguồn'],
+  windows: ['Windows download', 'File tải cho Windows'],
+  mac: ['Mac download', 'File tải cho Mac'],
+  packages: ['Third-party packages in source', 'Gói phụ thuộc bên thứ ba'],
 };
 const COMPARED = 'start:200 memory:200 pen_move_p95:400 undo:1600 erase_parts:1600 lasso_drop:1600 open_page:1600 scroll_p95:400 zoom_sharp:400 pages_open:200 pages_save:200 notes_save:200 note_open:50 ink_export:50 ink_export_size:50 pdf_open:15 pdf_text:15 word_open:'.split(' ');
 
@@ -95,7 +95,7 @@ const load = async () => {
 let data;
 try { data = await load(); } catch {
   const fail = () => document.querySelectorAll('[data-races],[data-bars],[data-growth],[data-trend],[data-compare]').forEach(node =>
-    node.replaceChildren(make('p', {className: 'chart-note', textContent: say('The measurements could not be loaded. Reload the page to try again.', 'Không tải được số đo. Tải lại trang để thử lại.')})));
+    node.replaceChildren(make('p', {className: 'chart-note', textContent: say('Couldn’t load the benchmark results. Refresh the page to try again.', 'Không tải được dữ liệu đo. Hãy tải lại trang để thử lại.')})));
   fail();
   document.addEventListener('languagechange', fail);
   return;
@@ -361,7 +361,7 @@ const race = () => {
         })))))));
   }));
   for (const card of races.children) seen.observe(card);
-  document.querySelector('[data-versions]').textContent = say(`Before is version ${lastWeb}, now is ${latest}.`, `Trước đây là bản ${lastWeb}, bây giờ là bản ${latest}.`);
+  document.querySelector('[data-versions]').textContent = say(`Before is version ${lastWeb}; now is ${latest}.`, `Bản cũ là ${lastWeb}; hiện tại là ${latest}.`);
 };
 race();
 document.addEventListener('languagechange', race);
