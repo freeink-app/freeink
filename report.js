@@ -4,10 +4,10 @@
 const form = document.getElementById('report'), status = form.querySelector('.report-status'), button = form.querySelector('button');
 const TEXTS = {
   sending: ['Sending…', 'Đang gửi…'],
-  204: ['Sent. Thank you!', 'Đã gửi. Cảm ơn bạn!'],
-  400: ['Check the email address.', 'Hãy kiểm tra lại địa chỉ email.'],
-  429: ['Too many reports. Try again in a minute.', 'Bạn gửi hơi nhiều. Hãy thử lại sau một phút.'],
-  failed: ['Could not send it. Your text is still here: try again, or use GitHub.', 'Chưa gửi được. Nội dung vẫn còn ở đây: hãy thử lại, hoặc báo trên GitHub.'],
+  204: ['Sent—thank you!', 'Đã gửi. Cảm ơn bạn nhé!'],
+  400: ['Please double-check your email address.', 'Vui lòng kiểm tra lại địa chỉ email.'],
+  429: ['Too many messages sent. Please try again in a minute.', 'Bạn gửi hơi nhanh. Hãy thử lại sau một phút nhé.'],
+  failed: ['Couldn’t send your message. Your text is still here—try again or use GitHub.', 'Chưa gửi được. Nội dung của bạn vẫn còn đây: hãy thử lại hoặc báo trên GitHub.'],
 };
 let state;
 const show = () => { status.textContent = state ? TEXTS[state][Number(document.documentElement.lang === 'vi')] : ''; };
@@ -15,7 +15,7 @@ const tell = next => { state = next in TEXTS ? next : 'failed'; show(); };
 document.addEventListener('languagechange', show);
 // The click also goes on to the form.
 document.getElementById('ask-invite').addEventListener('click', () => {
-  const request = ['Please send me an invitation for FreeInk Cloud.', 'Cho mình xin lời mời dùng FreeInk Cloud.'][Number(document.documentElement.lang === 'vi')];
+  const request = ['Please send me an invitation to FreeInk Cloud.', 'Cho mình xin lời mời dùng FreeInk Cloud nhé.'][Number(document.documentElement.lang === 'vi')];
   if (!form.message.value.includes(request)) form.message.value = `${request}\n${form.message.value}`;
   form.email.required = true;
 });
