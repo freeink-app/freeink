@@ -8,6 +8,9 @@ use std::sync::Arc;
 
 pub const PAGE_W: f64 = 816.0;
 pub const PAGE_H: f64 = 1056.0;
+/// The height of a page that lies on its side, as wide as the others: 18 lines, and A4 when it is
+/// printed.
+pub const LANDSCAPE_H: f64 = 576.0;
 /// Screen textures cannot be much taller than this.
 pub const MAX_PAGE_H: f64 = 8000.0;
 /// The widest text box and the largest picture that a file may hold.
@@ -319,6 +322,9 @@ pub struct Page {
     #[serde(default)]
     /// Shared with undo snapshots; edit through `Arc::make_mut`.
     pub items: Vec<Arc<Item>>,
+    /// The paper lies on its side. A page of a PDF has the shape of the original instead.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub landscape: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pdf: Option<PdfPage>,
     /// Its height while it is printed on a longer paper.
@@ -338,6 +344,7 @@ impl Page {
             (p.file.as_str(), p.page, p.height, p.parts.as_slice())
         }
         self.template == other.template
+            && self.landscape == other.landscape
             && self.pdf.as_ref().map(pdf) == other.pdf.as_ref().map(pdf)
             && self.items.len() == other.items.len()
             && (self.items.iter().zip(&other.items)).all(|(a, b)| Arc::ptr_eq(a, b))
@@ -348,14 +355,24 @@ impl Page {
             id: None,
             template,
             items: Vec::new(),
+            landscape: false,
             pdf: None,
             printed_height: None,
         }
     }
 
+    /// An empty page with the same paper.
+    pub fn another(&self) -> Self {
+        Self {
+            landscape: self.landscape,
+            ..Self::new(self.template)
+        }
+    }
+
     /// Every page is `PAGE_W` wide.
     pub fn height(&self) -> f64 {
-        let own = self.printed_height.unwrap_or(PAGE_H);
+        let own = if self.landscape { LANDSCAPE_H } else { PAGE_H };
+        let own = self.printed_height.unwrap_or(own);
         self.pdf.as_ref().map_or(own, |p| p.height)
     }
 }

@@ -188,6 +188,7 @@ const FAR: f64 = 1e6;
 struct RawPage {
     items: Option<Vec<RawItem>>,
     template: Option<Value>,
+    landscape: Option<Value>,
     pdf: Option<Value>,
 }
 
@@ -458,6 +459,7 @@ pub fn validate_page(json: &str) -> Result<Page, RuntimeError> {
         id: None,
         template,
         items,
+        landscape: raw_page.landscape.as_ref().and_then(Value::as_bool) == Some(true),
         pdf,
         printed_height: None,
     })

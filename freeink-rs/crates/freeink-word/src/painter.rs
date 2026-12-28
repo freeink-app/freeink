@@ -23,6 +23,7 @@ pub struct Order {
     pub page: usize,
     pub number: u64,
     pub scale: f32,
+    pub small: bool,
     pub content: DisplayPage,
     pub chains: Arc<Chains>,
     /// Fonts that were not sent before.
@@ -55,8 +56,9 @@ impl Painter {
                     let order = &mut waiting[i];
                     desk.take(order.fonts.drain(..));
                     // Only the newest of the same page is worth drawing.
-                    let page = waiting[i].page;
-                    if waiting[i + 1..].iter().any(|later| later.page == page) {
+                    let kind = |order: &Order| (order.page, order.small);
+                    let this = kind(&waiting[i]);
+                    if waiting[i + 1..].iter().any(|later| kind(later) == this) {
                         continue;
                     }
                     if outbox.send(desk.paint(&waiting[i])).is_err() {
@@ -111,6 +113,7 @@ impl Desk {
             page: 0,
             number: 0,
             scale: print::PICTURE_SCALE,
+            small: false,
             content,
             chains: chains.clone(),
             fonts: Vec::new(),

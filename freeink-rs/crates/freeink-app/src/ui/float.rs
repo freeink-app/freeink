@@ -215,7 +215,7 @@ mod tests {
             (0..15).for_each(|_| show(app, large, vec![]));
         };
         let page = |app: &FreeInkApp, size: Vec2| {
-            let min = pos2(size.x - app.view_size.x, size.y - 50. - app.view_size.y);
+            let min = pos2(size.x - app.view_size.x, size.y - app.view_size.y);
             Rect::from_min_size(min, app.view_size)
         };
         (0..3).for_each(|_| show(&mut app, large, vec![]));

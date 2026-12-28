@@ -7,7 +7,7 @@ use crate::state::{is_selected, new_id, FreeInkApp};
 use eframe::egui;
 use freeink_core::{cut_ink, set_dashed, shape_stroke, Item, Page, PageTemplate};
 use freeink_word::{Place, WordError, NO_TEXT};
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap, HashSet};
 use std::ops::Range;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -278,12 +278,13 @@ impl FreeInkApp {
         }
     }
 
-    /// Makes the pages in view ready.
+    /// Makes the pages in view and those of the list in the sidebar ready.
     pub fn show_word_pages(&mut self, pages: Range<usize>) {
         // While ink is erased or moved, its page must stay as it is.
         if self.drawing.is_some() {
             return;
         }
+        let pages: BTreeSet<_> = pages.chain(self.thumbs.shown.clone()).collect();
         // Lines go into the document before their page is put away.
         let away = |w: &WordDoc| {
             let lines = |page| !pages.contains(&page) && w.is_changed(page);
@@ -304,7 +305,12 @@ impl FreeInkApp {
     }
 
     /// Orders the picture of a page if it is needed. Returns whether it was.
-    pub(in crate::state) fn prepare_word_page(&mut self, ctx: &egui::Context, idx: usize) -> bool {
+    pub(in crate::state) fn prepare_word_page(
+        &mut self,
+        ctx: &egui::Context,
+        idx: usize,
+        in_view: bool,
+    ) -> bool {
         let size = self.page_size(idx);
         let scale = self.page_scale(ctx, idx);
         let settle = Duration::from_millis(150).saturating_sub(self.zoomed_at.elapsed());
@@ -314,12 +320,12 @@ impl FreeInkApp {
         };
         let new = || PageView::new(scale);
         let view = self.views.entry(idx).or_insert_with(new);
-        if view.texture.is_none() {
+        if view.texture.is_none() && in_view {
             view.surface.resize(scale, size);
             view.surface.show_pixels(1, &[]);
             view.upload(ctx, view.surface.full_rect());
         }
-        if let Some(part) = view.changed.take() {
+        if let Some(part) = view.changed.take().filter(|_| view.texture.is_some()) {
             view.upload(ctx, part);
         }
         let ordered = view.orders.last().map_or(view.surface.scale, |o| o.1);
@@ -334,7 +340,7 @@ impl FreeInkApp {
         }
         let moved = moved && idx == self.current_page_idx;
         let ink = word.resting(idx, moved.then_some(&self.selection));
-        let Some(number) = word.session.paint(idx, scale) else {
+        let Some(number) = word.session.paint(idx, scale, self.thumbs.at_work) else {
             return false;
         };
         view.orders.push((number, scale, ink));
@@ -361,10 +367,13 @@ impl FreeInkApp {
         for page in done {
             let size = self.page_size(page.page);
             let drawn = self.word.as_ref().map(|w| w.drawn(page.page));
-            let Some(view) = self.views.get_mut(&page.page) else {
-                continue;
-            };
-            let Some(i) = view.orders.iter().position(|o| o.0 == page.number) else {
+            let all = [&mut self.views, &mut self.thumbs.views];
+            let ordered = all.into_iter().find_map(|views| {
+                let view = views.get_mut(&page.page)?;
+                let i = view.orders.iter().position(|o| o.0 == page.number)?;
+                Some((view, i))
+            });
+            let Some((view, i)) = ordered else {
                 continue; // something newer is there already
             };
             let (_, scale, ink) = view.orders.drain(..=i).next_back().expect("found above");

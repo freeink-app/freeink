@@ -105,7 +105,7 @@ impl PageTemplate {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::model::PAGE_H;
+    use crate::model::{LANDSCAPE_H, PAGE_H};
     use PageTemplate::*;
 
     #[test]
@@ -122,11 +122,11 @@ mod tests {
             Music,
             DarkSquares,
         ] {
-            for height in [PAGE_H, PAGE_H * 1.1] {
+            for height in [PAGE_H, PAGE_H * 1.1, LANDSCAPE_H] {
                 let ink = paper.ink(height);
                 let count = |ink: &PaperInk| ink.lines.len() + ink.dots.len();
                 let all: usize = ink.iter().map(count).sum();
-                assert!((25..2000).contains(&all), "{paper:?} has {all}");
+                assert!((10..2000).contains(&all), "{paper:?} has {all}");
                 let ends = ink
                     .iter()
                     .flat_map(|ink| &ink.lines)

@@ -133,7 +133,7 @@ fn export_options(app: &mut FreeInkApp, ui: &mut egui::Ui) {
     match modal.tab {
         ExportTab::Pdf => {
             if total > 1 {
-                ui.label(tr(lang, "Pages"));
+                ui.label(tr(lang, "Pages to export"));
                 let scopes = [
                     (
                         PdfScope::All,
@@ -164,7 +164,7 @@ fn export_options(app: &mut FreeInkApp, ui: &mut egui::Ui) {
         }
         ExportTab::Image => {
             if total > 1 {
-                ui.label(tr(lang, "Pages"));
+                ui.label(tr(lang, "Pages to export"));
                 let scopes = [
                     (ImageScope::Current, current),
                     (
@@ -200,7 +200,7 @@ fn export_options(app: &mut FreeInkApp, ui: &mut egui::Ui) {
             ui.end_row();
         }
         ExportTab::FreeInk => {
-            ui.label(tr(lang, "Pages"));
+            ui.label(tr(lang, "Pages to export"));
             let all = format!("{} ({})", tr(lang, "All notes backup"), app.notes.len());
             let scopes = [
                 (FreeInkScope::Current, tr(lang, "Current note (.freeink)")),
@@ -303,7 +303,14 @@ fn draw_new_note(app: &mut FreeInkApp, ctx: &egui::Context) {
                 false,
             );
             ui.add_space(10.);
-            ui.label(RichText::new(app.t("Paper")).font(crate::ui::bold(14.)));
+            let mut landscape = app.new_note_modal.landscape;
+            ui.horizontal(|ui| {
+                ui.label(RichText::new(app.t("Paper")).font(crate::ui::bold(14.)));
+                ui.add_space(8.);
+                crate::ui::page_bar::orientation(app, ui, &mut landscape);
+            });
+            app.new_note_modal.landscape = landscape;
+            ui.add_space(4.);
             let paper = app.new_note_modal.template;
             if let Some(paper) = papers(ui, lang, Some(paper)) {
                 app.new_note_modal.template = paper;
@@ -314,13 +321,14 @@ fn draw_new_note(app: &mut FreeInkApp, ctx: &egui::Context) {
                     let title = app.new_note_modal.title.clone();
                     let tpl = app.new_note_modal.template;
                     app.search_query.clear();
-                    app.create_note(
+                    app.create_note_on(
                         if title.trim().is_empty() {
                             app.t("Untitled note")
                         } else {
                             title
                         },
                         tpl,
+                        landscape,
                     );
                     app.new_note_modal.open = false;
                 }

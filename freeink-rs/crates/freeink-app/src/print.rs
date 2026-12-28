@@ -2,7 +2,7 @@
 //! the printers.
 
 use crate::state::{FreeInkApp, PdfScope};
-use freeink_core::{parse_page_range, tr_message, Page, PAGE_H, PAGE_W};
+use freeink_core::{parse_page_range, tr_message, Page, PAGE_W};
 use freeink_render::{render_page, ExportBackground, RenderResources};
 use freeink_word::WordError;
 use std::sync::mpsc::{Receiver, TryRecvError};
@@ -65,8 +65,14 @@ impl Printer {
 /// The page as it is printed there. The paper of a note goes on down to the end of a sheet that is
 /// longer than its pages, such as A4; a roll has no end.
 pub fn longer(page: &Page, [_, _, w, h]: [f32; 4]) -> Page {
-    let height = PAGE_W * f64::from(h.max(w) / h.min(w));
-    let fits = (PAGE_H..PAGE_H * 1.5).contains(&height);
+    let upright = f64::from(h.max(w) / h.min(w));
+    let shape = if page.landscape {
+        1. / upright
+    } else {
+        upright
+    };
+    let (height, own) = (PAGE_W * shape, page.height());
+    let fits = (own..own * 1.5).contains(&height);
     Page {
         printed_height: fits.then_some(height),
         ..page.clone()
@@ -650,11 +656,19 @@ pub mod tests {
             [-496., -702., 5952., 8419.]
         ));
         // A page of a note becomes as long as the paper, a slide does not.
-        for page in [Page::new(PageTemplate::Ruled), slide()] {
+        let upright = Page::new(PageTemplate::Ruled);
+        let mut landscape = upright.clone();
+        landscape.landscape = true;
+        for (page, fills, turns) in [
+            (upright, true, false),
+            (landscape, true, true),
+            (slide(), false, true),
+        ] {
             let printed = longer(&page, printer.place(None, 100));
             let (zoom, turn) = fit(&printed, 4760., 6816.);
-            let filled = printed.height() as f32 * zoom > 6815.;
-            assert_eq!((filled, turn), (page.pdf.is_none(), page.pdf.is_some()));
+            let across = if turn { 4759. } else { 6815. };
+            let filled = printed.height() as f32 * zoom > across;
+            assert_eq!((filled, turn), (fills, turns));
         }
         printer.sheet = [600., 1200.];
         assert!(printer.place(Some(50), 100).iter().all(|side| *side > 0.));

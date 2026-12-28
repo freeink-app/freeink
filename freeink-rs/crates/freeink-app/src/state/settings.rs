@@ -1,5 +1,6 @@
 //! What the app remembers between runs: language, theme, and the ink of each tool.
 
+use crate::canvas::Cursor;
 use freeink_core::{hex_to_hsv, hsv_to_hex, Language, PageTemplate};
 use freeink_ink::SmoothingLevel;
 use serde::{Deserialize, Serialize};
@@ -27,6 +28,7 @@ pub struct Settings {
     follow_text: bool,
     smoothing: SmoothingLevel,
     pressure: bool,
+    cursor: Cursor,
     /// None follows the system.
     dark: Option<bool>,
     float: FloatTools,
@@ -35,6 +37,8 @@ pub struct Settings {
     print_margin: Option<u16>,
     /// The paper of the last new note.
     paper: PageTemplate,
+    landscape: bool,
+    sidebar_pages: bool,
 }
 
 impl Default for Settings {
@@ -54,12 +58,15 @@ impl Default for Settings {
             follow_text: true,
             smoothing: SmoothingLevel::Natural,
             pressure: true,
+            cursor: Cursor::Tool,
             dark: None,
             float: FloatTools::default(),
             tools_hidden: false,
             folders: Vec::new(),
             print_margin: None,
             paper: PageTemplate::Ruled,
+            landscape: false,
+            sidebar_pages: false,
         }
     }
 }
@@ -138,12 +145,15 @@ impl FreeInkApp {
             follow_text: self.follow_text,
             smoothing: self.smoothing,
             pressure: self.pressure,
+            cursor: self.cursor,
             dark: self.dark,
             float: self.float.clone(),
             tools_hidden: self.tools_hidden,
             folders: self.folders.clone(),
             print_margin: self.print_margin,
             paper: self.new_note_modal.template,
+            landscape: self.new_note_modal.landscape,
+            sidebar_pages: self.sidebar_pages,
         }
     }
 
@@ -180,6 +190,7 @@ impl FreeInkApp {
         self.follow_text = s.follow_text;
         self.smoothing = s.smoothing;
         self.pressure = s.pressure;
+        self.cursor = s.cursor;
         self.dark = s.dark;
         self.float = s.float;
         self.tools_hidden = s.tools_hidden;
@@ -187,6 +198,8 @@ impl FreeInkApp {
         self.find_folders();
         self.print_margin = s.print_margin;
         self.new_note_modal.template = s.paper;
+        self.new_note_modal.landscape = s.landscape;
+        self.sidebar_pages = s.sidebar_pages;
         self.saved_settings = self.settings();
     }
 
@@ -304,6 +317,7 @@ mod tests {
         app.float.at = (0.25, 0.);
         app.print_margin = Some(12);
         app.new_note_modal.template = PageTemplate::School;
+        (app.sidebar_pages, app.cursor) = (true, Cursor::Dot);
         app.last_eraser = ActiveTool::PixelEraser;
         app.last_lasso = ActiveTool::SquareLasso;
         app.right_tool = ActiveTool::ObjectEraser;
@@ -316,6 +330,7 @@ mod tests {
         assert_eq!((app.dark, app.float.at), (Some(false), (0.25, 0.)));
         assert_eq!(app.print_margin, Some(12));
         assert_eq!(app.new_note_modal.template, PageTemplate::School);
+        assert_eq!((app.sidebar_pages, app.cursor), (true, Cursor::Dot));
         let tools = (app.last_lasso, app.right_tool);
         assert_eq!(tools, (ActiveTool::SquareLasso, ActiveTool::ObjectEraser));
 

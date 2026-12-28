@@ -93,7 +93,7 @@ fn long_notes_scroll_through_every_page() {
     app.set_zoom(0.4);
     app.go_to_page(3);
     frame(&mut app, vec![]);
-    let canvas_top = screen.bottom() - 50. - app.view_size.y;
+    let canvas_top = screen.bottom() - app.view_size.y;
     let y = canvas_top + PAGE_MARGIN + app.pan.y + 4.5 * app.page_top(1);
     let press = |pos, pressed| Event::PointerButton {
         pos,
@@ -569,7 +569,7 @@ fn erasers_reach_wrapped_lines_and_one_undo_brings_back_a_swipe() {
     frame(&mut app, vec![]);
     let canvas = pos2(
         screen.right() - app.view_size.x / 2. - PAGE_W as f32 * app.zoom / 2.,
-        screen.bottom() - 50. - app.view_size.y + PAGE_MARGIN,
+        screen.bottom() - app.view_size.y + PAGE_MARGIN,
     );
     let at = |y: f64| canvas + vec2(50., y as f32) * app.zoom;
     let button = |pos, pressed| Event::PointerButton {
@@ -611,7 +611,7 @@ fn images_move_resize_layer_and_undo() {
     let mut drag = |app: &mut FreeInkApp, from: (f64, f64), to: (f64, f64)| {
         let canvas = pos2(
             screen.right() - app.view_size.x,
-            screen.bottom() - 50. - app.view_size.y,
+            screen.bottom() - app.view_size.y,
         );
         let left = canvas.x + (app.view_size.x - PAGE_W as f32 * app.zoom) / 2.;
         let top = canvas.y + PAGE_MARGIN + app.pan.y;
@@ -905,8 +905,8 @@ fn held_keys_the_right_button_and_the_ruler() {
         assert_eq!(*width, app.width);
         y().fold(f64::MIN, f64::max) - y().fold(f64::MAX, f64::min)
     };
-    // The canvas ends above the status bar.
-    let canvas_top = 920. - crate::ui::FOOT_HEIGHT - app.view_size.y;
+    // The canvas ends at the edge of the window.
+    let canvas_top = 920. - app.view_size.y;
     let to_middle = canvas_top + app.view_size.y / 2. - middle.y;
     let side = to_middle + 40.;
     drag(&mut app, left, &wavy(side));

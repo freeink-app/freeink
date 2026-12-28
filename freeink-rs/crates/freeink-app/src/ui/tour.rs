@@ -56,12 +56,12 @@ const STEPS: [(&[&str], &str, &str); 12] = [
     (
         &["Pages"],
         "Pages and paper",
-        "Click the page number to see all pages: sort, copy or delete them there. Beside it, add pages, choose lined, graph, dotted or music paper, and zoom.",
+        "The buttons in the corner of the page: choose lined, graph or music paper, upright or landscape, add pages and zoom. Click the page number to sort, copy or delete pages.",
     ),
     (
         &["Notes"],
         "All your notes",
-        "New notes, search and the list are here. The button at the top hides and shows it. Each note you open gets a tab above the page.",
+        "New notes, search and the list are here. Click Pages to see small pictures of the pages of the open note. The button at the top hides and shows it all.",
     ),
     (
         &["Help"],

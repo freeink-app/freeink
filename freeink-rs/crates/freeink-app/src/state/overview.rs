@@ -1,7 +1,7 @@
 //! All pages of the open note at once, to open, sort and change them.
 
 use super::{new_id, FreeInkApp};
-use freeink_core::{Page, PageTemplate};
+use freeink_core::Page;
 use std::collections::{BTreeSet, HashSet};
 
 #[derive(Default)]
@@ -53,8 +53,7 @@ impl FreeInkApp {
                 Some(i) if used.insert(i) => old[i].clone(),
                 Some(i) => freeink_core::duplicate_page(&old[i], new_id),
                 None => {
-                    let paper = pages.last().unwrap_or(&old[0]).template;
-                    let mut page = Page::new(paper);
+                    let mut page = pages.last().unwrap_or(&old[0]).another();
                     page.id = Some(new_id());
                     page
                 }
@@ -136,25 +135,6 @@ impl FreeInkApp {
         self.arrange_pages(&order);
     }
 
-    /// The paper of the chosen pages. Those of a PDF have their own.
-    pub fn set_chosen_paper(&mut self, paper: PageTemplate) {
-        let chosen = self.pages_chosen();
-        let page = |i: usize| &self.current_note().pages[i];
-        let new = |&i: &usize| page(i).pdf.is_none() && page(i).template != paper;
-        let changed: Vec<_> = chosen.into_iter().filter(new).collect();
-        if changed.is_empty() {
-            return;
-        }
-        self.push_history();
-        for i in changed {
-            self.current_note_mut().pages[i].template = paper;
-            if let Some(view) = self.views.get_mut(&i) {
-                view.stale = true;
-            }
-        }
-        self.mark_changed();
-    }
-
     /// The keys that work on pages here. The tools have nothing to draw on.
     pub fn overview_keys(&mut self, i: &egui::InputState) {
         use egui::Key;
@@ -183,7 +163,7 @@ impl FreeInkApp {
 mod tests {
     use super::*;
     use crate::state::tests::app;
-    use freeink_core::Note;
+    use freeink_core::{Note, PageTemplate, LANDSCAPE_H, PAGE_H};
 
     #[test]
     fn pages_are_moved_copied_added_and_deleted_in_one_step_each() {
@@ -218,7 +198,7 @@ mod tests {
         assert!(app.pages_chosen().is_empty());
 
         choose(&mut app, &[0, 4]);
-        app.set_chosen_paper(PageTemplate::Dots);
+        app.set_paper(&[0, 4], Some(PageTemplate::Dots), None);
         app.duplicate_chosen();
         let now = ids(&app);
         assert_eq!((now.len(), &now[0], &now[5]), (7, &old[0], &old[4]));
@@ -232,6 +212,26 @@ mod tests {
         choose(&mut app, &(1..8).collect::<Vec<_>>());
         app.delete_chosen();
         assert_eq!((ids(&app), app.current_page_idx), (pick(&[0]), 0));
+
+        // Landscape paper: the next page has it, too, and one with ink further down does not get it.
+        let line = |y| {
+            let line = [(100., y), (300., y)];
+            freeink_core::line_ink(Some(new_id()), &line, "#000000", 3.)
+        };
+        for y in [300., 900.] {
+            app.append_page();
+            app.current_page_mut().items = vec![line(y).into()];
+        }
+        app.set_paper(&[0, 1, 2], None, Some(true));
+        app.append_page();
+        let heights: Vec<_> = (0..4).map(|i| app.page_size(i).1).collect();
+        assert_eq!(heights, [LANDSCAPE_H, LANDSCAPE_H, PAGE_H, PAGE_H]);
+        app.current_note_mut().pages.pop();
+        app.select_page(1);
+        app.append_page();
+        assert!(app.current_page().landscape);
+        let file = serde_json::to_string(app.current_page()).unwrap();
+        assert!(freeink_core::validate_page(&file).unwrap().landscape);
 
         // It is saved like that.
         app.save_pending();

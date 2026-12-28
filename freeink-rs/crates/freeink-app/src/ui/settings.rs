@@ -1,5 +1,6 @@
 //! The window with all settings: a list of groups on the left, and what is in one on the right.
 
+use crate::canvas::Cursor;
 use crate::state::{ActiveTool, FreeInkApp};
 use crate::ui::icons::{self, Icon};
 use crate::ui::{bold, choices, modals::dialog, motion, muted, secondary, update};
@@ -22,7 +23,7 @@ const GROUPS: [(Group, Icon, &str); 4] = [
     (Group::Notes, Icon::Cloud, "Backup and sync"),
 ];
 
-const HEIGHT: f32 = 380.;
+const HEIGHT: f32 = 410.;
 
 pub fn draw_settings(app: &mut FreeInkApp, ctx: &egui::Context) {
     let Some(mut group) = app.settings else {
@@ -217,6 +218,16 @@ fn writing(app: &mut FreeInkApp, ui: &mut Ui) {
     row(ui, Icon::Pressure, name.clone(), about, |ui| {
         switch(ui, &mut app.pressure, &name);
     });
+    gap(ui);
+    heading(ui, Icon::Target, app.t("Pointer over the page"), None);
+    // Two rows: in a small window, wide letters have no room for one.
+    for kinds in [
+        [(Cursor::Tool, "Like the tool"), (Cursor::Dot, "Dot")],
+        [(Cursor::Cross, "Cross"), (Cursor::Arrow, "Arrow")],
+    ] {
+        let kinds = kinds.map(|(kind, name)| (kind, app.t(name)));
+        choices(ui, &mut app.cursor, kinds);
+    }
     gap(ui);
     heading(
         ui,

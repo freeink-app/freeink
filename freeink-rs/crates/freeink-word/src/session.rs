@@ -314,7 +314,7 @@ impl Session {
     }
 
     /// Makes the content of these pages ready. Returns whether some of it was not.
-    pub fn show(&mut self, pages: std::ops::Range<usize>) -> Result<bool, WordError> {
+    pub fn show(&mut self, pages: impl IntoIterator<Item = usize>) -> Result<bool, WordError> {
         let new = match &mut self.view {
             Some(view) => view.show(&self.engine, pages)?,
             None => return Ok(false),
@@ -327,8 +327,8 @@ impl Session {
 
     /// Orders a picture of a page without its ink. It comes back from the `finished` of the view,
     /// with the number that this returns.
-    pub fn paint(&mut self, page: usize, scale: f32) -> Option<u64> {
-        self.view.as_mut()?.paint(page, scale)
+    pub fn paint(&mut self, page: usize, scale: f32, small: bool) -> Option<u64> {
+        self.view.as_mut()?.paint(page, scale, small)
     }
 
     pub fn ink_count(&self) -> usize {

@@ -39,6 +39,7 @@ pub use room::tests::open as open_exam;
 mod selection;
 mod settings;
 mod tabs;
+mod thumbs;
 mod update;
 mod word;
 
@@ -131,6 +132,7 @@ pub struct NewNoteModalState {
     pub open: bool,
     pub title: String,
     pub template: PageTemplate,
+    pub landscape: bool,
 }
 
 pub struct RenameModalState {
@@ -169,6 +171,7 @@ pub struct FreeInkApp {
     pub resources: RenderResources,
     /// Rendered pages near the viewport, by page index.
     pub views: HashMap<usize, PageView>,
+    pub thumbs: thumbs::Thumbs,
     /// Canvas size on screen, set every frame.
     pub view_size: Vec2,
 
@@ -199,6 +202,8 @@ pub struct FreeInkApp {
     pub eraser_width: f64,
     pub smoothing: SmoothingLevel,
     pub pressure: bool,
+    /// The pointer over the page.
+    pub cursor: crate::canvas::Cursor,
     /// The theme; None follows the system.
     pub dark: Option<bool>,
     /// The button that floats over the page.
@@ -230,6 +235,8 @@ pub struct FreeInkApp {
 
     pub logo: Option<TextureHandle>,
     pub sidebar_open: bool,
+    /// It shows the pages of the open note instead of all notes.
+    pub sidebar_pages: bool,
     pub search_query: String,
     /// The search field gets the keyboard as soon as it is there.
     pub to_search: bool,
@@ -480,6 +487,7 @@ impl FreeInkApp {
             lang: Language::En,
             resources: RenderResources::new(),
             views: HashMap::new(),
+            thumbs: Default::default(),
             view_size: Vec2::ZERO,
             tool: ActiveTool::Pen,
             last_eraser: ActiveTool::ObjectEraser,
@@ -499,6 +507,7 @@ impl FreeInkApp {
             eraser_width: 20.0,
             smoothing: SmoothingLevel::Natural,
             pressure: true,
+            cursor: Default::default(),
             dark: None,
             float: Default::default(),
             tools_hidden: false,
@@ -518,6 +527,7 @@ impl FreeInkApp {
             pan: Vec2::ZERO,
             logo: None,
             sidebar_open: false,
+            sidebar_pages: false,
             search_query: String::new(),
             to_search: false,
             selection: HashSet::new(),
@@ -563,6 +573,7 @@ impl FreeInkApp {
                 open: false,
                 title: "Untitled note".into(),
                 template: PageTemplate::Ruled,
+                landscape: false,
             },
             password_modal: PasswordModal::default(),
             rename_modal: RenameModalState {

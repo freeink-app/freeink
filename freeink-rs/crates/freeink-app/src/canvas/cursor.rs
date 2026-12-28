@@ -1,0 +1,68 @@
+//! The pointer over the page. The system only has arrows and crosses, so the others are drawn.
+
+use crate::state::{ActiveTool, FreeInkApp};
+use egui::{vec2, Color32, CursorIcon, Painter, Pos2, Stroke};
+use freeink_core::parse_rgba8;
+use serde::{Deserialize, Serialize};
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Cursor {
+    /// What the tool leaves on the page, or a dot with its icon.
+    #[default]
+    Tool,
+    Dot,
+    Cross,
+    Arrow,
+}
+
+const DARK: Color32 = Color32::from_rgb(38, 57, 82);
+
+/// It can be seen on every paper and every ink.
+fn dot(p: &Painter, at: Pos2, radius: f32, color: Color32) {
+    p.circle_filled(at, radius + 2., DARK.gamma_multiply(0.45));
+    p.circle_filled(at, radius + 1.2, Color32::WHITE);
+    p.circle_filled(at, radius, color);
+}
+
+fn ring(p: &Painter, at: Pos2, radius: f32) {
+    p.circle_stroke(at, radius, Stroke::new(3_f32, Color32::WHITE));
+    p.circle_stroke(at, radius, Stroke::new(1.4_f32, DARK));
+}
+
+impl FreeInkApp {
+    /// Draws the pointer of a tool that works on the page. Returns that of the system beside it.
+    pub(super) fn draw_cursor(&self, p: &Painter, tool: ActiveTool, at: Pos2) -> CursorIcon {
+        let [r, g, b, _] = parse_rgba8(&self.color);
+        let ink = Color32::from_rgb(r, g, b);
+        let radius = |width: f64| width as f32 * self.zoom / 2.;
+        match (self.cursor, tool) {
+            (Cursor::Cross, _) => return CursorIcon::Crosshair,
+            (Cursor::Arrow, _) => return CursorIcon::Default,
+            (_, ActiveTool::Pen | ActiveTool::Pencil) => {
+                dot(p, at, radius(self.width).max(2.5), ink);
+            }
+            (Cursor::Tool, ActiveTool::Highlighter) => {
+                let radius = radius(self.width * 5.).max(4.);
+                p.circle_filled(at, radius, ink.gamma_multiply(0.35));
+                ring(p, at, radius);
+            }
+            // While it erases, its way is shown.
+            (Cursor::Tool, ActiveTool::PixelEraser) if self.live_erase_pts.is_empty() => {
+                ring(p, at, radius(self.eraser_width).max(3.));
+            }
+            (Cursor::Tool, ActiveTool::PixelEraser) => {}
+            (kind, _) => {
+                let inks = matches!(tool, ActiveTool::Shape | ActiveTool::Highlighter);
+                dot(p, at, 3., if inks { ink } else { DARK });
+                if kind == Cursor::Tool {
+                    let center = at + vec2(20., 20.);
+                    let edge = Stroke::new(1_f32, DARK.gamma_multiply(0.4));
+                    p.circle(center, 14., Color32::WHITE, edge);
+                    let corner = center - vec2(12., 12.);
+                    crate::ui::ribbon::tool_icon(p, corner, Some(tool), DARK);
+                }
+            }
+        }
+        CursorIcon::None
+    }
+}

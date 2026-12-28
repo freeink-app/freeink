@@ -29,6 +29,7 @@ pub enum Icon {
     Wave,
     Pressure,
     Mouse,
+    Target,
     Disk,
 }
 
@@ -67,6 +68,10 @@ pub fn draw(p: &Painter, c: Pos2, icon: Icon, stroke: Stroke) {
             &[[-2.5, -5.], [-2.5, -7.5], [2.5, -7.5], [2.5, -5.]],
             &[[-5.5, -5.], [-4.5, 7.5], [4.5, 7.5], [5.5, -5.]],
         ]),
+        Icon::Target => {
+            p.circle_stroke(c, 7., stroke);
+            p.circle_filled(c, 2.2, stroke.color);
+        }
         Icon::FullScreen => corners(8.),
         Icon::LeaveFullScreen => corners(3.),
         Icon::Sliders => {

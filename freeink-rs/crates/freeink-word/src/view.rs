@@ -12,7 +12,6 @@ use freeink_core::BoxRect;
 use freeink_render::fontdb::Database;
 use serde_json::{json, Value};
 use std::collections::BTreeSet;
-use std::ops::Range;
 use std::sync::Arc;
 
 /// Of the engine: the space between its pages. This app places the pages itself.
@@ -30,7 +29,7 @@ pub struct View {
     list: DisplayList,
     inks: Vec<Drawn>,
     /// The pages whose content is in `list`.
-    shown: Range<usize>,
+    shown: BTreeSet<usize>,
     lines: Vec<Span>,
     painter: Painter,
     /// How many pictures of pages were ordered.
@@ -149,7 +148,7 @@ impl View {
                 pages: Vec::new(),
             },
             inks: Vec::new(),
-            shown: 0..2,
+            shown: BTreeSet::from([0, 1]),
             lines: Vec::new(),
             painter: Painter::new(ready),
             orders: 0,
@@ -184,7 +183,7 @@ impl View {
             .layout_document_with_regions_retained(&self.request.to_string())
             .map_err(WordError::Engine)?;
         self.find_lines(engine);
-        self.build(engine, 0..0)
+        self.build(engine, &BTreeSet::new())
     }
 
     fn find_lines(&mut self, engine: &EngineSession) {
@@ -206,7 +205,7 @@ impl View {
     }
 
     /// Reads the content of the pages that are shown, but for those in `ready`.
-    fn build(&mut self, engine: &EngineSession, ready: Range<usize>) -> Result<(), WordError> {
+    fn build(&mut self, engine: &EngineSession, ready: &BTreeSet<usize>) -> Result<(), WordError> {
         let shown = self.shown.clone();
         let is_new = |page: &usize| shown.contains(page) && !ready.contains(page);
         let (list, _) = engine
@@ -247,14 +246,19 @@ impl View {
     }
 
     /// Makes the content of these pages ready. Returns whether some of it was not.
-    pub fn show(&mut self, engine: &EngineSession, pages: Range<usize>) -> Result<bool, WordError> {
-        let pages = pages.start..pages.end.min(self.list.pages.len());
-        if pages.clone().all(|p| self.shown.contains(&p)) {
+    pub fn show(
+        &mut self,
+        engine: &EngineSession,
+        pages: impl IntoIterator<Item = usize>,
+    ) -> Result<bool, WordError> {
+        let count = self.list.pages.len();
+        let pages: BTreeSet<_> = pages.into_iter().filter(|p| *p < count).collect();
+        if pages.is_subset(&self.shown) {
             return Ok(false);
         }
         let _scope = self.store.enter();
         let ready = std::mem::replace(&mut self.shown, pages);
-        self.build(engine, ready)?;
+        self.build(engine, &ready)?;
         Ok(true)
     }
 
@@ -269,8 +273,8 @@ impl View {
     }
 
     /// Orders a picture of a page without its ink. It comes back from `finished` with the number
-    /// that this returns.
-    pub fn paint(&mut self, page: usize, scale: f32) -> Option<u64> {
+    /// that this returns. A `small` picture does not take the place of a large one.
+    pub fn paint(&mut self, page: usize, scale: f32, small: bool) -> Option<u64> {
         let mut content = self.list.pages.get(page).filter(|p| !p.unbuilt)?.clone();
         join_highlights(&mut content.primitives);
         self.orders += 1;
@@ -278,6 +282,7 @@ impl View {
             page,
             number: self.orders,
             scale,
+            small,
             content,
             chains: self.chains.clone(),
             fonts: std::mem::take(&mut self.fonts.waiting),

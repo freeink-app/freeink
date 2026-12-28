@@ -93,7 +93,7 @@ impl Window {
 
     fn canvas(&self) -> Rect {
         let size = self.app.view_size;
-        Rect::from_min_size(pos2(1420. - size.x, 920. - 50. - size.y), size)
+        Rect::from_min_size(pos2(1420. - size.x, 920. - size.y), size)
     }
 
     fn page(&self) -> Pos2 {
@@ -238,7 +238,7 @@ fn other_fields_get_the_letters_while_a_text_box_is_open() {
     window.write("e");
     assert_eq!(window.typed(), "bpce");
 
-    window.click(pos2(130., 128.));
+    window.click(pos2(130., 170.));
     window.write("fg");
     assert_eq!(window.app.search_query, "fg");
     assert_eq!(window.typed(), "bpce");

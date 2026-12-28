@@ -6,7 +6,7 @@ use crate::pdf_rows::arrange;
 use crate::resources::RenderResources;
 use crate::surface::{stroke_rect, DirtyRect};
 use freeink_core::{
-    item_bounds, parse_rgba8, ErasureMask, Face, Item, Page, PageTemplate, ShapeKind, PAGE_H,
+    item_bounds, parse_rgba8, ErasureMask, Face, Item, Page, PageTemplate, ShapeKind,
 };
 use freeink_ink::{outline, InkTool, RawSample, Ribbon, StrokeStyle};
 use std::f64::consts::PI;
@@ -119,8 +119,8 @@ pub(crate) fn build_ribbon_path(ribbon: &Ribbon) -> Option<Path> {
 pub fn draw_paper_template(pixmap: &mut Pixmap, template: PageTemplate, scale: f32) {
     let [r, g, b] = template.color();
     pixmap.fill(Color::from_rgba8(r, g, b, 0xff));
-    // Longer for a printer with a longer paper.
-    let height = f64::from(pixmap.height() as f32 / scale).max(PAGE_H);
+    // Longer for a printer with a longer paper, and shorter in landscape.
+    let height = f64::from(pixmap.height() as f32 / scale);
     let place = Transform::from_scale(scale, scale);
     let stroke = Stroke {
         width: 1.0,

@@ -16,6 +16,8 @@ pub mod icons;
 pub mod modals;
 pub mod motion;
 pub mod overview;
+pub mod page_bar;
+pub mod pages;
 pub mod print;
 pub mod report;
 pub mod ribbon;
@@ -30,8 +32,6 @@ pub mod word_bar;
 pub const BLUE: Color32 = Color32::from_rgb(38, 101, 211);
 /// For a button that deletes something for good.
 pub const RED: Color32 = Color32::from_rgb(187, 52, 63);
-/// The sidebar's foot and the status bar share one top edge.
-pub const FOOT_HEIGHT: f32 = 50.;
 pub const HEAD_HEIGHT: f32 = 60.;
 
 fn font_data(db: &fontdb::Database, font: fontdb::ID) -> Option<egui::FontData> {
@@ -298,8 +298,8 @@ pub fn roomy_menu(ui: &mut Ui) {
     ui.visuals_mut().widgets.noninteractive.weak_bg_fill = menu;
 }
 
-/// A menu under `button`, with their right edges in line: egui's own menus open to the right,
-/// where they would touch the edge of the window. Close it with `Memory::close_popup`.
+/// A menu under `button`, or above it in the lower half of the window, with their right edges in
+/// line: egui's own menus open to the right, where they would touch the edge of the window. Close it with `Memory::close_popup`.
 pub fn right_menu(ui: &Ui, button: &Response, contents: impl FnOnce(&mut Ui)) {
     let id = button.id.with("menu");
     if button.clicked() {
@@ -308,12 +308,21 @@ pub fn right_menu(ui: &Ui, button: &Response, contents: impl FnOnce(&mut Ui)) {
     if !ui.memory(|m| m.is_popup_open(id)) {
         return;
     }
+    let (screen, place) = (ui.ctx().screen_rect(), button.rect);
+    let way = 8. * motion::appear(ui.ctx(), id) - 2.;
+    let (pivot, corner, room) = if place.center().y > screen.center().y {
+        let corner = place.right_top() - vec2(0., way);
+        (egui::Align2::RIGHT_BOTTOM, corner, place.top() - 28.)
+    } else {
+        let corner = place.right_bottom() + vec2(0., way);
+        let room = screen.bottom() - place.bottom() - 28.;
+        (egui::Align2::RIGHT_TOP, corner, room)
+    };
     // A long menu scrolls in a low window.
-    let room = ui.ctx().screen_rect().bottom() - button.rect.bottom() - 28.;
     let menu = egui::Area::new(id)
         .order(egui::Order::Foreground)
-        .pivot(egui::Align2::RIGHT_TOP)
-        .fixed_pos(button.rect.right_bottom() + vec2(0., 8. * motion::appear(ui.ctx(), id) - 2.))
+        .pivot(pivot)
+        .fixed_pos(corner)
         .show(ui.ctx(), |ui| {
             Frame::menu(ui.style()).show(ui, |ui| {
                 let layout = egui::Layout::top_down_justified(egui::Align::LEFT);
@@ -617,20 +626,16 @@ mod tests {
             for _ in 0..15 {
                 frame(&mut app, vec![]); // it slides in
             }
-            // The lines around the panels meet: one edge from top to bottom, one above the feet.
+            // The lines around the panels meet: one edge from top to bottom.
             let panel = |id: &'static str| {
                 let state = egui::containers::panel::PanelState::load(&ctx, egui::Id::new(id));
                 state.unwrap().rect
             };
             let side = panel("freeink_sidebar");
             assert_eq!(side.y_range(), screen.y_range());
-            for bar in ["freeink_topbar", "freeink_ribbon", "freeink_statusbar"] {
+            for bar in ["freeink_topbar", "freeink_ribbon"] {
                 assert_eq!(panel(bar).left(), side.right(), "{bar}");
             }
-            assert_eq!(
-                panel("sidebar_foot").top(),
-                panel("freeink_statusbar").top()
-            );
             // The tools can be hidden, and the page gets their place.
             let height = app.view_size.y;
             let tabs = panel("freeink_tabs");
@@ -679,8 +684,15 @@ mod tests {
             click(&mut app, "Create note");
             assert_eq!(app.notes.len(), 2);
             assert_eq!(app.current_page().template, PageTemplate::Graph);
-            click(&mut app, "Fit");
-            assert!(freeink_core::PAGE_H as f32 * app.zoom < size.y - 170.);
+            frame(&mut app, vec![]);
+            // The last button of the bar over the page.
+            let bar = egui::Id::new(("tour", "Pages"));
+            let bar = ctx.data(|d| d.get_temp::<Rect>(bar)).unwrap();
+            assert!(bar.width() < 420. && bar.left() > side.right(), "{bar:?}");
+            press(&mut app, bar.right_center() - vec2(22., 0.));
+            let high = freeink_core::PAGE_H as f32 * app.zoom;
+            // A quarter of the size is the smallest.
+            assert!(high < app.view_size.y || app.zoom == 0.25, "{high}");
         }
     }
 }
