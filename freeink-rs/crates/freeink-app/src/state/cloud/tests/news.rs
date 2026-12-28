@@ -115,6 +115,10 @@ impl Computer {
     }
 }
 
+/// Without news it takes longer than this: saved after a second, and sent after four more. A slow
+/// computer needs some of that time, too.
+const WITHOUT_NEWS: f64 = 4.9;
+
 /// Both windows are open until this is so. Returns how long it took.
 #[track_caller]
 fn until(both: &mut [Computer; 2], is_so: impl Fn(&[Computer; 2]) -> bool) -> Duration {
@@ -159,12 +163,12 @@ fn news_come_at_once_also_after_the_connection_was_lost() {
     until(&mut both, are_told);
     // It is saved after a second, and sent after another one.
     let seconds = seconds_until_it_is_there(&mut both, "first");
-    assert!((1.9..2.9).contains(&seconds), "{seconds}");
+    assert!((1.9..WITHOUT_NEWS).contains(&seconds), "{seconds}");
 
     // A proxy cuts all connections. The next request goes through a new one.
     relay.cut();
     let seconds = seconds_until_it_is_there(&mut both, "second");
-    assert!(seconds < 2.9, "{seconds}");
+    assert!(seconds < WITHOUT_NEWS, "{seconds}");
 
     // The connections are dead, but nobody says so: the computer was asleep, or is somewhere else.
     relay
@@ -214,11 +218,12 @@ fn a_dead_connection_does_not_stop_a_look() {
     assert_eq!(relay.open.lock().unwrap().len(), open + 2);
 }
 
-/// The usual looks bring everything, and nobody asks all the time.
-fn it_does_not_wait(change: (&'static str, &'static str), asked: std::ops::RangeInclusive<usize>) {
-    let Some((relay, _server, mut both)) = start(vec![change]) else {
-        return;
-    };
+/// The usual looks bring everything, and nobody asks all the time. Returns how long it took.
+fn it_does_not_wait(
+    change: (&'static str, &'static str),
+    asked: std::ops::RangeInclusive<usize>,
+) -> Option<f64> {
+    let (relay, _server, mut both) = start(vec![change])?;
     let begin = Instant::now();
     until(&mut both, |_| begin.elapsed().as_secs() >= 5);
     let waits = relay.waits.load(Ordering::SeqCst);
@@ -226,12 +231,14 @@ fn it_does_not_wait(change: (&'static str, &'static str), asked: std::ops::Range
     let seconds = seconds_until_it_is_there(&mut both, "late");
     assert!(seconds < 12., "{seconds}");
     assert!(!both.iter().any(|c| c.app.cloud.has_failed()));
+    Some(seconds)
 }
 
 #[test]
 fn an_older_server_is_asked_now_and_then() {
     // It does not say that it can wait.
-    it_does_not_wait(("\"max_wait\":", "\"min_wait\":"), 0..=0);
+    let seconds = it_does_not_wait(("\"max_wait\":", "\"min_wait\":"), 0..=0);
+    assert!(seconds.is_none_or(|s| s > WITHOUT_NEWS), "{seconds:?}");
 }
 
 #[test]
