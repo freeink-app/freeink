@@ -938,3 +938,41 @@ fn held_keys_the_right_button_and_the_ruler() {
         app.ruler_place.degrees()
     );
 }
+
+#[test]
+fn a_page_area_without_room_ends_nothing() {
+    use egui::{pos2, vec2, Event, Key, Modifiers, RawInput, Rect};
+    let mut app = app();
+    app.add_page();
+    app.ruler = true;
+    let ctx = egui::Context::default();
+    crate::ui::configure(&ctx, &app.resources);
+    for size in [vec2(80., 40.), vec2(0., 0.)] {
+        let events = vec![Event::Key {
+            key: Key::E,
+            physical_key: None,
+            pressed: true,
+            repeat: false,
+            modifiers: Modifiers::NONE,
+        }];
+        let screen_rect = Some(Rect::from_min_size(pos2(0., 0.), size));
+        let input = RawInput {
+            screen_rect,
+            events,
+            ..Default::default()
+        };
+        let _ = ctx.run(input, |ctx| app.frame(ctx));
+    }
+    app.view_size = vec2(-10., -20.);
+    app.turn_to_page(1);
+    let none = Rect::from_min_max(pos2(10., 10.), pos2(2., 2.));
+    app.hold_ruler(pos2(5., 5.), none);
+    app.drag_ruler(pos2(8., 8.), none);
+
+    app.close_all_tabs();
+    app.open_export_modal();
+    assert!(
+        !app.export_modal.open,
+        "an export of a note that nobody sees"
+    );
+}

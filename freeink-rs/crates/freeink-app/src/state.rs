@@ -459,7 +459,9 @@ impl FreeInkApp {
 
         let is_new_library = notes.is_empty();
         if is_new_library {
-            notes.push(Note::welcome(new_id(), now_ms()));
+            let mut note = Note::welcome(new_id(), now_ms());
+            note.ensure_page_ids(new_id);
+            notes.push(note);
         }
 
         let mut current_note_idx = initial_current_id

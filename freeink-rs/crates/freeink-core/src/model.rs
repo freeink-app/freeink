@@ -464,6 +464,13 @@ impl Note {
         }
     }
 
+    /// Undo and the cloud know a page by its id, and `.freeink` files carry none.
+    pub fn ensure_page_ids(&mut self, mut next_id: impl FnMut() -> String) {
+        for page in &mut self.pages {
+            page.id.get_or_insert_with(&mut next_id);
+        }
+    }
+
     pub fn welcome(id: String, now_ms: i64) -> Self {
         let mut note = Self::new(id, "Welcome to FreeInk", PageTemplate::Ruled, now_ms);
         note.pages[0].items = vec![

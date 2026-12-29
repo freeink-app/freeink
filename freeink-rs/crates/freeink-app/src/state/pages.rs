@@ -270,7 +270,8 @@ impl FreeInkApp {
         self.go_to_page(idx);
         self.clamp_pan();
         // At most from one screen away: every page on the way has to be drawn.
-        let way = (from - self.pan.y).clamp(-self.view_size.y, self.view_size.y);
+        let screen = self.view_size.y.max(0.);
+        let way = (from - self.pan.y).clamp(-screen, screen);
         self.page_turn = Some(PageTurn {
             to: self.pan.y,
             way,

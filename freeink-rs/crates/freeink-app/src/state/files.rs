@@ -30,24 +30,44 @@ pub(super) fn file_name(path: &Path) -> &str {
     name.unwrap_or("file.freeink")
 }
 
-fn same_content(a: &Note, b: &Note) -> bool {
-    // Ids are made up while loading.
-    let content = |note: &Note| -> Vec<Page> {
-        let bare = |it: &Arc<Item>| {
-            let mut it = Item::clone(it);
-            it.set_id(None);
-            Arc::new(it)
-        };
-        let pages = note.pages.iter().map(|p| Page {
-            id: None,
-            items: p.items.iter().map(bare).collect(),
-            ..p.clone()
-        });
-        pages.collect()
+/// The pages without ids, which are made up while loading.
+fn content(pages: &[Page]) -> Vec<Page> {
+    let bare = |it: &Arc<Item>| {
+        let mut it = Item::clone(it);
+        it.set_id(None);
+        Arc::new(it)
     };
+    let pages = pages.iter().map(|p| Page {
+        id: None,
+        items: p.items.iter().map(bare).collect(),
+        ..p.clone()
+    });
+    pages.collect()
+}
+
+/// Gives the pages of a file the ids of those that they were, or the cloud would take all of them
+/// for new ones: first those that did not change, then those at the same place.
+fn keep_page_ids(old: &[Page], new: &mut [Page]) {
+    let (was, is) = (content(old), content(new));
+    let mut left: Vec<_> = old.iter().map(|page| page.id.clone()).collect();
+    let mut changed = Vec::new();
+    for (i, page) in new.iter_mut().enumerate() {
+        match (0..old.len()).find(|&j| left[j].is_some() && was[j] == is[i]) {
+            Some(j) => page.id = left[j].take(),
+            None => changed.push(i),
+        }
+    }
+    for i in changed {
+        if let Some(id) = left.get_mut(i).and_then(Option::take) {
+            new[i].id = Some(id);
+        }
+    }
+}
+
+fn same_content(a: &Note, b: &Note) -> bool {
     let same = match (&a.word, &b.word) {
         (Some(a), Some(b)) => a.data == b.data,
-        (None, None) => content(a) == content(b),
+        (None, None) => content(&a.pages) == content(&b.pages),
         _ => false,
     };
     a.title == b.title && same
@@ -490,7 +510,7 @@ impl FreeInkApp {
         if link.seen == now {
             return false;
         }
-        let Some(file) = self.read_linked(path) else {
+        let Some(mut file) = self.read_linked(path) else {
             return false;
         };
         if let Some(link) = self.linked_files.get_mut(&id) {
@@ -501,15 +521,16 @@ impl FreeInkApp {
         }
         self.push_history();
         let new_word = self.word.is_some() || file.word.is_some();
+        let page = self.current_page_idx.min(file.pages.len() - 1);
         let note = &mut self.notes[self.current_note_idx];
+        keep_page_ids(&note.pages, &mut file.pages);
         (note.title, note.pages, note.word) = (file.title, file.pages, file.word);
         note.modified = now_ms();
         if new_word {
             self.open_note(self.current_note_idx);
+            self.go_to_page(page.min(self.current_note().pages.len() - 1));
         }
-        self.current_page_idx = self
-            .current_page_idx
-            .min(self.current_note().pages.len() - 1);
+        self.current_page_idx = page.min(self.current_note().pages.len() - 1);
         self.selection.clear();
         self.rebuild_all_pages();
         self.persist_current_note();
@@ -575,6 +596,54 @@ mod tests {
         app.undo();
         assert!(!app.current_page().items.is_empty());
         let _ = std::fs::remove_file(path);
+    }
+
+    #[test]
+    fn a_file_that_changed_elsewhere_keeps_its_pages_and_the_place() {
+        let mut app = app();
+        app.add_page();
+        app.add_page();
+        app.current_note_mut().pages[1].template = PageTemplate::Graph;
+        let ids = |app: &FreeInkApp| -> Vec<_> {
+            let pages = app.library_note().pages.iter();
+            pages.map(|page| page.id.clone().unwrap()).collect()
+        };
+        let old = ids(&app);
+        let path = std::env::temp_dir().join(format!("{}.freeink", new_id()));
+        app.save_to(&path, true);
+
+        // There, a new page is before all others and the last one is another paper.
+        let mut other = app.current_note().clone();
+        other.pages.insert(0, Page::new(PageTemplate::Dots));
+        other.pages[3].template = PageTemplate::Music;
+        save_note_file(&path, &other).unwrap();
+        app.import_path(&path);
+        let new = ids(&app);
+        assert_eq!(new.len(), 4);
+        assert_eq!(new[1..3], old[..2]);
+        assert!(!old.contains(&new[0]));
+        assert_eq!(
+            new.iter().collect::<std::collections::HashSet<_>>().len(),
+            4
+        );
+        std::fs::remove_file(path).unwrap();
+
+        // A Word file stays at the page in view.
+        let word = |text: &str| {
+            crate::canvas::word_tests::word_file(&format!(
+                r#"<w:p><w:r><w:t>{text}</w:t></w:r></w:p><w:p><w:r><w:br w:type="page"/><w:t>b</w:t></w:r></w:p>"#
+            ))
+        };
+        let (path, next) = (word("a"), word("c"));
+        app.import_path(&path);
+        let old = ids(&app);
+        app.go_to_page(1);
+        std::fs::copy(&next, &path).unwrap();
+        app.import_path(&path);
+        assert_eq!((app.current_page_idx, ids(&app)), (1, old));
+        for path in [path, next] {
+            std::fs::remove_file(path).unwrap();
+        }
     }
 
     /// A list in another order is another text for the library, which then waits for the disk.

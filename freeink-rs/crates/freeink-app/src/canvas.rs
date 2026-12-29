@@ -490,7 +490,7 @@ fn draw_tool_name(ui: &egui::Ui, tool: ActiveTool, name: &str, at: Option<Pos2>,
         Some(at) => at + Vec2::new(18., -18. - size.y),
         None => avail.center_top() + Vec2::new(-size.x / 2., 14.),
     };
-    let room = Rect::from_min_max(avail.min, avail.max - size);
+    let room = Rect::from_min_max(avail.min, (avail.max - size).max(avail.min));
     let rect = Rect::from_min_size(room.clamp(corner), size);
     painter.rect_filled(rect, 9., Color32::from_rgb(0x26, 0x39, 0x52));
     let icon = rect.left_center() + Vec2::new(8., -12.);

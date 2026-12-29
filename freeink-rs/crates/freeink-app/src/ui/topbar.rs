@@ -228,7 +228,7 @@ fn options_menu(app: &mut FreeInkApp, ui: &mut egui::Ui, tight: bool) {
             if entry(ui, true, Icon::Import, app.t("Import"), &keys).clicked() {
                 open = Some(FreeInkApp::open_file_dialog as fn(&mut _));
             }
-            let (works, keys) = (app.word.is_none(), format!("{MOD}+E"));
+            let (works, keys) = (app.word.is_none() && !app.is_home(), format!("{MOD}+E"));
             if entry(ui, works, Icon::Export, app.t("Export"), &keys).clicked() {
                 open = Some(FreeInkApp::open_export_modal);
             }

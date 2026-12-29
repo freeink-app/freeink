@@ -49,6 +49,9 @@ pub struct WordDoc {
     pub ink_due: Option<Instant>,
 }
 
+/// The engine takes no more than this of an unpacked file either.
+const MAX_WORD_BYTES: u64 = 512 * 1024 * 1024;
+
 /// The engine is large and reads files of all kinds: a failed assertion there must not end the app.
 fn guarded<T>(work: impl FnOnce() -> Result<T, WordError>) -> Result<T, WordError> {
     catch_unwind(AssertUnwindSafe(work))
@@ -66,9 +69,7 @@ impl WordDoc {
     fn put_in(&self, note: &mut Note, file: Vec<u8>) {
         let count = self.note.pages.len();
         note.pages.resize(count, Page::new(PageTemplate::Blank));
-        for page in &mut note.pages {
-            page.id.get_or_insert_with(new_id);
-        }
+        note.ensure_page_ids(new_id);
         note.word = Some(WordFile {
             file: new_id(),
             data: Some(Arc::new(file)),
@@ -115,7 +116,11 @@ impl FreeInkApp {
 
     /// Reads a Word file as a note, which is not in the library yet.
     pub(super) fn read_word(&self, path: &Path) -> Result<(Note, WordDoc), WordError> {
-        let file = std::fs::read(path).map_err(|e| WordError::Engine(e.to_string()))?;
+        let engine = |e: std::io::Error| WordError::Engine(e.to_string());
+        if std::fs::metadata(path).map_err(engine)?.len() > MAX_WORD_BYTES {
+            return Err(WordError::TooLarge);
+        }
+        let file = std::fs::read(path).map_err(engine)?;
         let id = Some(new_id());
         let word = self.open_word(id.clone(), &file)?;
         let title = path.file_stem().and_then(|s| s.to_str()).unwrap_or("Word");

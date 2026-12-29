@@ -98,7 +98,8 @@ fn export_images(
 
 impl FreeInkApp {
     pub fn open_export_modal(&mut self) {
-        if self.refuse_for_word() {
+        // Behind the start page is a note that nobody sees.
+        if self.is_home() || self.refuse_for_word() {
             return;
         }
         self.commit_text_edit();

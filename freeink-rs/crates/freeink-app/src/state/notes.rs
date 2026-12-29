@@ -229,9 +229,7 @@ impl FreeInkApp {
     /// Insert a note at the top, open it and save it.
     pub fn add_note(&mut self, mut note: Note) {
         self.finish_edits();
-        for page in &mut note.pages {
-            page.id.get_or_insert_with(new_id);
-        }
+        note.ensure_page_ids(new_id);
         self.unsaved.extend(note.id.clone());
         self.notes.insert(0, note);
         self.activate_note(0);
@@ -261,7 +259,8 @@ impl FreeInkApp {
         let count = self.notes.len();
         let mut order = (0..count).map(|i| (idx + i) % count);
         if !order.any(|i| self.open_note(i)) {
-            let note = Note::new(new_id(), "Untitled note", PageTemplate::Ruled, now_ms());
+            let mut note = Note::new(new_id(), "Untitled note", PageTemplate::Ruled, now_ms());
+            note.ensure_page_ids(new_id);
             self.unsaved.extend(note.id.clone());
             self.notes.insert(0, note);
             self.open_note(0);
@@ -373,7 +372,8 @@ impl FreeInkApp {
         let id = self.store.as_ref().ok()?.get_meta(OPENING).ok()??;
         let crashed = self.notes.iter().position(|n| n.id.as_ref() == Some(&id))?;
         if self.notes.len() == 1 {
-            let note = Note::new(new_id(), "Untitled note", PageTemplate::Ruled, now_ms());
+            let mut note = Note::new(new_id(), "Untitled note", PageTemplate::Ruled, now_ms());
+            note.ensure_page_ids(new_id);
             self.unsaved.extend(note.id.clone());
             self.notes.push(note);
         }

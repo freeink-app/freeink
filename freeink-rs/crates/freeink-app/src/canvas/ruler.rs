@@ -83,7 +83,7 @@ impl Ruler {
             let rests = (free - rest).abs() < 0.03;
             self.angle = turned(if rests { rest } else { free });
         } else {
-            let half = canvas.size() / 2.;
+            let half = canvas.size().max(egui::Vec2::ZERO) / 2.;
             self.at = (self.at + (pos - last)).clamp(-half, half);
         }
         self.held = Some((turns, pos, free));
