@@ -205,6 +205,7 @@ pub fn load_freeink_file(path: &Path) -> Result<ValidatedBackup, IoError> {
     };
     for note in notes {
         note.ensure_item_ids(|| Uuid::new_v4().to_string());
+        note.ensure_page_ids(|| Uuid::new_v4().to_string());
     }
     Ok(backup)
 }

@@ -31,6 +31,8 @@ use thiserror::Error;
 pub enum WordError {
     #[error("The Word file is damaged")]
     Damaged,
+    #[error("This Word file is too large to open")]
+    TooLarge,
     #[error("This change cannot be saved in the Word file: {0}")]
     Unsupported(&'static str),
     #[error("This part of the document cannot be edited here")]
