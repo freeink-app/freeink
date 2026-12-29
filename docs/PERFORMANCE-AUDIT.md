@@ -9,7 +9,7 @@ The [Performance page](https://freeink.huythedev.com/performance.html) compares 
 To measure a release, on a Mac with Apple silicon, Rust, Node 22 and the GitHub CLI:
 
 ```sh
-node bench/run.mjs <work folder> <checkout of gh-pages>/performance.json 1.34.3
+node bench/run.mjs <work folder> <checkout of gh-pages>/performance.json 1.35.0
 ```
 
 It takes the versions from their tags and leaves this checkout and your own notes alone. One version needs about 5 minutes and 3 GB in the work folder. Compare only results from the same computer. The first version takes longer, because it also gets 1.0.1, whose PDF reader checks the exported text.
@@ -39,6 +39,7 @@ When a change breaks `native.rs`, put the new way behind `@since` and keep the o
 | [Notes in memory](../freeink-rs/crates/freeink-io/src/storage.rs) | A page is read while the next one comes from the disk, and its text is dropped at once. A point of ink takes 40 bytes and its list no spare room. | The text of a whole notebook in memory, or a larger `RawSample`: a full notebook of 200 pages has two million |
 | [Large files](../freeink-rs/crates/freeink-io/src/) | Ink for a PDF, and the pages of a `.freeink` file, are written and checked on all cores. Linked file checks and update checks read 64 KiB at a time. | A long export on one core, or keeping the ink of closed notes in memory after a backup |
 | [Frames](../freeink-rs/crates/freeink-app/src/main.rs) | Only one frame waits for the screen. On a Mac this keeps 60 frames per second, and shows ink up to 16 ms sooner than two. | A longer queue, or a frame that takes longer than the screen needs |
+| [Order of a frame](../freeink-rs/vendor/egui-wgpu/README.md) | Wait for the screen first, then read the pen and draw. egui reads the pen first, so a copy of `egui-wgpu` with this change is in `vendor/`. On a Mac with 60 Hz, ink and scrolling get to the screen after 32 ms instead of 48 ms. | A new version of eframe that no longer uses the copy; a frame that was fetched but never shown, for which Direct3D waits a second |
 | [Zoom](../freeink-rs/crates/freeink-app/src/state/pages.rs) | Reuse a valid page texture during zoom. After 150 ms, redraw at the new display scale within the GPU texture limit. | Rebuilding every page for every wheel event, or leaving text blurry after zoom settles |
 | [Ink and undo](../freeink-rs/crates/freeink-app/src/state/notes.rs) | Share unchanged pages and items between history snapshots. After a cloud edit, match pages by ID and update only the changed pages in each step. Render the live gesture separately from finished content. | Strokes shifting on pen lift, or undo history copying every point on the page |
 | [Local saves](../freeink-rs/crates/freeink-io/src/storage.rs) | Store changed pages in SQLite, one row for each. Pages behind a new or deleted one only get a new number. The text of changed pages is made on all cores, 16 pages at a time. Schedule a save about a second after editing pauses, defer it during a stroke and retry failed saves. | Lost edits on note changes, false success messages, writes during a stroke, or the text of a whole notebook in memory |

@@ -28,8 +28,19 @@ use std::sync::Mutex;
 use std::time::Instant;
 
 impl eframe::App for FreeInkApp {
-    /// Ctrl+Tab goes to the next tab. egui would go to the next button with it.
     fn raw_input_hook(&mut self, _ctx: &egui::Context, input: &mut egui::RawInput) {
+        // Ctrl counts as it was at the key, also if it is up again: the buttons of a drawing tablet
+        // can send Ctrl+Z faster than one frame.
+        let keys = input.events.iter().filter_map(|event| match *event {
+            egui::Event::Key {
+                pressed, modifiers, ..
+            } => Some((pressed, modifiers)),
+            _ => None,
+        });
+        if let Some((_, modifiers)) = keys.max_by_key(|(pressed, _)| *pressed) {
+            input.modifiers = modifiers;
+        }
+        // Ctrl+Tab goes to the next tab. egui would go to the next button with it.
         let mut step = 0;
         input.events.retain(|event| match event {
             egui::Event::Key {
@@ -325,8 +336,10 @@ impl FreeInkApp {
             self.held_tool = Some(HeldTool {
                 key,
                 tool,
-                before: self.tool,
+                // Another key may still be down.
+                before: self.held_tool.map_or(self.tool, |held| held.before),
                 since: i.time,
+                used: false,
             });
         }
         self.tool = tool;
@@ -335,18 +348,22 @@ impl FreeInkApp {
     /// Goes back to the tool before when a key was held down and is let go, but not in a line.
     fn release_tool(&mut self, ctx: &egui::Context) {
         const TAP: f64 = 0.3;
-        let Some(held) = self.held_tool.filter(|_| self.drawing.is_none()) else {
+        let Some(held) = &mut self.held_tool else {
             return;
         };
+        if self.drawing.is_some() {
+            held.used |= self.gesture_tool == held.tool;
+            return;
+        }
+        let held = *held;
         let (down, time) = ctx.input(|i| (i.key_down(held.key), i.time));
         if down {
             return;
         }
         self.held_tool = None;
-        // What the lasso caught can still be moved.
-        let caught = held.tool.is_lasso() && !self.selection.is_empty();
-        if time - held.since > TAP && self.tool == held.tool && !caught {
+        if (held.used || time - held.since > TAP) && self.tool == held.tool {
             self.tool = held.before;
+            self.back_from_lasso = held.tool.is_lasso().then_some(held.before);
         }
     }
 
@@ -776,7 +793,15 @@ mod tests {
         press(&mut app, Key::Enter, none);
         assert_eq!(app.current_note().title, "second");
         assert!(!app.is_home() && app.search_query.is_empty() && !typing(&ctx));
-        press(&mut app, Key::N, Modifiers::COMMAND);
+        // A button of a tablet: Ctrl is up again before the frame.
+        let quick = [true, false].map(|pressed| Event::Key {
+            key: Key::N,
+            physical_key: None,
+            pressed,
+            repeat: false,
+            modifiers: Modifiers::COMMAND,
+        });
+        frame(&mut app, quick.into(), none);
         assert!(app.new_note_modal.open);
     }
 

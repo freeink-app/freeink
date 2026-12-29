@@ -33,6 +33,14 @@ pub struct PageTurn {
     pan: f32,
 }
 
+/// What is left of the way that the wheel moves the page.
+#[derive(Default)]
+pub struct Glide {
+    way: Vec2,
+    /// Where it left the page: anything else moved it when it is not there any more.
+    pub pan: Vec2,
+}
+
 impl PageView {
     pub(super) fn new(scale: f32) -> Self {
         Self {
@@ -296,6 +304,28 @@ impl FreeInkApp {
         if done == 1. {
             self.page_turn = None;
         }
+    }
+
+    /// How far the page moves in this frame when the wheel turns by `scroll`. A notch of it is a
+    /// large step, so the page glides there. While it is `held`, it moves at once and then stays.
+    pub fn glide(&mut self, ctx: &egui::Context, scroll: Vec2, held: bool) -> Vec2 {
+        let left = std::mem::take(&mut self.glide.way);
+        if held || ctx.style().animation_time <= 0. {
+            return scroll;
+        }
+        let way = if self.glide.pan == self.pan {
+            left + scroll
+        } else {
+            scroll
+        };
+        let time = ctx.input(|i| i.stable_dt).min(0.1);
+        let step = way * egui::emath::exponential_smooth_factor(0.9, 0.1, time);
+        if (way - step).length() < 0.5 {
+            return way;
+        }
+        self.glide.way = way - step;
+        ctx.request_repaint();
+        step
     }
 
     /// Add a page with the same paper at the end of the note.

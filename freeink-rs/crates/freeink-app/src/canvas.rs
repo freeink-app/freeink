@@ -35,6 +35,16 @@ pub fn draw_page_area(app: &mut FreeInkApp, ctx: &egui::Context) {
     }
 }
 
+/// Whether a wheel turned by one of its steps. Windows reports a touchpad as parts of a step. On the
+/// Mac those come from a wheel, too, and a touchpad has points instead.
+fn is_notch(event: &egui::Event) -> bool {
+    let egui::Event::MouseWheel { unit, delta, .. } = event else {
+        return false;
+    };
+    let whole = delta.x.fract() == 0. && delta.y.fract() == 0.;
+    *unit != egui::MouseWheelUnit::Point && (whole || cfg!(target_os = "macos"))
+}
+
 /// Returns whether it had pages to draw.
 fn draw_canvas(app: &mut FreeInkApp, ctx: &egui::Context) -> bool {
     let mut is_busy = false;
@@ -58,11 +68,12 @@ fn draw_canvas(app: &mut FreeInkApp, ctx: &egui::Context) -> bool {
             }
 
             // The wheel scrolls. With Ctrl it zooms, and so do two fingers on a touchpad.
-            let (mut scroll, zoom, space, pointer) = ctx.input(|i| {
+            let (mut scroll, notches, zoom, space, pointer) = ctx.input(|i| {
                 let ctrl = i.modifiers.ctrl || i.modifiers.command;
                 let palm = touches.is_some() && fingers.is_none();
                 (
                     if ctrl { Vec2::ZERO } else { i.raw_scroll_delta },
+                    i.events.iter().any(is_notch),
                     if palm { 1.0 } else { i.zoom_delta() },
                     i.key_down(egui::Key::Space),
                     i.pointer.hover_pos(),
@@ -75,8 +86,8 @@ fn draw_canvas(app: &mut FreeInkApp, ctx: &egui::Context) -> bool {
                 app.turn_ruler(std::mem::take(&mut scroll).y);
             }
             let panning = (app.tool == ActiveTool::Hand || space) && app.drawing.is_none();
-            let busy = scroll != Vec2::ZERO || zoom != 1. || ctx.input(|i| i.pointer.any_down());
-            app.move_page_turn(ctx, busy || app.drawing.is_some());
+            let held = zoom != 1. || ctx.input(|i| i.pointer.any_down()) || app.drawing.is_some();
+            app.move_page_turn(ctx, held || scroll != Vec2::ZERO);
             let before = (app.pan, app.zoom);
             // Also over the text box, which lies on the page.
             if resp.contains_pointer() {
@@ -85,14 +96,20 @@ fn draw_canvas(app: &mut FreeInkApp, ctx: &egui::Context) -> bool {
                     app.zoom * zoom,
                     center.unwrap_or(avail.center()) - avail.min,
                 );
-                app.pan += scroll + fingers.map_or(Vec2::ZERO, |t| t.translation_delta);
+                app.pan += fingers.map_or(Vec2::ZERO, |t| t.translation_delta);
+            } else {
+                scroll = Vec2::ZERO;
             }
+            // Fingers on a touchpad move the page as if they held it.
+            let step = app.glide(ctx, scroll, held || (scroll != Vec2::ZERO && !notches));
+            app.pan += step;
             if panning && resp.dragged() && fingers.is_none() {
                 app.pan += resp.drag_delta();
             }
             let moved = before != (app.pan, app.zoom);
             let wanted = app.pan.y;
             app.clamp_pan();
+            app.glide.pan = app.pan;
             if before.1 == app.zoom && wanted != before.0.y {
                 app.pull_past_end(app.pan.y.min(before.0.y) - wanted);
             }
@@ -166,8 +183,13 @@ fn draw_canvas(app: &mut FreeInkApp, ctx: &egui::Context) -> bool {
                         sampled = true;
                         continue;
                     }
-                    if (moving && own.is_none()) || popup_open || !on_canvas || in_text {
+                    let plain = own.is_none() && !space && fingers.is_none();
+                    let caught = plain && app.moves_caught(on_page(app));
+                    if (moving && own.is_none() && !caught) || popup_open || !on_canvas || in_text {
                         continue;
+                    }
+                    if own.is_none() && !caught {
+                        app.back_from_lasso = None; // this tool goes on, what was caught is let go
                     }
                     let hold = |app: &mut FreeInkApp| {
                         let text = app.tool == ActiveTool::Text && own.is_none();
@@ -179,13 +201,14 @@ fn draw_canvas(app: &mut FreeInkApp, ctx: &egui::Context) -> bool {
                         // Drawing goes to the page that was pressed.
                         app.select_page(app.page_at(pos.y - avail.top()));
                     }
-                    if typed || hold(app) {
+                    if typed || (!caught && hold(app)) {
                         app.gesture_tool = ActiveTool::Lasso;
                         app.drawing = Some(sample.source);
                         continue;
                     }
                     app.own_tool = own;
-                    app.gesture_tool = own.unwrap_or(app.tool);
+                    let lasso = caught.then_some(ActiveTool::Lasso);
+                    app.gesture_tool = own.or(lasso).unwrap_or(app.tool);
                     if app.gesture_tool == ActiveTool::Text && app.word.is_none() {
                         continue;
                     }
@@ -265,7 +288,13 @@ fn draw_canvas(app: &mut FreeInkApp, ctx: &egui::Context) -> bool {
             // The pointer of a tool that works on the page comes at the end, above everything.
             let mut own_cursor = false;
             if resp.hovered() {
+                let moves = resp.hover_pos().is_some_and(|pos| {
+                    let at = (pos - page_rect.min) / app.zoom;
+                    let drags = app.back_from_lasso.is_some() && app.drag.is_some();
+                    drags || app.drawing.is_none() && app.moves_caught((at.x.into(), at.y.into()))
+                });
                 ctx.set_cursor_icon(match app.tool {
+                    _ if moves && !turns && !space => egui::CursorIcon::Move,
                     _ if turns || panning => egui::CursorIcon::Grab,
                     ActiveTool::Text if hold.is_some() => {
                         use ResizeHandle::{Ne, Nw, Se, Sw, E, N, S, W};
@@ -386,7 +415,11 @@ fn draw_canvas(app: &mut FreeInkApp, ctx: &egui::Context) -> bool {
                 }
             }
 
+            if app.selection.is_empty() || app.back_from_lasso != Some(app.tool) {
+                app.back_from_lasso = None;
+            }
             let keeps_selection = match app.tool {
+                _ if app.back_from_lasso.is_some() => true,
                 ActiveTool::Lasso | ActiveTool::SquareLasso | ActiveTool::Hand => true,
                 ActiveTool::Text => app.selected_text_item().is_some(),
                 _ => false,

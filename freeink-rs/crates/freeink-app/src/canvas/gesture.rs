@@ -156,8 +156,7 @@ impl FreeInkApp {
                 }
             }
             ActiveTool::Lasso | ActiveTool::SquareLasso if down && self.drag.is_none() => {
-                let reach = 12.0 / f64::from(self.zoom);
-                if !self.start_drag((px, py), reach) {
+                if !self.start_drag((px, py), self.reach()) {
                     self.selection.clear();
                     self.live_lasso = vec![p];
                 }
@@ -344,9 +343,8 @@ impl FreeInkApp {
             };
             let picked = picked.iter().filter_map(|it| it.id());
             self.selection = picked.map(String::from).collect();
-            // From the right button: what was caught can be moved now.
-            if !self.selection.is_empty() && !self.tool.is_lasso() {
-                self.tool = self.gesture_tool;
+            if !self.tool.is_lasso() {
+                self.back_from_lasso = Some(self.tool); // the right button had the lasso
             }
         }
     }

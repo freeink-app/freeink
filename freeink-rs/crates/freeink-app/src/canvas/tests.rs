@@ -68,6 +68,44 @@ fn long_notes_scroll_through_every_page() {
     let end = app.pan.y;
     (0..3).for_each(|_| frame(&mut app, vec![]));
     assert_eq!(app.pan.y, end);
+    // The page glides to where a notch of the wheel takes it, but follows a touchpad at once.
+    let wheel = |unit, y| Event::MouseWheel {
+        unit,
+        delta: Vec2::new(0., y),
+        modifiers: Default::default(),
+    };
+    let notch = || vec![wheel(MouseWheelUnit::Line, -1.)];
+    frame(&mut app, notch());
+    let first = end - app.pan.y;
+    assert!((5. ..30.).contains(&first), "{first}");
+    frame(&mut app, notch());
+    (0..30).for_each(|_| frame(&mut app, vec![]));
+    let gone = |app: &FreeInkApp| ((end - app.pan.y) * 10.).round() / 10.;
+    assert_eq!(gone(&app), 80.);
+    frame(&mut app, vec![wheel(MouseWheelUnit::Point, 25.)]);
+    assert_eq!(gone(&app), 55.);
+    #[cfg(windows)]
+    {
+        frame(&mut app, vec![wheel(MouseWheelUnit::Line, 0.5)]);
+        frame(&mut app, vec![wheel(MouseWheelUnit::Line, -0.5)]);
+        assert_eq!(gone(&app), 55.);
+    }
+    // It stops when somebody takes hold of the page, or goes elsewhere.
+    frame(&mut app, notch());
+    let press = |pressed| Event::PointerButton {
+        pos: over_page,
+        button: PointerButton::Middle,
+        pressed,
+        modifiers: Default::default(),
+    };
+    let stopped = app.pan.y;
+    frame(&mut app, vec![press(true)]);
+    frame(&mut app, vec![press(false)]);
+    assert_eq!(app.pan.y, stopped);
+    frame(&mut app, notch());
+    app.go_to_page(9);
+    (0..3).for_each(|_| frame(&mut app, vec![]));
+    assert_eq!(app.pan.y, end);
     // Zooming keeps the reader on the same page.
     app.set_zoom(2.0);
     frame(&mut app, vec![]);
@@ -846,21 +884,33 @@ fn held_keys_the_right_button_and_the_ruler() {
             assert_eq!(app.passing_tool(), None);
         }
     }
+    // With another key before the first is let go, the tool before both is back.
     app.tool = ActiveTool::Pen;
+    frame(&mut app, 0.02, vec![key(Key::E, true)]);
+    frame(&mut app, 0.5, vec![key(Key::L, true)]);
+    frame(&mut app, 0.5, vec![key(Key::E, false)]);
+    frame(&mut app, 0.02, vec![key(Key::L, false)]);
+    assert_eq!(app.tool, ActiveTool::Pen);
 
     let middle = Pos2::new(840., 500.);
+    // A key that is down only during the drag.
+    let with = std::cell::Cell::new(None);
     let mut drag = |app: &mut FreeInkApp, which, way: &[(f32, f32)]| {
         let way: Vec<Pos2> = way.iter().map(|&(x, y)| middle + vec2(x, y)).collect();
         let (first, last) = (way[0], way[way.len() - 1]);
-        let start = vec![Event::PointerMoved(first), button(first, which, true)];
+        let mut start = vec![Event::PointerMoved(first), button(first, which, true)];
+        start.splice(0..0, with.get().map(|k| key(k, true)));
         frame(app, 0.02, start);
         for &pos in &way[1..] {
             frame(app, 0.02, vec![Event::PointerMoved(pos)]);
-            let own = (which == PointerButton::Secondary).then_some(app.right_tool);
+            let right = which == PointerButton::Secondary;
+            let own = (right || with.get().is_some()).then_some(app.right_tool);
             assert_eq!(app.passing_tool(), own, "its name is shown");
             assert_eq!(app.hand_at(&ctx), Some(pos), "beside the pointer");
         }
-        frame(app, 0.02, vec![button(last, which, false)]);
+        let mut end = vec![button(last, which, false)];
+        end.extend(with.get().map(|k| key(k, false)));
+        frame(app, 0.02, end);
         frame(app, 0.02, vec![]);
     };
     let (left, right) = (PointerButton::Primary, PointerButton::Secondary);
@@ -872,21 +922,34 @@ fn held_keys_the_right_button_and_the_ruler() {
     );
     assert_eq!(count(&app), 1);
 
-    // The square lasso of the right button selects, and then moves what it caught.
+    // A lasso goes away with the right button or its key, too. What it caught can be moved with any
+    // tool, until that is used beside it.
     app.right_tool = ActiveTool::SquareLasso;
-    drag(
-        &mut app,
-        right,
-        &[(-150., -240.), (0., -230.), (150., -150.)],
-    );
-    assert_eq!(
-        (app.selection.len(), app.tool),
-        (1, ActiveTool::SquareLasso)
-    );
-    let before = app.bounds(&app.current_page().items[0]);
-    drag(&mut app, left, &[(0., -195.), (0., -170.), (0., -145.)]);
-    let after = app.bounds(&app.current_page().items[0]);
-    assert!(after.y > before.y + 30., "{before:?} {after:?}");
+    app.last_lasso = ActiveTool::SquareLasso;
+    let around = [(-150., -240.), (0., -230.), (150., -110.)];
+    let top = |app: &FreeInkApp| app.bounds(&app.current_page().items[0]).y;
+    for tool in [ActiveTool::Hand, ActiveTool::Text, ActiveTool::Pen] {
+        for (which, k) in [(right, None), (left, Some(Key::L))] {
+            app.tool = tool;
+            with.set(k);
+            drag(&mut app, which, &around);
+            with.set(None);
+            assert_eq!((app.selection.len(), app.tool), (1, tool), "{k:?}");
+            for (from, to) in [(-195., -145.), (-145., -195.)] {
+                let before = top(&app);
+                drag(&mut app, left, &[(0., from), (0., -170.), (0., to)]);
+                let way = top(&app) - before;
+                assert!(
+                    (way - f64::from(to - from)).abs() < 1.,
+                    "{tool:?} {k:?} {way}"
+                );
+                assert_eq!((app.selection.len(), app.tool), (1, tool));
+            }
+        }
+    }
+    drag(&mut app, left, &[(-50., 0.), (0., 5.), (50., 0.)]);
+    assert_eq!((app.selection.len(), count(&app)), (0, 2), "it writes on");
+    app.undo();
     // An eraser goes away with the button.
     app.tool = ActiveTool::Pen;
     app.right_tool = ActiveTool::ObjectEraser;
