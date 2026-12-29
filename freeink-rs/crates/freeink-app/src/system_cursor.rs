@@ -18,6 +18,7 @@ pub struct SystemCursor {
 }
 
 /// Straight RGBA, with the tip of the pointer in pixels.
+#[cfg_attr(not(any(windows, target_os = "macos")), allow(dead_code))]
 struct Picture {
     size: [usize; 2],
     tip: [usize; 2],
