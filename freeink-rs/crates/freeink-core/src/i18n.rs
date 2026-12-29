@@ -811,7 +811,7 @@ pub fn tr(lang: Language, key: &str) -> String {
         "used yesterday" => "dùng hôm qua",
         "used {days} days ago" => "dùng {days} ngày trước",
         "Sign out" => "Đăng xuất",
-        "Stop using it on this computer" => "Ngừng dùng trên máy này",
+        "Sign out on this computer" => "Đăng xuất trên máy này",
         "Your notes stay here and in the cloud." => "Ghi chú của bạn vẫn còn ở máy này và trên đám mây.",
         "Change password…" => "Đổi mật khẩu…",
         "Change password" => "Đổi mật khẩu",
