@@ -28,8 +28,19 @@ use std::sync::Mutex;
 use std::time::Instant;
 
 impl eframe::App for FreeInkApp {
-    /// Ctrl+Tab goes to the next tab. egui would go to the next button with it.
     fn raw_input_hook(&mut self, _ctx: &egui::Context, input: &mut egui::RawInput) {
+        // Ctrl counts as it was at the key, also if it is up again: the buttons of a drawing tablet
+        // can send Ctrl+Z faster than one frame.
+        let keys = input.events.iter().filter_map(|event| match *event {
+            egui::Event::Key {
+                pressed, modifiers, ..
+            } => Some((pressed, modifiers)),
+            _ => None,
+        });
+        if let Some((_, modifiers)) = keys.max_by_key(|(pressed, _)| *pressed) {
+            input.modifiers = modifiers;
+        }
+        // Ctrl+Tab goes to the next tab. egui would go to the next button with it.
         let mut step = 0;
         input.events.retain(|event| match event {
             egui::Event::Key {
@@ -782,7 +793,15 @@ mod tests {
         press(&mut app, Key::Enter, none);
         assert_eq!(app.current_note().title, "second");
         assert!(!app.is_home() && app.search_query.is_empty() && !typing(&ctx));
-        press(&mut app, Key::N, Modifiers::COMMAND);
+        // A button of a tablet: Ctrl is up again before the frame.
+        let quick = [true, false].map(|pressed| Event::Key {
+            key: Key::N,
+            physical_key: None,
+            pressed,
+            repeat: false,
+            modifiers: Modifiers::COMMAND,
+        });
+        frame(&mut app, quick.into(), none);
         assert!(app.new_note_modal.open);
     }
 
