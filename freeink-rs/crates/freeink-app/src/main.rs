@@ -14,6 +14,7 @@ mod print_mac;
 #[cfg(windows)]
 mod print_windows;
 mod state;
+mod system_cursor;
 mod ui;
 mod updater;
 #[cfg(windows)]
@@ -167,6 +168,13 @@ impl FreeInkApp {
         }
 
         self.draw_workspace(ctx);
+        // Something above the page may have asked for another pointer.
+        let mut own = std::mem::take(&mut self.cursor_shapes);
+        if ctx.output(|o| o.cursor_icon) != system_cursor::MARK {
+            own.clear();
+        }
+        self.system_cursor
+            .show(own, ctx.pixels_per_point(), ctx.zoom_factor());
         self.autosave(ctx);
         self.wake_for_cloud(ctx);
         self.back_up_daily(ctx);

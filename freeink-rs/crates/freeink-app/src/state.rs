@@ -206,6 +206,9 @@ pub struct FreeInkApp {
     pub pressure: bool,
     /// The pointer over the page.
     pub cursor: crate::canvas::Cursor,
+    /// What the system shall show as the pointer after this frame.
+    pub cursor_shapes: Vec<egui::epaint::ClippedShape>,
+    pub system_cursor: crate::system_cursor::SystemCursor,
     /// The theme; None follows the system.
     pub dark: Option<bool>,
     /// The button that floats over the page.
@@ -368,6 +371,7 @@ impl FreeInkApp {
                         app.pen_queue.clone(),
                     );
                     crate::window_windows::prepare(w.hwnd.get());
+                    app.system_cursor.install(w.hwnd.get() as *mut _);
                 };
             }
         }
@@ -378,6 +382,7 @@ impl FreeInkApp {
                 // SAFETY: eframe creates the app on the main thread, with this live view.
                 unsafe {
                     freeink_input::mac::install_pen_monitor(w.ns_view, app.pen_queue.clone());
+                    app.system_cursor.install(w.ns_view.as_ptr());
                 }
             }
         }
@@ -515,6 +520,8 @@ impl FreeInkApp {
             smoothing: SmoothingLevel::Natural,
             pressure: true,
             cursor: Default::default(),
+            cursor_shapes: Vec::new(),
+            system_cursor: Default::default(),
             dark: None,
             float: Default::default(),
             tools_hidden: false,

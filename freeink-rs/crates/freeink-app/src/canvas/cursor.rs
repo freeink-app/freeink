@@ -1,7 +1,9 @@
-//! The pointer over the page. The system only has arrows and crosses, so the others are drawn.
+//! The pointer over the page. The system only has arrows and crosses, so the others are drawn
+//! here, and `system_cursor.rs` gives them to the system.
 
 use crate::state::{ActiveTool, FreeInkApp};
-use egui::{vec2, Color32, CursorIcon, Painter, Pos2, Stroke};
+use crate::system_cursor::MARK;
+use egui::{vec2, Color32, CursorIcon, Id, LayerId, Order, Painter, Pos2, Rect, Stroke};
 use freeink_core::parse_rgba8;
 use serde::{Deserialize, Serialize};
 
@@ -30,8 +32,29 @@ fn ring(p: &Painter, at: Pos2, radius: f32) {
 }
 
 impl FreeInkApp {
-    /// Draws the pointer of a tool that works on the page. Returns that of the system beside it.
-    pub(super) fn draw_cursor(&self, p: &Painter, tool: ActiveTool, at: Pos2) -> CursorIcon {
+    /// Shows the pointer of a tool that works on the page. A very large one is drawn on the page,
+    /// where it is a frame or two behind the hand. Returns the icon for egui.
+    pub(super) fn show_cursor(&mut self, p: &Painter, tool: ActiveTool, at: Pos2) -> CursorIcon {
+        let ctx = p.ctx();
+        let layer = LayerId::new(Order::Background, Id::new("system cursor"));
+        let aside = Painter::new(ctx.clone(), layer, Rect::EVERYTHING);
+        let icon = self.draw_cursor(&aside, tool, Pos2::ZERO);
+        let shapes = ctx.graphics_mut(|g| std::mem::take(g.entry(layer)));
+        let shapes: Vec<_> = shapes.all_entries().cloned().collect();
+        if self.system_cursor.can_show(&shapes, ctx.pixels_per_point()) {
+            self.cursor_shapes = shapes;
+            return MARK;
+        }
+        for shape in shapes {
+            let mut shape = shape.shape;
+            shape.translate(at.to_vec2());
+            p.add(shape);
+        }
+        icon
+    }
+
+    /// Returns the pointer of the system beside it.
+    fn draw_cursor(&self, p: &Painter, tool: ActiveTool, at: Pos2) -> CursorIcon {
         let [r, g, b, _] = parse_rgba8(&self.color);
         let ink = Color32::from_rgb(r, g, b);
         let radius = |width: f64| width as f32 * self.zoom / 2.;
