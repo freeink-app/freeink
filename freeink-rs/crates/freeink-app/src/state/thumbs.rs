@@ -77,7 +77,7 @@ impl FreeInkApp {
                 view.stale |= !view.surface.shows(page);
             }
         }
-        self.prepare_spare_page(ctx, idx)
+        self.prepare_spare_page(ctx, idx, Instant::now() + Duration::from_millis(4))
     }
 
     fn swap_thumbs(&mut self) {
@@ -117,6 +117,8 @@ mod tests {
         app.thumbs.shown = 0..3;
         assert!(show(&mut app) >= 3);
         assert_eq!((app.thumbs.views.len(), app.views.len()), (3, 1));
+        let picture = |app: &FreeInkApp, idx| app.thumbs.views[&idx].texture.as_ref().unwrap().id();
+        assert_eq!(picture(&app, 1), picture(&app, 2));
         assert_eq!(app.views[&0].surface.scale, app.zoom);
         let dark = |app: &FreeInkApp| {
             let view = &app.thumbs.views[&1];
@@ -133,6 +135,7 @@ mod tests {
         app.current_page_mut().items.push(Arc::new(line));
         show(&mut app);
         assert!(dark(&app) > 50);
+        assert_ne!(picture(&app, 1), picture(&app, 2));
         app.undo();
         show(&mut app);
         assert_eq!(dark(&app), 0);

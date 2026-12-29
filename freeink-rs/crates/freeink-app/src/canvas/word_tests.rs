@@ -337,8 +337,14 @@ fn tools_change_the_ink_of_a_word_file() {
     assert!((points(&desk)[1][0].1 - 330.).abs() < 0.1);
 
     // The pixel eraser cuts a line, and then its parts are taken one by one.
+    // It is gone on screen before that, while the eraser moves.
     desk.app.tool = ActiveTool::PixelEraser;
-    desk.drag(&[(300., 280.), (300., 300.), (300., 315.)]);
+    desk.settle();
+    desk.button(desk.at(300., 280.), true);
+    desk.frame(vec![Event::PointerMoved(desk.at(300., 300.))]);
+    assert!(!desk.is_ink(300., 300.) && desk.is_ink(250., 300.));
+    assert_eq!(points(&desk).len(), 2);
+    desk.button(desk.at(300., 315.), false);
     assert_eq!(points(&desk).len(), 3);
     desk.settle();
     assert!(!desk.is_ink(300., 300.) && desk.is_ink(250., 300.) && desk.is_ink(300., 330.));

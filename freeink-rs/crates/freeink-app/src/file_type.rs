@@ -1,5 +1,5 @@
-//! Lets a double-click on a `.freeink` file open this program on Windows, also when it was only
-//! downloaded and never installed. An installed one also tells Windows its version.
+//! Lets a double-click on a `.freeink` file and a `freeink:` link open this program on Windows, also
+//! when it was only downloaded and never installed. An installed one also tells Windows its version.
 
 use std::path::Path;
 use windows::core::{Result, HSTRING};
@@ -12,6 +12,8 @@ use windows::Win32::UI::Shell::{SHChangeNotify, SHCNE_ASSOCCHANGED, SHCNF_IDLIST
 /// Under our own key, which the uninstaller deletes.
 const ICONS_OF: &str = r"Software\Classes\FreeInk.Native";
 const KIND: &str = "FreeInk.Native";
+/// Links that a website opens with this app, see `instance.rs`.
+const LINKS: &str = "freeink";
 /// The "Open with" menus that list this app. It never takes over these files.
 const MENUS: [&str; 2] = [r".pdf\OpenWithProgids", r".docx\OpenWithProgids"];
 /// Written by `installer/windows.iss`.
@@ -88,7 +90,7 @@ pub fn show_version(program: &Path) -> Result<()> {
 /// installed app passes them on to this one. PDF and Word files only get this app in their
 /// "Open with" menu.
 pub fn register(program: &Path) -> Result<()> {
-    let command_key = format!(r"{KIND}\shell\open\command");
+    let [command_key, link_key] = [KIND, LINKS].map(|of| format!(r"{of}\shell\open\command"));
     let command = format!("\"{}\" \"%1\"", program.display());
     let kind = class(".freeink").unwrap_or_default();
     let listed = |menu: &&str| read(HKEY_CLASSES_ROOT, menu, KIND).is_some();
@@ -99,6 +101,7 @@ pub fn register(program: &Path) -> Result<()> {
     };
     if (kind == KIND || has_other)
         && class(&command_key).as_deref() == Some(&command)
+        && class(&link_key).as_deref() == Some(&command)
         && MENUS.iter().all(listed)
     {
         return Ok(());
@@ -109,6 +112,9 @@ pub fn register(program: &Path) -> Result<()> {
         &format!("\"{}\",0", program.display()),
     )?;
     write_class(&command_key, &command)?;
+    write_class(LINKS, "URL:FreeInk")?;
+    write(&format!(r"Software\Classes\{LINKS}"), "URL Protocol", "")?;
+    write_class(&link_key, &command)?;
     if !has_other {
         write_class(".freeink", KIND)?;
     }

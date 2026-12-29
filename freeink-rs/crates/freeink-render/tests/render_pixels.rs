@@ -702,3 +702,64 @@ fn partial_rebuild_matches_full_rebuild_across_templates() {
         }
     }
 }
+
+#[test]
+fn an_eraser_that_moves_shows_what_the_finished_mark_will() {
+    let points = (0..60).map(|i| MaskPoint {
+        x: 100.0 + f64::from(i) * 8.0,
+        y: 200.0,
+    });
+    let points: Vec<_> = points.collect();
+    let line = |tool, y: f64| Item::Stroke {
+        id: None,
+        ink_version: 2,
+        tool,
+        color: "#203040".into(),
+        width: 6.0,
+        smoothing: None,
+        points: (0..90)
+            .map(|i| RawSample::new(80.0 + f64::from(i) * 6.0, y, 0.6))
+            .collect(),
+        cut: [0.0; 2],
+        dashed: false,
+        erasures: Vec::new(),
+    };
+    let mut resources = RenderResources::new();
+    let mut page = Page::new(PageTemplate::Ruled);
+    let inks = [line(InkTool::Pen, 195.0), line(InkTool::Highlighter, 230.0)];
+    page.items = inks.map(std::sync::Arc::new).into();
+    let mut moving = WetDrySurface::new(1.5);
+    moving.rebuild_dry(&page, &mut resources, true);
+    let before = moving.dry.clone();
+    moving.prepare_wipe(&page, &mut resources);
+    for end in [1, 2, 20, 21, 60] {
+        assert!(moving.wipe(&points[..end], 40.0).is_some());
+        assert_eq!(moving.wipe(&points[..end], 40.0), None);
+    }
+    let mark = ErasureMask {
+        width: 40.0,
+        points,
+        aspect: None,
+        even: true,
+    };
+    let mut erased = page.clone();
+    for item in &mut erased.items {
+        std::sync::Arc::make_mut(item)
+            .erasures_mut()
+            .push(mark.clone());
+    }
+    let mut finished = WetDrySurface::new(1.5);
+    finished.rebuild_dry(&erased, &mut resources, true);
+    let differ = |a: &WetDrySurface, b: &WetDrySurface| {
+        let both = a.dry.pixels().iter().zip(b.dry.pixels());
+        both.filter(|(a, b)| a.red().abs_diff(b.red()) > 24).count()
+    };
+    assert!(
+        differ(&moving, &finished) < 40,
+        "{}",
+        differ(&moving, &finished)
+    );
+    // It was given up: all of the ink is there again.
+    moving.update(&page, &mut resources, true, None);
+    assert!(moving.dry.data() == before.data());
+}

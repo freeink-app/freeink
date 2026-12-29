@@ -1,8 +1,10 @@
-use crate::state::{new_id, now_ms, FreeInkApp, Naming};
+use crate::state::{name_key, new_id, now_ms, plain, FreeInkApp, Naming, Order};
 use crate::ui::folders::{drop_note, folder_icon, folder_row, move_menu, FolderAction};
+use crate::ui::home::{sort_menu, SORT_ICON};
 use crate::ui::tabs::title_of;
 use crate::ui::{
-    bar, bold, choices, field, hint, icon_button, muted, paper_preview, primary, HEAD_HEIGHT,
+    bar, bold, choices, draw_lines, field, hint, icon_button, muted, paper_preview, primary,
+    HEAD_HEIGHT,
 };
 use egui::{vec2, Align, Color32, Layout, Margin, RichText};
 use freeink_core::duplicate_page;
@@ -137,26 +139,6 @@ pub fn size(app: &FreeInkApp, note: &freeink_core::Note, pages: usize) -> String
     }
 }
 
-/// Lower case and without Vietnamese accents, which few people type in a search.
-fn plain(text: &str) -> String {
-    let without_accent = |c| match c {
-        'à'..='å' | 'ă' | 'ạ'..='ặ' => Some('a'),
-        'è'..='ë' | 'ẹ'..='ệ' => Some('e'),
-        'ì'..='ï' | 'ĩ' | 'ỉ'..='ị' => Some('i'),
-        'ò'..='ö' | 'ơ' | 'ọ'..='ợ' => Some('o'),
-        'ù'..='ü' | 'ũ' | 'ư' | 'ụ'..='ự' => Some('u'),
-        'ý' | 'ỳ'..='ỹ' => Some('y'),
-        'đ' => Some('d'),
-        // Accents that are letters of their own, as in file names from a Mac.
-        '\u{300}'..='\u{36f}' => None,
-        c => Some(c),
-    };
-    text.to_lowercase()
-        .chars()
-        .filter_map(without_accent)
-        .collect()
-}
-
 /// A line of the list.
 enum Entry {
     /// With how many notes it has.
@@ -167,13 +149,21 @@ enum Entry {
 
 /// First the folders with their notes, then the other notes. A search looks through all notes.
 fn entries(app: &FreeInkApp, search: &str) -> Vec<Entry> {
-    let notes = || app.notes.iter().enumerate();
+    let sorted = app.sorted(app.list_order);
+    let notes = || sorted.iter().map(|&i| (i, &app.notes[i]));
     if !search.is_empty() {
         let found = notes().filter(|(_, note)| plain(&note.title).contains(search));
         return found.map(|(i, _)| Entry::Note(i, false)).collect();
     }
     let mut all = Vec::new();
-    for (idx, folder) in app.folders.iter().enumerate() {
+    let mut folders: Vec<_> = app.folders.iter().enumerate().collect();
+    if app.list_order.by == Order::Name {
+        folders.sort_by_cached_key(|(_, folder)| name_key(&folder.name));
+        if app.list_order.reversed {
+            folders.reverse();
+        }
+    }
+    for (idx, folder) in folders {
         let inside = notes().filter(|(_, note)| note.folder.as_ref() == Some(&folder.name));
         all.push(Entry::Folder(idx, inside.clone().count()));
         if !folder.closed {
@@ -250,6 +240,12 @@ fn notes(app: &mut FreeInkApp, ui: &mut egui::Ui) {
             if new.clicked() {
                 app.ask_for_name(Naming::NewFolder(None), String::new());
             }
+            let sort = icon_button(ui, true, app.t("Sort by"), |p, c, stroke| {
+                draw_lines(p, c, stroke, &SORT_ICON);
+            });
+            let mut order = app.list_order;
+            sort_menu(app, ui, &sort, &mut order);
+            app.list_order = order;
             ui.label(
                 RichText::new(app.notes.len().to_string())
                     .size(13.)
@@ -478,8 +474,6 @@ enum SidebarAction {
 
 #[cfg(test)]
 mod tests {
-    use super::plain;
-
     #[test]
     fn no_button_covers_another() {
         use crate::{state::FreeInkApp, updater::UpdateStage};
@@ -565,25 +559,5 @@ mod tests {
                 }
             }
         }
-    }
-
-    #[test]
-    fn a_search_needs_no_accents() {
-        let vowels = [
-            ("a", "áàảãạăắằẳẵặâấầẩẫậ"),
-            ("e", "éèẻẽẹêếềểễệ"),
-            ("i", "íìỉĩị"),
-            ("o", "óòỏõọôốồổỗộơớờởỡợ"),
-            ("u", "úùủũụưứừửữự"),
-            ("y", "ýỳỷỹỵ"),
-            ("d", "đ"),
-        ];
-        for (letter, accented) in vowels {
-            let expected = letter.repeat(accented.chars().count());
-            assert_eq!(plain(accented), expected);
-            assert_eq!(plain(&accented.to_uppercase()), expected);
-        }
-        assert_eq!(plain("Ba\u{300}i gia\u{309}ng 1"), "bai giang 1");
-        assert_eq!(plain("Größe 数学 ×÷"), "große 数学 ×÷");
     }
 }

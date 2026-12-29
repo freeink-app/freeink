@@ -55,12 +55,16 @@ Name: "{autodesktop}\FreeInk"; Filename: "{app}\FreeInk.exe"; Tasks: desktopicon
 [Registry]
 ; The app writes these for its user when it starts and they are not there, see `file_type.rs`.
 Root: HKCU; Subkey: "Software\Classes\FreeInk.Native"; Flags: dontcreatekey uninsdeletekey
+Root: HKCU; Subkey: "Software\Classes\freeink"; Flags: dontcreatekey uninsdeletekey
 Root: HKA; Subkey: "Software\Classes\.pdf\OpenWithProgids"; ValueType: string; ValueName: "FreeInk.Native"; ValueData: ""; Flags: uninsdeletevalue
 Root: HKA; Subkey: "Software\Classes\.docx\OpenWithProgids"; ValueType: string; ValueName: "FreeInk.Native"; ValueData: ""; Flags: uninsdeletevalue
 Root: HKLM; Subkey: "Software\Classes\.freeink"; ValueType: string; ValueData: "FreeInk.Native"; Flags: uninsdeletevalue uninsdeletekeyifempty; Check: IsAdminInstallMode
 Root: HKLM; Subkey: "Software\Classes\FreeInk.Native"; ValueType: string; ValueData: "FreeInk note"; Flags: uninsdeletekey; Check: IsAdminInstallMode
 Root: HKLM; Subkey: "Software\Classes\FreeInk.Native\DefaultIcon"; ValueType: string; ValueData: """{app}\FreeInk.exe"",0"; Check: IsAdminInstallMode
 Root: HKLM; Subkey: "Software\Classes\FreeInk.Native\shell\open\command"; ValueType: string; ValueData: """{app}\FreeInk.exe"" ""%1"""; Check: IsAdminInstallMode
+Root: HKLM; Subkey: "Software\Classes\freeink"; ValueType: string; ValueData: "URL:FreeInk"; Flags: uninsdeletekey; Check: IsAdminInstallMode
+Root: HKLM; Subkey: "Software\Classes\freeink"; ValueType: string; ValueName: "URL Protocol"; ValueData: ""; Check: IsAdminInstallMode
+Root: HKLM; Subkey: "Software\Classes\freeink\shell\open\command"; ValueType: string; ValueData: """{app}\FreeInk.exe"" ""%1"""; Check: IsAdminInstallMode
 
 [Run]
 Filename: "{app}\FreeInk.exe"; Description: "{cm:LaunchProgram,FreeInk}"; Flags: nowait postinstall skipifsilent

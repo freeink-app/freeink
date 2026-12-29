@@ -248,6 +248,14 @@ public class Menu { [DllImport("shell32.dll",CharSet=CharSet.Unicode,PreserveSig
   const [pdf,docx]=['pdf','docx'].map(type=>new RegExp(`^\\.${type} .*FreeInk\\.exe`,'im').test(names));
   assert.equal(pdf,docx,'PDF and Word files alike');return pdf;
 };
+const handlesLinks=()=>powershell("(Get-ItemProperty 'Registry::HKEY_CLASSES_ROOT\\freeink\\shell\\open\\command' -ErrorAction SilentlyContinue).'(default)'").stdout.trim();
+/** The link of a shared note goes to the one open window, or opens the app. The picture shows the window that asks. */
+async function openLink(name){
+  const opened=powershell("Start-Process 'freeink://notes.example.org/s#00000000000000000000000000000007.AAAA'");
+  assert.equal(opened.status,0,opened.stderr);
+  await until('a link opens the app',()=>processes('FreeInk').length===1,60);await wait(5000);picture(name);
+  assert.equal(processes('FreeInk').length,1,'one window');
+}
 const install=(file,...how)=>spawnSync(path.resolve(file),['/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',...how]).status;
 
 /** Install the native app, use it, install it again while it is open, and uninstall it. */
@@ -276,15 +284,16 @@ async function setup([file,older]){
   const arrived=async()=>(await savedNotes(database)).notes.some(n=>n.title==='Đã cài đặt');
   await until('a double-clicked file opens',arrived,60);await wait(1500);picture('2-installed');
   assert(inMenus(),'PDF and Word files can be opened with it');
+  assert.equal(handlesLinks(),`"${program}" "%1"`);await openLink('2-link-open');
 
   const before=fs.statSync(program).ctimeMs;
   assert.equal(install(file),0,'installs over an open app');
   assert(!running()&&fs.statSync(program).ctimeMs!==before);
-  powershell(`Start-Process '${shortcut}'`);await until('the app opens again',running,60);await wait(3000);
+  await openLink('2-link-closed');assert(running());
   const uninstall=path.join(path.dirname(program),'unins000.exe');
   assert.equal(spawnSync(uninstall,['/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART']).status,0);
   await until('nothing is left of the app',()=>!fs.existsSync(path.dirname(program))&&!fs.existsSync(shortcut)&&!listed()&&!running(),60);
-  assert(!inMenus(),'PDF and Word files are no longer offered to it');
+  assert(!inMenus(),'PDF and Word files are no longer offered to it');assert.equal(handlesLinks(),'');
   assert(await arrived(),'uninstalling keeps the notes');
   await everybody(file,older,database);
 }
@@ -313,6 +322,7 @@ async function everybody(file,older,database){
   assert(fs.existsSync(program)&&fs.existsSync(shortcut)&&listed());
   assert(!fs.existsSync(path.join(process.env.LOCALAPPDATA,'FreeInk Native')),'one copy only');
   assert.equal(machine('Classes\\.freeink','(default)'),'FreeInk.Native');
+  assert.equal(handlesLinks(),`"${program}" "%1"`);
 
   const newer=sha(program);fs.copyFileSync(older,program);
   const update=await release('-setup.exe',file);
@@ -321,13 +331,13 @@ async function everybody(file,older,database){
   await until('the update can be installed',()=>pressUpdate(),30);await wait(1500);picture('3-everybody-update');
   await until('the installer replaces the app and opens it',()=>sha(program)===newer&&processes('FreeInk').includes(program),90);
   await wait(4000);picture('4-everybody-updated');
-  const own=powershell("Test-Path 'HKCU:\\Software\\Classes\\FreeInk.Native\\shell'").stdout;
-  assert(own.includes('False'),'the keys for everybody are enough');
+  const own=powershell("Test-Path 'HKCU:\\Software\\Classes\\FreeInk.Native\\shell','HKCU:\\Software\\Classes\\freeink'").stdout;
+  assert(!own.includes('True'),'the keys for everybody are enough');
   update.server.close();
   const uninstall=path.join(path.dirname(program),'unins000.exe');
   assert.equal(spawnSync(uninstall,['/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART']).status,0);
   await until('nothing is left of the app for everybody',()=>!fs.existsSync(path.dirname(program))&&!fs.existsSync(shortcut)&&!listed(),60);
-  assert.equal(machine('Classes\\.freeink','(default)'),'');
+  assert.equal(machine('Classes\\.freeink','(default)'),'');assert.equal(handlesLinks(),'');
   assert.equal(await count(),notes,'the notes stay');
 }
 
@@ -377,10 +387,10 @@ async function storePackage([older,newer]){
   assert(!fs.existsSync(hidden),'nothing goes to the AppData of the package');
 
   // Without an installed FreeInk, a double-click opens the Store app, and it is still one window.
-  for(const key of ['.freeink','FreeInk.Native'])powershell(`Remove-Item -Recurse 'HKCU:\\Software\\Classes\\${key}'`);
+  for(const key of ['.freeink','FreeInk.Native','freeink'])powershell(`Remove-Item -Recurse 'HKCU:\\Software\\Classes\\${key}'`);
   powershell(`Start-Process '${note('Bấm đúp')}'`);
   await until('a double-clicked file opens',async()=>(await titles(own)).includes('Bấm đúp'),60);
-  assert.equal(processes('FreeInk').length,1);assert(running());
+  await openLink('3-store-link');assert(running());
   await wait(20000);assert.equal(asked,0,'it never looks for updates itself');
   assert(!powershell("Test-Path 'HKCU:\\Software\\Classes\\FreeInk.Native'").stdout.includes('True'),'the package has the file types');
   await close();server.close();

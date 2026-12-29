@@ -9,9 +9,16 @@ use std::time::{Duration, Instant};
 
 use super::{is_selected, new_id, FreeInkApp};
 
+/// Unscaled page boundaries, shared by scrolling, zooming and hit testing.
+pub(super) struct PageLayout {
+    tops: Vec<f64>,
+    widest: f64,
+}
+
+#[derive(Clone)]
 pub struct PageView {
-    pub surface: WetDrySurface,
-    pub texture: Option<TextureHandle>,
+    pub surface: Arc<WetDrySurface>,
+    pub texture: Option<Arc<TextureHandle>>,
     pub(super) stale: bool,
     /// There was no time yet for all of its ink.
     partial: bool,
@@ -37,6 +44,7 @@ pub struct PageTurn {
 #[derive(Default)]
 pub struct Glide {
     way: Vec2,
+    braking: bool,
     /// Where it left the page: anything else moved it when it is not there any more.
     pub pan: Vec2,
 }
@@ -44,7 +52,7 @@ pub struct Glide {
 impl PageView {
     pub(super) fn new(scale: f32) -> Self {
         Self {
-            surface: WetDrySurface::new(scale),
+            surface: Arc::new(WetDrySurface::new(scale)),
             texture: None,
             stale: true,
             partial: false,
@@ -65,7 +73,18 @@ impl PageView {
         self.stale || !self.orders.is_empty()
     }
 
+    pub fn surface_mut(&mut self) -> &mut WetDrySurface {
+        Arc::make_mut(&mut self.surface)
+    }
+
     pub fn upload(&mut self, ctx: &egui::Context, rect: DirtyRect) {
+        // The first stroke on shared paper needs a private texture, including the untouched area.
+        let texture = self.texture.as_mut().and_then(Arc::get_mut);
+        let rect = if texture.is_some() {
+            rect
+        } else {
+            self.surface.full_rect()
+        };
         // Paper is opaque, so nothing has to be multiplied.
         let pixels = self.surface.composite_rgba_patch(rect, |[r, g, b, a]| {
             egui::Color32::from_rgba_premultiplied(r, g, b, a)
@@ -75,10 +94,10 @@ impl PageView {
             pixels,
         };
         let options = egui::TextureOptions::LINEAR;
-        match &mut self.texture {
+        match texture {
             Some(tex) if rect == self.surface.full_rect() => tex.set(img, options),
             Some(tex) => tex.set_partial([rect.x as usize, rect.y as usize], img, options),
-            None => self.texture = Some(ctx.load_texture("freeink_page", img, options)),
+            None => self.texture = Some(Arc::new(ctx.load_texture("freeink_page", img, options))),
         }
     }
 }
@@ -101,6 +120,7 @@ impl FreeInkApp {
 
     /// Redraw every page: the note or the page order changed.
     pub fn rebuild_all_pages(&mut self) {
+        self.layout.take();
         for view in self.views.values_mut() {
             view.stale = true;
         }
@@ -141,44 +161,60 @@ impl FreeInkApp {
         by: Instant,
         moving: bool,
     ) -> bool {
-        let scale = self.page_scale(ctx, idx);
-        let in_steps = self.drawing.is_none()
-            && match self.views.get(&idx) {
-                Some(view) if view.texture.is_some() => view.partial || view.surface.scale != scale,
-                Some(view) => view.partial || moving,
-                None => moving,
-            };
-        self.prepare_page_until(ctx, idx, in_steps.then_some(by), true)
+        self.prepare_page_until(ctx, idx, by, true, moving)
     }
 
-    /// For a page that is not in view yet: works on it only for a moment, or scrolling would
-    /// stop at every full page.
-    pub fn prepare_spare_page(&mut self, ctx: &egui::Context, idx: usize) -> bool {
-        let until = Instant::now() + Duration::from_millis(4);
-        self.prepare_page_until(ctx, idx, Some(until), false)
+    /// Work on one page just outside the window for part of a frame.
+    pub fn prepare_spare_page(&mut self, ctx: &egui::Context, idx: usize, by: Instant) -> bool {
+        self.prepare_page_until(ctx, idx, by, false, true)
     }
 
     fn prepare_page_until(
         &mut self,
         ctx: &egui::Context,
         idx: usize,
-        until: Option<Instant>,
+        by: Instant,
         in_view: bool,
+        moving: bool,
     ) -> bool {
         if self.word.is_some() {
             return self.prepare_word_page(ctx, idx, in_view);
         }
         let page = &self.notes[self.current_note_idx].pages[idx];
         let scale = self.page_scale(ctx, idx);
+        let old = self.views.get(&idx);
+        if old.is_some_and(|v| !v.stale && !v.waiting && v.surface.scale == scale) {
+            return false;
+        }
+        // Blank pages of the same paper share both pictures until the first edit.
+        if page.pdf.is_none() && page.items.is_empty() {
+            let same = |v: &&PageView| {
+                !v.stale
+                    && !v.waiting
+                    && v.texture.is_some()
+                    && v.surface.scale == scale
+                    && v.surface.last_wet_dirty.is_none()
+                    && v.surface.shows(page)
+            };
+            if let Some(paper) = self.views.values().find(same).cloned() {
+                self.views.insert(idx, paper);
+                // The sidebar was already painted before its picture became available.
+                return self.thumbs.at_work;
+            }
+        }
         let settle = Duration::from_millis(150).saturating_sub(self.zoomed_at.elapsed());
         let draws = self.drawing.is_some();
         let view = self
             .views
             .entry(idx)
             .or_insert_with(|| PageView::new(scale));
-        if !view.stale && !view.waiting && view.surface.scale == scale {
-            return false;
-        }
+        let in_steps = view.partial
+            || if view.texture.is_some() {
+                view.surface.scale != scale
+            } else {
+                moving
+            };
+        let until = (!in_view || (!draws && in_steps)).then_some(by);
         // An edit is drawn at once, but not a picture that the next step of the zoom replaces.
         // Nor does a line go on one that was drawn in part.
         let unchanged = !view.stale || (view.partial && view.texture.is_some() && !draws);
@@ -194,7 +230,10 @@ impl FreeInkApp {
                 return !std::mem::replace(&mut view.waiting, true);
             }
         }
-        view.surface.resize(scale, (PAGE_W, page.height()));
+        if view.surface.scale != scale && Arc::strong_count(&view.surface) > 1 {
+            view.surface = Arc::new(WetDrySurface::new(scale));
+        }
+        view.surface_mut().resize(scale, (PAGE_W, page.height()));
         // Finished pictures are not shown while the pen is down, so do not start one then.
         let wait = draws;
         // What is being moved or typed is shown above the page.
@@ -207,9 +246,11 @@ impl FreeInkApp {
                     && (typed.is_none() || it.id() != typed)
             });
         }
-        let (part, missing) = view.surface.update(&page, &mut self.resources, wait, until);
+        let (part, missing) = view
+            .surface_mut()
+            .update(&page, &mut self.resources, wait, until);
         // A page out of view goes on screen in the next frame if this one was busy enough.
-        let late = !in_view && part.is_some() && until.is_some_and(|until| Instant::now() > until);
+        let late = !in_view && part.is_some() && Instant::now() > by;
         view.stale = missing == Missing::Items || late;
         view.partial = view.stale;
         view.waiting = missing == Missing::Pdf;
@@ -240,22 +281,33 @@ impl FreeInkApp {
         }
     }
 
+    fn page_layout(&self) -> &PageLayout {
+        self.layout.get_or_init(|| {
+            let count = self.current_note().pages.len();
+            let mut tops = Vec::with_capacity(count + 1);
+            let mut widest = 0_f64;
+            tops.push(0.);
+            for idx in 0..count {
+                let (w, h) = self.page_size(idx);
+                widest = widest.max(w);
+                tops.push(tops[idx] + h + f64::from(PAGE_GAP));
+            }
+            PageLayout { tops, widest }
+        })
+    }
+
     /// Distance from the top of the first page to the top of another, in screen points.
     /// One past the last page is allowed.
     pub fn page_top(&self, idx: usize) -> f32 {
-        let height = |i| self.page_size(i).1 as f32 + PAGE_GAP;
-        (0..idx).map(height).sum::<f32>() * self.zoom
+        (self.page_layout().tops[idx] * f64::from(self.zoom)) as f32
     }
 
     /// Page at a vertical position measured from the top of the canvas.
     pub fn page_at(&self, y: f32) -> usize {
-        let pages = self.current_note().pages.len();
-        let mut bottom = PAGE_MARGIN + self.pan.y;
-        let below = |&idx: &usize| {
-            bottom += (self.page_size(idx).1 as f32 + PAGE_GAP) * self.zoom;
-            y < bottom
-        };
-        (0..pages).find(below).unwrap_or(pages - 1)
+        let tops = &self.page_layout().tops;
+        let origin = PAGE_MARGIN + self.pan.y;
+        tops[1..tops.len() - 1]
+            .partition_point(|&top| origin + (top * f64::from(self.zoom)) as f32 <= y)
     }
 
     /// Make a page current without scrolling.
@@ -309,18 +361,25 @@ impl FreeInkApp {
     /// How far the page moves in this frame when the wheel turns by `scroll`. A notch of it is a
     /// large step, so the page glides there. While it is `held`, it moves at once and then stays.
     pub fn glide(&mut self, ctx: &egui::Context, scroll: Vec2, held: bool) -> Vec2 {
-        let left = std::mem::take(&mut self.glide.way);
+        let previous = std::mem::take(&mut self.glide);
         if held || ctx.style().animation_time <= 0. {
             return scroll;
         }
-        let way = if self.glide.pan == self.pan {
-            left + scroll
+        let left = if previous.pan == self.pan {
+            previous.way
         } else {
-            scroll
+            Vec2::ZERO
         };
-        let time = ctx.input(|i| i.stable_dt).min(0.1);
-        let step = way * egui::emath::exponential_smooth_factor(0.9, 0.1, time);
-        if (way - step).length() < 0.5 {
+        let way = left + scroll;
+        // A late frame must not spend almost all the remaining motion in one jump.
+        let time = ctx.input(|i| i.stable_dt).clamp(0., 1. / 30.);
+        let mut step = way * egui::emath::exponential_smooth_factor(0.9, 0.1, time);
+        // Brake for one frame on reversal. A stray opposite notch and its correction
+        // cancel before either moves the paper. A real turn keeps its full distance.
+        self.glide.braking = !previous.braking && left.y * way.y < 0.;
+        if self.glide.braking {
+            step.y = 0.;
+        } else if (way - step).length() < 0.5 {
             return way;
         }
         self.glide.way = way - step;
@@ -444,7 +503,7 @@ impl FreeInkApp {
         }
         // Below the last page is room for the buttons over it.
         let height = end + PAGE_MARGIN * 2.0 + 44.;
-        let widest = (0..pages).map(|i| self.page_size(i).0).fold(0.0, f64::max);
+        let widest = self.page_layout().widest;
         let width = widest as f32 * self.zoom + PAGE_MARGIN * 2.0;
         let extra = (Vec2::new(width, height) - self.view_size).max(Vec2::ZERO);
         self.pan.x = self.pan.x.clamp(-extra.x / 2.0, extra.x / 2.0);
@@ -485,6 +544,26 @@ mod tests {
     use freeink_core::PageTemplate;
     use freeink_io::IoError;
     use std::sync::Arc;
+
+    #[test]
+    fn page_boundaries_follow_zoom_paper_and_undo() {
+        let mut app = app();
+        app.current_note_mut()
+            .pages
+            .resize(1000, freeink_core::Page::new(PageTemplate::Blank));
+        app.zoom = 0.731;
+        app.go_to_page(928);
+        let top = app.page_top(928);
+        app.set_paper(&[1, 400], None, Some(true));
+        assert!(app.page_top(928) < top);
+        assert_eq!(app.page_at(PAGE_MARGIN - 1.), 927);
+        assert_eq!(app.page_at(PAGE_MARGIN), 928);
+        app.undo();
+        assert_eq!(app.page_top(928), top);
+        app.zoom = 1.375;
+        app.go_to_page(928);
+        assert_eq!(app.page_at(PAGE_MARGIN), 928);
+    }
 
     #[test]
     fn pdf_pages_open_draw_and_come_back() {
@@ -584,7 +663,7 @@ mod tests {
             let mut done = false;
             let _ = ctx.run(Default::default(), |ctx| {
                 app.receive_pdf_pages();
-                done = app.prepare_page_until(ctx, 0, Some(Instant::now()), in_view);
+                done = app.prepare_page_until(ctx, 0, Instant::now(), in_view, true);
             });
             let view = &app.views[&0];
             let width = view.texture.as_ref().map(|t| t.size()[0] as f64 / PAGE_W);
@@ -604,7 +683,7 @@ mod tests {
         app.zoom = 1.;
         assert_eq!(show(&mut app, false), (true, None, true), "ordered");
         let _ = ctx.run(Default::default(), |ctx| {
-            assert!(!app.prepare_spare_page(ctx, 0), "only once");
+            assert!(!app.prepare_spare_page(ctx, 0, Instant::now()), "only once");
         });
         assert_eq!(wait(&mut app, false), Some(1.));
         // The picture on screen stays until the sharp one is there.

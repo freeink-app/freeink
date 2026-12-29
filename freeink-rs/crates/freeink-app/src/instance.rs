@@ -1,6 +1,7 @@
 //! One window at a time: two would overwrite each other's notes.
 
 use crate::state::new_id;
+use std::ffi::OsString;
 use std::fs::{self, File, TryLockError};
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{self, Receiver};
@@ -10,6 +11,38 @@ pub struct Instance {
     requests: PathBuf,
     /// Held until the app ends.
     _lock: Option<File>,
+}
+
+/// Another scheme for the link of a shared note. The website uses it to start the app.
+const LINK: &str = "freeink:";
+
+/// What the app was started for: files, the folder of an old library, and links to shared notes.
+pub fn asked(args: impl Iterator<Item = OsString>) -> Vec<PathBuf> {
+    let known = |path: &Path| {
+        let kind = path.extension().and_then(|kind| kind.to_str());
+        let is_kind = |known: &&str| kind.is_some_and(|kind| known.eq_ignore_ascii_case(kind));
+        ["freeink", "pdf", "docx"].iter().any(is_kind)
+            || path.join(crate::state::OLD_LIBRARY).is_file()
+    };
+    let read = |arg: OsString| {
+        let arg = PathBuf::from(arg);
+        if link(&arg).is_some() {
+            return Some(arg);
+        }
+        // A note keeps the path of its file, wherever the app starts the next time.
+        std::path::absolute(arg).ok().filter(|path| known(path))
+    };
+    args.filter_map(read).collect()
+}
+
+/// The link to a shared note, if this is one and not a file. Any website can start the app with
+/// this, so it is only for the window that asks before it opens a link. It holds the key of the
+/// note: never write it to a log.
+pub fn link(asked: &Path) -> Option<String> {
+    let text = asked.to_str()?;
+    let scheme = text.get(..LINK.len())?;
+    let is_link = scheme.eq_ignore_ascii_case(LINK);
+    is_link.then(|| format!("https:{}", &text[LINK.len()..]))
 }
 
 /// `None` if a window is already open. It is asked to open `files` and come to the front.
@@ -46,14 +79,14 @@ fn pending(dir: &Path) -> Vec<PathBuf> {
         .collect()
 }
 
-/// A Mac starts no second app for a double-clicked file, and gives none to the first one as an
-/// argument. It calls a method of the app's delegate.
+/// A Mac starts no second app for a double-clicked file or a link, and gives none to the first one as
+/// an argument. It calls a method of the app's delegate.
 #[cfg(target_os = "macos")]
 mod finder {
     use objc2::rc::Retained;
     use objc2::runtime::{AnyObject, Imp, NSObject, Sel};
     use objc2::{class, ffi, msg_send, sel, ClassType};
-    use objc2_foundation::{NSArray, NSString};
+    use objc2_foundation::{NSArray, NSString, NSURL};
     use std::path::{Path, PathBuf};
     use std::sync::OnceLock;
 
@@ -66,9 +99,9 @@ mod finder {
         // winit has no such method, and makes its delegate only when the app already runs. So it
         // inherits this one.
         unsafe {
-            let open: unsafe extern "C-unwind" fn(_, _, _, _) = open_files;
+            let open: unsafe extern "C-unwind" fn(_, _, _, _) = open_urls;
             let open: Imp = std::mem::transmute(open);
-            let method = sel!(application:openFiles:);
+            let method = sel!(application:openURLs:);
             ffi::class_addMethod(class.cast_mut(), method, open, c"v@:@@".as_ptr());
             // `main` opens the files from the command line. AppKit would open them again.
             let name = NSString::from_str("NSTreatUnknownArgumentsAsOpen");
@@ -81,13 +114,18 @@ mod finder {
         }
     }
 
-    unsafe extern "C-unwind" fn open_files(
+    unsafe extern "C-unwind" fn open_urls(
         _: &AnyObject,
         _: Sel,
         _: *const AnyObject,
-        files: &NSArray<NSString>,
+        urls: &NSArray<NSURL>,
     ) {
-        let files: Vec<_> = files.iter().map(|f| f.to_string().into()).collect();
+        let asked = |url: Retained<NSURL>| match url.isFileURL() {
+            true => url.path(),
+            false => url.absoluteString(),
+        };
+        let asked = urls.iter().filter_map(asked);
+        let files: Vec<_> = asked.map(|it| it.to_string().into()).collect();
         if let Some(requests) = REQUESTS.get() {
             super::ask(requests, &files);
         }
@@ -128,20 +166,28 @@ mod tests {
         let first = claim(&dir, &[]).expect("nothing is open yet");
         let received = first.listen(|| {});
         let file = dir.join("Tiếng Việt.freeink");
-        assert!(claim(&dir, std::slice::from_ref(&file)).is_none());
+        let link = "FreeInk://notes.example.org/s#a.b";
+        let args = [file.as_os_str(), link.as_ref(), "--other".as_ref()];
+        let asked = asked(args.into_iter().map(Into::into));
+        assert_eq!(asked, [file, link.into()]);
+        assert!(claim(&dir, &asked).is_none());
         let files = received.recv_timeout(Duration::from_secs(5)).unwrap();
-        assert_eq!(files, [file]);
+        assert_eq!(files, asked);
+        assert!(pending(&first.requests).is_empty(), "the key stays nowhere");
         #[cfg(target_os = "macos")]
         {
             use objc2::{msg_send, runtime::NSObject};
-            use objc2_foundation::{NSArray, NSString};
+            use objc2_foundation::{NSArray, NSString, NSURL};
             let delegate = NSObject::new();
-            let name = NSString::from_str(files[0].to_str().unwrap());
-            let names = NSArray::from_retained_slice(&[name]);
-            let () = unsafe { msg_send![&delegate, application: &*delegate, openFiles: &*names] };
+            let path = "/Notes of FreeInk/a.freeink";
+            let file = NSURL::fileURLWithPath(&NSString::from_str(path));
+            let link = "freeink://notes.example.org/s#a.b";
+            let url = NSURL::URLWithString(&NSString::from_str(link)).unwrap();
+            let urls = NSArray::from_retained_slice(&[file, url]);
+            let () = unsafe { msg_send![&delegate, application: &*delegate, openURLs: &*urls] };
             assert_eq!(
                 received.recv_timeout(Duration::from_secs(5)).unwrap(),
-                files
+                [PathBuf::from(path), link.into()]
             );
         }
         drop(first);

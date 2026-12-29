@@ -90,6 +90,30 @@ fn draw(mark: &ErasureMask, scale: f32, (width, height): (u32, u32)) -> Option<(
     Some((area, mask))
 }
 
+/// Puts the paper back where a mark goes. `page` is a whole page. Returns where that was.
+pub(crate) fn uncover(
+    page: &mut Pixmap,
+    paper: &Pixmap,
+    mark: &ErasureMask,
+    scale: f32,
+) -> Option<DirtyRect> {
+    let (width, height) = (page.width(), page.height());
+    let (area, mask) = draw(mark, scale, (width, height))?;
+    let row = |y: u32| ((area.y + y) * width + area.x) as usize * 4;
+    for (y, gone) in (0..area.h).zip(mask.data().chunks_exact(area.w as usize)) {
+        let place = row(y)..row(y) + gone.len() * 4;
+        let (ink, _) = page.data_mut()[place.clone()].as_chunks_mut::<4>();
+        let (paper, _) = paper.data()[place].as_chunks::<4>();
+        for ((ink, paper), gone) in ink.iter_mut().zip(paper).zip(gone) {
+            let gone = u32::from(*gone);
+            for (v, below) in ink.iter_mut().zip(paper) {
+                *v = ((u32::from(*v) * (255 - gone) + u32::from(*below) * gone + 127) / 255) as u8;
+            }
+        }
+    }
+    Some(area)
+}
+
 fn take_away(layer: &mut Pixmap, part: DirtyRect, area: DirtyRect, mask: &Mask) {
     let (left, right) = (part.x.max(area.x), (part.x + part.w).min(area.x + area.w));
     let (top, bottom) = (part.y.max(area.y), (part.y + part.h).min(area.y + area.h));

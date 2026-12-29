@@ -9,7 +9,7 @@ The [Performance page](https://freeink.huythedev.com/performance.html) compares 
 To measure a release, on a Mac with Apple silicon, Rust, Node 22 and the GitHub CLI:
 
 ```sh
-node bench/run.mjs <work folder> <checkout of gh-pages>/performance.json 1.35.0
+node bench/run.mjs <work folder> <checkout of gh-pages>/performance.json 1.36.0
 ```
 
 It takes the versions from their tags and leaves this checkout and your own notes alone. One version needs about 5 minutes and 3 GB in the work folder. Compare only results from the same computer. The first version takes longer, because it also gets 1.0.1, whose PDF reader checks the exported text.
@@ -30,14 +30,15 @@ When a change breaks `native.rs`, put the new way behind `@since` and keep the o
 
 | Area | Implementation | Regression to watch for |
 | --- | --- | --- |
-| [Long notebooks](../freeink-rs/crates/freeink-app/src/canvas.rs) | Keep the current page and nearby views. At effective scale up to 2×, allow an extra page on each side. At higher scales, drop that margin. | Texture memory growing with every page visited |
+| [Long notebooks](../freeink-rs/crates/freeink-app/src/canvas.rs) | Keep the current page and three screens of pages centered on the predicted next frame. Look up page positions by binary search. Empty pages with matching paper share one picture until edited. | Texture memory growing with every page visited |
 | [Partly erased things](../freeink-rs/crates/freeink-render/src/draw.rs) | Draw them on a layer of their own size, then put that on the page. | A layer as large as the page for each of them |
 | [Eraser marks](../freeink-rs/crates/freeink-render/src/eraser.rs) | Draw each mark once and use its picture for every line that it went over. | Drawing the mark again for each line |
 | [Pages full of ink](../freeink-rs/crates/freeink-render/src/bands.rs) | Cut the rows with ink into bands for all processor cores, and draw all strokes in a row at once. Pencil, highlighter and erased ink get a layer of their own size before. The cores take the next piece when they are done, because some are three times as fast as others. | One core for the whole page, or equal shares, which wait for the slowest core |
-| [Pages out of view](../freeink-rs/crates/freeink-app/src/canvas.rs) | One spare page per frame, for 4 ms, and none in a frame that had to draw a page in view. | Opening a note draws its second page, too, before the first one shows |
-| [Pages that scroll into view](../freeink-rs/crates/freeink-app/src/state/pages.rs) | Draw at most 8 ms in a frame and show the ink that is there; the next frames add the rest. After zooming, the old picture stays until the new one is whole. An edit, a new line, or a page that did not move, is drawn at once. | A part of the new picture put into the old one of another size, which ends the app; a frame that waits for a whole page: 28 ms for 1,600 strokes, twice that for two pages |
+| [Pages out of view](../freeink-rs/crates/freeink-app/src/canvas.rs) | Start with the nearest page in the direction of travel. Work on one spare page for about 2 ms, or 4 ms when the next screen is less than six frames away. Skip this work in a frame that drew a visible page. | Opening a note draws its second page, too, before the first one shows |
+| [Pages that scroll into view](../freeink-rs/crates/freeink-app/src/state/pages.rs) | Prepare each page once per frame. Allow 4 ms in motion or 8 ms at rest. Check the shared deadline every 64 strokes, dropping to 32 with less than 2 ms left. The next frames add the rest. After zooming, the old picture stays until the new one is whole. An edit, a new line, or a page that did not move, is drawn at once. | A part of the new picture put into the old one of another size, which ends the app; a frame that waits for a whole page: 28 ms for 1,600 strokes, twice that for two pages |
 | [Notes in memory](../freeink-rs/crates/freeink-io/src/storage.rs) | A page is read while the next one comes from the disk, and its text is dropped at once. A point of ink takes 40 bytes and its list no spare room. | The text of a whole notebook in memory, or a larger `RawSample`: a full notebook of 200 pages has two million |
 | [Large files](../freeink-rs/crates/freeink-io/src/) | Ink for a PDF, and the pages of a `.freeink` file, are written and checked on all cores. Linked file checks and update checks read 64 KiB at a time. | A long export on one core, or keeping the ink of closed notes in memory after a backup |
+| [Mouse wheel](../freeink-rs/crates/freeink-app/src/state/pages.rs) | Limit the time step after a late frame to 1/30 s. When a notch would reverse an active glide, pause vertically for one frame so a correction can cancel it. Touchpad motion stays direct. | A jump after a slow frame, a brief step backwards, or lost wheel distance |
 | [Frames](../freeink-rs/crates/freeink-app/src/main.rs) | Only one frame waits for the screen. On a Mac this keeps 60 frames per second, and shows ink up to 16 ms sooner than two. | A longer queue, or a frame that takes longer than the screen needs |
 | [Order of a frame](../freeink-rs/vendor/egui-wgpu/README.md) | Wait for the screen first, then read the pen and draw. egui reads the pen first, so a copy of `egui-wgpu` with this change is in `vendor/`. On a Mac with 60 Hz, ink and scrolling get to the screen after 32 ms instead of 48 ms. | A new version of eframe that no longer uses the copy; a frame that was fetched but never shown, for which Direct3D waits a second |
 | [Zoom](../freeink-rs/crates/freeink-app/src/state/pages.rs) | Reuse a valid page texture during zoom. After 150 ms, redraw at the new display scale within the GPU texture limit. | Rebuilding every page for every wheel event, or leaving text blurry after zoom settles |
@@ -55,6 +56,7 @@ Run from `freeink-rs/`. The first command covers the workspace. The remaining co
 ```sh
 cargo test --workspace
 cargo test -p freeink-app long_notes_scroll_through_every_page
+cargo test -p freeink-app wheel_crosses_blank_pages
 cargo test -p freeink-app edits_are_saved_after_a_pause_and_undo_shares_items
 cargo test -p freeink-app linked_file_changes_are_remembered_after_restart
 cargo test -p freeink-app only_the_open_note_is_in_memory

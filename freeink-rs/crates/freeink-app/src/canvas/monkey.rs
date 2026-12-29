@@ -579,7 +579,7 @@ impl Monkey {
         let view = app.views.get_mut(&idx).unwrap();
         let shown = view.surface.dry.clone();
         let resources = &mut app.resources;
-        view.surface.rebuild_dry(&page, resources, true);
+        view.surface_mut().rebuild_dry(&page, resources, true);
         let bytes = shown.data().iter().zip(view.surface.dry.data());
         let wrong = |shade| {
             bytes

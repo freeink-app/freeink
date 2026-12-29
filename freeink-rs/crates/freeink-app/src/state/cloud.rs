@@ -583,6 +583,7 @@ impl FreeInkApp {
         let pages = &self.notes[idx].pages;
         self.history.carry(&before, pages);
         self.current_page_idx = moved[here].unwrap_or(here).min(pages.len() - 1);
+        self.rebuild_all_pages();
         self.pan.y -= self.page_top(self.current_page_idx) - top;
         let items = &self.current_page().items;
         let here: Vec<_> = items.iter().filter_map(|i| i.id()).collect();
@@ -591,7 +592,6 @@ impl FreeInkApp {
             .iter()
             .filter(|id| here.contains(&id.as_str()));
         self.selection = selection.cloned().collect();
-        self.rebuild_all_pages();
     }
 
     fn read_open_note_again(&mut self) {
