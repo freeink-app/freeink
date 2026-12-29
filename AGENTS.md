@@ -29,3 +29,14 @@ FreeInk is for writing by hand, working on PDF and Word files, and keeping those
 - Treat maintainability as a core requirement, not an optional improvement.
 
 **The goal is not to minimize lines of code, but to minimize unnecessary complexity.**
+
+## Clean up from time to time
+
+After a few releases, or when the owner asks, look over the whole repository. Do it as its own work, never inside a feature or a fix.
+
+- **Look first.** List what costs time or causes bugs, worst first, with the file and the reason. No finding is a good result, too. Small safe ones can be fixed at once, the owner decides about larger ones.
+- **Remove before you rearrange:** dead code, second copies, options and dependencies that nothing needs, and `shortcut:` comments whose limit is reached. Search the whole repository for uses first, also tests, scripts, workflows and names in text.
+- **Simplify** where the code is harder than its job. Split a file only if it does two jobs, see [Keep it tidy](docs/DEVELOPING.md#keep-it-tidy).
+- **Move code between modules or change the architecture** only for a problem that exists now, such as two places that must always change together. Taste, age and length alone are no reasons.
+- **Nothing changes for the user.** Old notes, backups, settings, sync and updates from old versions keep working. Code that looks dead may serve them: [legacy-electron](legacy-electron/) and reading old formats stay until the owner says otherwise. If no test covers what you touch, write one first. Measure before and after when it touches the pen, drawing, opening or saving.
+- One kind of change in each commit, and the documents with it. Say what became simpler. If nothing did, leave it as it was.
