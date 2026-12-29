@@ -15,8 +15,8 @@ mod smooth;
 pub use ribbon::width_at;
 pub use smooth::{append_sample, detect_corners, smooth_points};
 
-pub use ribbon::dashes;
 use ribbon::{apply_taper, build_ribbons, subdivide_spline};
+pub use ribbon::{arc_curves, dashes};
 use smooth::{geometry_points, simplify_knots};
 
 pub const PATH_BATCH_SIZE: usize = 64;

@@ -2,10 +2,9 @@
 
 use super::PdfWriter;
 use freeink_core::{parse_rgba8, PageTemplate, ShapeKind};
-use freeink_ink::{outline, Point2, RawSample, Ribbon, StrokeStyle, PATH_BATCH_SIZE};
+use freeink_ink::{arc_curves, outline, Point2, RawSample, Ribbon, StrokeStyle, PATH_BATCH_SIZE};
 use freeink_render::{OutlineCommand, TextCluster, TEXT_EM};
 use std::collections::HashMap;
-use std::f64::consts::PI;
 use std::fmt::{Display, Formatter, Write as _};
 
 /// A number in thousandths, written without zeros at its end. A page of ink has 100,000 of them.
@@ -48,43 +47,10 @@ pub(super) fn rgb(hex: &str) -> String {
 }
 
 fn write_arc_bezier(s: &mut String, cx: f64, cy: f64, r: f64, a0: f64, a1: f64) {
-    let mut delta = a1 - a0;
-    while delta > 0.0 {
-        delta -= 2.0 * PI;
-    }
-    while delta <= -2.0 * PI {
-        delta += 2.0 * PI;
-    }
-    if delta.abs() < 1e-4 {
-        return;
-    }
-    let steps = (delta.abs() / (PI * 0.5)).ceil().max(1.0) as usize;
-    let step = delta / steps as f64;
-    let k = (4.0 / 3.0) * (step * 0.25).tan();
-    for i in 0..steps {
-        let t0 = a0 + i as f64 * step;
-        let t1 = t0 + step;
-        let (sin0, cos0) = t0.sin_cos();
-        let (sin1, cos1) = t1.sin_cos();
-        let x0 = cx + r * cos0;
-        let y0 = cy + r * sin0;
-        let x3 = cx + r * cos1;
-        let y3 = cy + r * sin1;
-        let c1x = x0 - k * r * sin0;
-        let c1y = y0 + k * r * cos0;
-        let c2x = x3 + k * r * sin1;
-        let c2y = y3 - k * r * cos1;
-        let _ = writeln!(
-            s,
-            "{} {} {} {} {} {} c",
-            ink(c1x),
-            ink(c1y),
-            ink(c2x),
-            ink(c2y),
-            ink(x3),
-            ink(y3)
-        );
-    }
+    arc_curves(cx, cy, r, a0, a1, |curve| {
+        let [x1, y1, x2, y2, x, y] = curve.map(ink);
+        let _ = writeln!(s, "{x1} {y1} {x2} {y2} {x} {y} c");
+    });
 }
 
 fn write_quad_edge(s: &mut String, pts: &[Point2], reverse: bool) {

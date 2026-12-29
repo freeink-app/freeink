@@ -241,6 +241,34 @@ const fn default_text_weight() -> u16 {
     400
 }
 
+/// Points, looks and color of a stroke.
+pub type Ink<'a> = (&'a [RawSample], StrokeStyle, &'a str);
+
+/// Nothing for anything that is no ink.
+pub fn stroke_style(item: &Item) -> Option<Ink<'_>> {
+    let Item::Stroke {
+        tool,
+        color,
+        width,
+        smoothing,
+        points,
+        cut,
+        dashed,
+        ..
+    } = item
+    else {
+        return None;
+    };
+    let style = StrokeStyle {
+        tool: *tool,
+        width: *width,
+        smoothing: smoothing.unwrap_or_default(),
+        cut: *cut,
+        dashed: *dashed,
+    };
+    Some((points, style, color))
+}
+
 impl Item {
     pub fn id(&self) -> Option<&str> {
         match self {

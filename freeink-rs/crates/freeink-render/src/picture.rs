@@ -1,7 +1,7 @@
 //! Ink as a picture of its own, for documents that keep it as one.
 
-use crate::draw::{build_ribbon_path, draw_item, stroke_style};
-use freeink_core::{BoxRect, Item, PageTemplate};
+use crate::draw::{build_ribbon_path, draw_item};
+use freeink_core::{stroke_style, BoxRect, Item, PageTemplate};
 use freeink_ink::outline;
 use tiny_skia::Pixmap;
 

@@ -8,8 +8,8 @@ use crate::pdf_import::add_original_pages;
 use crate::IoError;
 use base64::{engine::general_purpose::STANDARD as BASE64, Engine};
 use flate2::{write::ZlibEncoder, Compression};
-use freeink_core::{ErasureMask, Face, Item, Page};
-use freeink_ink::{InkTool, StrokeStyle};
+use freeink_core::{stroke_style, ErasureMask, Face, Item, Page};
+use freeink_ink::InkTool;
 use freeink_render::TextEngine;
 use rayon::prelude::*;
 use std::collections::HashMap;
@@ -251,27 +251,9 @@ fn wrap_masked(
 
 /// Empty for anything that is no ink.
 fn ink_stream(item: &Item) -> String {
-    let Item::Stroke {
-        tool,
-        color,
-        width,
-        smoothing,
-        points,
-        cut,
-        dashed,
-        ..
-    } = item
-    else {
-        return String::new();
-    };
-    let style = StrokeStyle {
-        tool: *tool,
-        width: *width,
-        smoothing: smoothing.unwrap_or_default(),
-        cut: *cut,
-        dashed: *dashed,
-    };
-    pressure_stroke_stream(points, style, color)
+    stroke_style(item).map_or(String::new(), |(points, style, color)| {
+        pressure_stroke_stream(points, style, color)
+    })
 }
 
 pub fn create_vector_pdf(
@@ -324,8 +306,8 @@ pub fn create_vector_pdf(
         };
 
         for (item, s) in page.items.iter().zip(ink) {
-            match &**item {
-                Item::Stroke { tool, erasures, .. } => {
+            let cmd = match &**item {
+                Item::Stroke { tool, .. } => {
                     if s.is_empty() {
                         continue;
                     }
@@ -348,20 +330,7 @@ pub fn create_vector_pdf(
                         InkTool::Pencil => "GS72",
                         InkTool::Pen => "GS100",
                     };
-                    let cmd = format!("q /{gs} gs /{name} Do Q\n");
-                    stream.push_str(&wrap_masked(
-                        cmd,
-                        erasures,
-                        &mut w,
-                        &mut xrefs,
-                        &mut mask_states,
-                        fonts_id,
-                        gs100,
-                        gs72,
-                        gs28,
-                        gs28m,
-                        height,
-                    ));
+                    format!("q /{gs} gs /{name} Do Q\n")
                 }
                 Item::Shape {
                     shape,
@@ -371,24 +340,8 @@ pub fn create_vector_pdf(
                     y2,
                     width,
                     color,
-                    erasures,
                     ..
-                } => {
-                    let cmd = shape_stream(*shape, *x, *y, *x2, *y2, *width, color);
-                    stream.push_str(&wrap_masked(
-                        cmd,
-                        erasures,
-                        &mut w,
-                        &mut xrefs,
-                        &mut mask_states,
-                        fonts_id,
-                        gs100,
-                        gs72,
-                        gs28,
-                        gs28m,
-                        height,
-                    ));
-                }
+                } => shape_stream(*shape, *x, *y, *x2, *y2, *width, color),
                 Item::Text {
                     text,
                     x,
@@ -398,25 +351,11 @@ pub fn create_vector_pdf(
                     weight,
                     font: family,
                     color,
-                    erasures,
                     ..
                 } => {
                     let weight = *weight;
                     let clusters = engine.outlines(text, *tw, *size, Face { family, weight });
-                    let cmd = texts.stream(clusters, *x, *y, *size, color);
-                    stream.push_str(&wrap_masked(
-                        cmd,
-                        erasures,
-                        &mut w,
-                        &mut xrefs,
-                        &mut mask_states,
-                        fonts_id,
-                        gs100,
-                        gs72,
-                        gs28,
-                        gs28m,
-                        height,
-                    ));
+                    texts.stream(clusters, *x, *y, *size, color)
                 }
                 Item::Image {
                     src,
@@ -424,7 +363,6 @@ pub fn create_vector_pdf(
                     y,
                     w: iw,
                     h: ih,
-                    erasures,
                     ..
                 } => {
                     let img_id = if let Some(&existing) = image_objects.get(src) {
@@ -436,28 +374,28 @@ pub fn create_vector_pdf(
                     };
                     let name = format!("Im{}", xrefs.len());
                     xrefs.push((name.clone(), img_id));
-                    let cmd = format!(
+                    format!(
                         "q {} 0 0 {} {} {} cm /{name} Do Q\n",
                         fmt(*iw),
                         fmt(-ih),
                         fmt(*x),
                         fmt(y + ih)
-                    );
-                    stream.push_str(&wrap_masked(
-                        cmd,
-                        erasures,
-                        &mut w,
-                        &mut xrefs,
-                        &mut mask_states,
-                        fonts_id,
-                        gs100,
-                        gs72,
-                        gs28,
-                        gs28m,
-                        height,
-                    ));
+                    )
                 }
-            }
+            };
+            stream.push_str(&wrap_masked(
+                cmd,
+                item.erasures(),
+                &mut w,
+                &mut xrefs,
+                &mut mask_states,
+                fonts_id,
+                gs100,
+                gs72,
+                gs28,
+                gs28m,
+                height,
+            ));
         }
 
         stream.push_str("Q\n");

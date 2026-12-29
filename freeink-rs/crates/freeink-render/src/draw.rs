@@ -6,10 +6,10 @@ use crate::pdf_rows::arrange;
 use crate::resources::RenderResources;
 use crate::surface::{stroke_rect, DirtyRect};
 use freeink_core::{
-    item_bounds, parse_rgba8, ErasureMask, Face, Item, Page, PageTemplate, ShapeKind,
+    item_bounds, parse_rgba8, stroke_style, ErasureMask, Face, Ink, Item, Page, PageTemplate,
+    ShapeKind,
 };
-use freeink_ink::{outline, InkTool, RawSample, Ribbon, StrokeStyle};
-use std::f64::consts::PI;
+use freeink_ink::{arc_curves, outline, InkTool, RawSample, Ribbon, StrokeStyle};
 use std::ops::Range;
 use std::sync::{Arc, Mutex};
 use tiny_skia::{
@@ -23,36 +23,11 @@ fn color_from_hex(hex: &str, alpha: f32) -> Color {
 }
 
 fn push_arc_cubics(pb: &mut PathBuilder, cx: f64, cy: f64, r: f64, a0: f64, a1: f64) {
-    let mut delta = a1 - a0;
-    while delta > 0.0 {
-        delta -= 2.0 * PI;
-    }
-    while delta <= -2.0 * PI {
-        delta += 2.0 * PI;
-    }
-    if delta.abs() < 1e-4 {
-        return;
-    }
-    let steps = (delta.abs() / (PI * 0.5)).ceil().max(1.0) as usize;
-    let step = delta / steps as f64;
-    let k = (4.0 / 3.0) * (step * 0.25).tan();
-    for i in 0..steps {
-        let t0 = a0 + i as f64 * step;
-        let t1 = t0 + step;
-        let (sin0, cos0) = t0.sin_cos();
-        let (sin1, cos1) = t1.sin_cos();
-        let x0 = cx + r * cos0;
-        let y0 = cy + r * sin0;
-        let x3 = cx + r * cos1;
-        let y3 = cy + r * sin1;
-        let c1x = x0 - k * r * sin0;
-        let c1y = y0 + k * r * cos0;
-        let c2x = x3 + k * r * sin1;
-        let c2y = y3 - k * r * cos1;
+    arc_curves(cx, cy, r, a0, a1, |[x1, y1, x2, y2, x, y]| {
         pb.cubic_to(
-            c1x as f32, c1y as f32, c2x as f32, c2y as f32, x3 as f32, y3 as f32,
+            x1 as f32, y1 as f32, x2 as f32, y2 as f32, x as f32, y as f32,
         );
-    }
+    });
 }
 
 pub(crate) fn build_ribbon_path(ribbon: &Ribbon) -> Option<Path> {
@@ -210,33 +185,6 @@ pub fn draw_stroke_on_pixmap(
     if let Some(shape) = StrokeShape::of(ink, &[], template, scale, page, marks) {
         shape.draw(&mut pixmap.as_mut(), 0);
     }
-}
-
-/// Points, looks and color of a stroke.
-type Ink<'a> = (&'a [RawSample], StrokeStyle, &'a str);
-
-pub(crate) fn stroke_style(item: &Item) -> Option<Ink<'_>> {
-    let Item::Stroke {
-        tool,
-        color,
-        width,
-        smoothing,
-        points,
-        cut,
-        dashed,
-        ..
-    } = item
-    else {
-        return None;
-    };
-    let style = StrokeStyle {
-        tool: *tool,
-        width: *width,
-        smoothing: smoothing.unwrap_or_default(),
-        cut: *cut,
-        dashed: *dashed,
-    };
-    Some((points, style, color))
 }
 
 /// A stroke, ready to be put on a page or on a band of it.

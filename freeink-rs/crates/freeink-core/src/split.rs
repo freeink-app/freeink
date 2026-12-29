@@ -3,7 +3,7 @@
 
 use crate::hit::shape_line;
 use crate::image_tools::BoxRect;
-use crate::model::{ErasureMask, Item};
+use crate::model::{stroke_style, ErasureMask, Item};
 use crate::runtime::stroke_bounds;
 use freeink_ink::{
     middle_line, outline, InkTool, RawSample, SmoothingLevel, SplinePoint, StrokeStyle,
@@ -251,29 +251,8 @@ fn split(item: &Item, hidden: f64, mut next_id: impl FnMut() -> String) -> Optio
     }
     let line = shape_line(item);
     let shape = line.as_deref().map(pen_line);
-    let (samples, ink, style) = match (item, &shape) {
-        (
-            Item::Stroke {
-                tool,
-                color,
-                width,
-                smoothing,
-                points,
-                cut,
-                dashed,
-                ..
-            },
-            _,
-        ) => {
-            let style = StrokeStyle {
-                tool: *tool,
-                width: *width,
-                smoothing: smoothing.unwrap_or_default(),
-                cut: *cut,
-                dashed: *dashed,
-            };
-            (points, color, style)
-        }
+    let (samples, style, ink) = match (item, &shape) {
+        (Item::Stroke { .. }, _) => stroke_style(item)?,
         (Item::Shape { width, color, .. }, Some(points)) => {
             let style = StrokeStyle {
                 tool: InkTool::Pen,
@@ -282,7 +261,7 @@ fn split(item: &Item, hidden: f64, mut next_id: impl FnMut() -> String) -> Optio
                 cut: SHAPE_ENDS,
                 dashed: false,
             };
-            (points, color, style)
+            (points.as_slice(), style, color.as_str())
         }
         _ => return None,
     };
@@ -354,7 +333,7 @@ fn split(item: &Item, hidden: f64, mut next_id: impl FnMut() -> String) -> Optio
             id: Some(id.take().unwrap_or_else(&mut next_id)),
             ink_version: 2,
             tool: style.tool,
-            color: ink.clone(),
+            color: ink.to_string(),
             width: style.width,
             smoothing: Some(SmoothingLevel::Off), // the points are the smooth line already
             points,
