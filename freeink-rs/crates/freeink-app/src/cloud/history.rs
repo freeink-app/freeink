@@ -106,7 +106,7 @@ pub fn deleted(library: &Path, account: &Account) -> Result<Vec<Deleted>, Error>
 }
 
 /// Lets `work` ask the server, but not write into the library.
-fn reading<T>(
+pub(super) fn reading<T>(
     library: &Path,
     account: &Account,
     stop: &Arc<AtomicBool>,

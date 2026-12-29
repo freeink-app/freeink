@@ -234,6 +234,15 @@ fn options_menu(app: &mut FreeInkApp, ui: &mut egui::Ui, tight: bool) {
             }
             ui.separator();
         }
+        if app.library_path().is_some() {
+            if !app.is_home() && entry(ui, true, Icon::Globe, app.t("Share…"), "").clicked() {
+                open = Some(|app| app.open_share(app.current_note_idx));
+            }
+            if entry(ui, true, Icon::Import, app.t("Open a shared link…"), "").clicked() {
+                open = Some(FreeInkApp::ask_for_link);
+            }
+            ui.separator();
+        }
         let (full, name) = match app.full_screen {
             Some(_) => (Icon::LeaveFullScreen, "Leave full screen"),
             None => (Icon::FullScreen, "Full screen"),

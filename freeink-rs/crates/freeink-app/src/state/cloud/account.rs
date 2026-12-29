@@ -6,6 +6,7 @@ use freeink_sync::Error;
 use std::sync::mpsc::TryRecvError;
 
 use super::{Cloud, FreeInkApp, View};
+use crate::cloud::share::Links;
 use crate::cloud::{self, Account, Working};
 
 pub(super) enum Answer {
@@ -14,6 +15,8 @@ pub(super) enum Answer {
     Password(Result<(), Error>),
     Code(Result<String, Error>),
     Found(Result<Vec<Deleted>, Error>),
+    Links(Result<Links, Error>),
+    Shared(Result<Links, Error>),
     Deleted(Result<(), Error>),
     Off(Result<(), Error>),
 }
@@ -41,7 +44,7 @@ impl FreeInkApp {
         self.t(text)
     }
 
-    fn ask_cloud(&mut self, work: impl FnOnce() -> Answer + Send + 'static) {
+    pub(super) fn ask_cloud(&mut self, work: impl FnOnce() -> Answer + Send + 'static) {
         let (done, asking) = std::sync::mpsc::channel();
         self.cloud.asking = Some(asking);
         self.cloud.error = None;
@@ -83,6 +86,16 @@ impl FreeInkApp {
                 return self.cloud.code = Some(code);
             }
             Answer::Found(Ok(deleted)) => return self.cloud.deleted = Some(deleted),
+            Answer::Links(Ok(links)) => return self.cloud.links = Some(links),
+            Answer::Shared(Ok(links)) => {
+                self.cloud.links = Some(links);
+                let text = "The link shows the note as it is now.";
+                return self.show_toast(self.t(text), None, None);
+            }
+            // A full account can still have its notes on this computer.
+            Answer::Shared(Err(Error::Refused(_, message, _))) => {
+                return self.cloud.error = Some(self.t(&message));
+            }
             Answer::Deleted(Ok(())) => {
                 self.cloud = Cloud {
                     dialog_open: self.cloud.dialog_open,
@@ -97,6 +110,8 @@ impl FreeInkApp {
             | Answer::Password(Err(e))
             | Answer::Code(Err(e))
             | Answer::Found(Err(e))
+            | Answer::Links(Err(e))
+            | Answer::Shared(Err(e))
             | Answer::Deleted(Err(e))
             | Answer::Off(Err(e)) => e,
         };

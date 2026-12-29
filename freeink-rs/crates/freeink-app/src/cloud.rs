@@ -3,6 +3,7 @@
 
 pub mod history;
 pub mod news;
+pub mod share;
 
 use crate::updater::CURRENT_VERSION;
 use freeink_core::{Item, Page};

@@ -3,6 +3,7 @@
 
 mod account;
 pub mod history;
+pub mod share;
 
 use eframe::egui;
 use freeink_core::{Language, Note, WordFile};
@@ -18,6 +19,7 @@ use std::time::{Duration, Instant};
 use super::FreeInkApp;
 use crate::cloud::history::Back;
 use crate::cloud::news::{Heard, Listener};
+use crate::cloud::share::Links;
 use crate::cloud::{self, Account, Changed, Entry, Job, News, Question, Working, Written};
 
 /// So long an open Word file waits: all of its text is sent again after every change.
@@ -40,6 +42,9 @@ pub struct Cloud {
     pub history: Option<history::HistoryWindow>,
     /// Those that can be brought back, once the server told them.
     pub deleted: Option<Vec<Deleted>>,
+    pub links: Option<Links>,
+    pub share: Option<share::ShareWindow>,
+    pub opening: Option<share::OpenWindow>,
     /// What becomes a note next.
     back: Option<Back>,
     /// Until that is done.
@@ -77,6 +82,7 @@ pub enum View {
     Password,
     Code,
     Deleted,
+    Links,
     Delete,
 }
 
@@ -109,6 +115,9 @@ impl Cloud {
             asking: None,
             history: None,
             deleted: None,
+            links: None,
+            share: None,
+            opening: None,
             back: None,
             is_bringing: false,
             working: None,
@@ -154,7 +163,9 @@ impl Cloud {
 
     /// The account is being changed: the window stays open until the answer was seen.
     pub fn is_changing(&self) -> bool {
-        self.is_asking() && ![View::Overview, View::Deleted].contains(&self.view)
+        self.is_asking()
+            && self.share.is_none()
+            && ![View::Overview, View::Deleted, View::Links].contains(&self.view)
     }
 
     /// The account is being deleted.
@@ -249,6 +260,7 @@ impl FreeInkApp {
         self.listen();
         self.take_cloud_news();
         self.take_old_versions();
+        self.take_opened();
         if !self.may_look() {
             return;
         }
