@@ -262,7 +262,7 @@ fn draw_canvas(app: &mut FreeInkApp, ctx: &egui::Context) -> bool {
                 let (id, handle) = app.text_hold(page, pos, (at.x.into(), at.y.into()))?;
                 Some((page, id, handle))
             });
-            // The pointer of a tool that works on the page is drawn at the end, above everything.
+            // The pointer of a tool that works on the page comes at the end, above everything.
             let mut own_cursor = false;
             if resp.hovered() {
                 ctx.set_cursor_icon(match app.tool {
@@ -432,7 +432,7 @@ fn draw_canvas(app: &mut FreeInkApp, ctx: &egui::Context) -> bool {
             if let Some(at) = app.hand_at(ctx).filter(|_| own_cursor) {
                 let own = app.own_tool.filter(|_| app.drawing.is_some());
                 let painter = ui.painter().with_clip_rect(avail);
-                let icon = app.draw_cursor(&painter, own.unwrap_or(app.tool), at);
+                let icon = app.show_cursor(&painter, own.unwrap_or(app.tool), at);
                 ctx.set_cursor_icon(icon);
             }
 
