@@ -10,7 +10,7 @@ use freeink_core::{stroke_bounds, BoxRect, Item, Page, PageTemplate, PAGE_H, PAG
 use freeink_ink::{InkTool, RawSample, StrokeStyle};
 use std::collections::HashSet;
 use std::sync::Arc;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 use tiny_skia::{BlendMode, Pixmap};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -99,6 +99,7 @@ pub(crate) fn stroke_rect(
 }
 
 /// The page and the stroke that is being drawn, each with its own picture.
+#[derive(Clone)]
 pub struct WetDrySurface {
     pub dry: Pixmap,
     /// Allocated on first use: most pages on screen are never drawn on.
@@ -191,9 +192,14 @@ impl WetDrySurface {
     /// stays white.
     pub fn show_pixels(&mut self, width: u32, pixels: &[u8]) {
         self.shown = None;
-        self.dry.fill(tiny_skia::Color::WHITE);
         let rows = self.dry.width() as usize * 4;
         let given = width.max(1) as usize * 4;
+        if rows == given && pixels.len() == self.dry.data().len() {
+            self.dry.data_mut().copy_from_slice(pixels);
+            self.clear_wet();
+            return;
+        }
+        self.dry.fill(tiny_skia::Color::WHITE);
         let shared = rows.min(given);
         let to = self.dry.data_mut().chunks_exact_mut(rows);
         for (to, from) in to.zip(pixels.chunks_exact(given)) {
@@ -259,13 +265,20 @@ impl WetDrySurface {
         let before = drawn;
         while drawn < items.len() {
             // Something is drawn each time, or a page could wait forever.
-            let late = drawn > before && until.is_some_and(|until| Instant::now() > until);
-            if missing == Missing::Nothing && late {
+            let left = until.map(|by| by.saturating_duration_since(Instant::now()));
+            if missing == Missing::Nothing && drawn > before && left == Some(Duration::ZERO) {
                 missing = Missing::Items;
                 break;
             }
-            // With a time limit, only a few before the next look at the clock.
-            let end = until.map_or(items.len(), |_| items.len().min(drawn + AT_ONCE));
+            // Give parallel workers more strokes together while there is time to spare.
+            let end = left.map_or(items.len(), |left| {
+                let batch = if left >= Duration::from_millis(2) {
+                    2 * AT_ONCE
+                } else {
+                    AT_ONCE
+                };
+                items.len().min(drawn + batch)
+            });
             let now = &items[drawn..end];
             let count = draw_first(
                 &mut self.dry,
@@ -275,9 +288,11 @@ impl WetDrySurface {
                 resources,
                 0..high,
             );
-            let rect = |it: &&Arc<Item>| item_rect(it, self.scale, &self.dry, Some(resources));
-            let rects = items[drawn..drawn + count].iter().map(rect);
-            part = rects.fold(part, union);
+            if part != Some(self.full_rect()) {
+                let rect = |it: &&Arc<Item>| item_rect(it, self.scale, &self.dry, Some(resources));
+                let rects = items[drawn..drawn + count].iter().map(rect);
+                part = rects.fold(part, union);
+            }
             drawn += count;
         }
         if missing != Missing::Pdf {

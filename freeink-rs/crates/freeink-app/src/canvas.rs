@@ -4,7 +4,7 @@ use egui::{Color32, Pos2, Rect, Sense, Stroke, Vec2};
 use freeink_core::{line_ink, parse_rgba8, Item, ResizeHandle};
 use freeink_ink::{dashes, outline, InkTool, RawSample, SmoothingLevel, StrokeStyle};
 use freeink_input::{InputSource, PointerEvent, PointerPhase};
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 mod cursor;
 mod gesture;
@@ -127,7 +127,8 @@ fn draw_canvas(app: &mut FreeInkApp, ctx: &egui::Context) -> bool {
                 avail.top() + PAGE_MARGIN + app.pan.y,
             );
             // Whole screen pixels keep the page texture sharp.
-            let snap = |v: f32| (v * ctx.pixels_per_point()).round() / ctx.pixels_per_point();
+            let pixels = ctx.pixels_per_point();
+            let snap = |v: f32| (v * pixels).round() / pixels;
             let rect_of = |app: &FreeInkApp, idx: usize| {
                 let (width, height) = app.page_size(idx);
                 let size = Vec2::new(width as f32, height as f32) * app.zoom;
@@ -253,9 +254,31 @@ fn draw_canvas(app: &mut FreeInkApp, ctx: &egui::Context) -> bool {
                     app.finish_gesture(ctx);
                 }
             }
-            let by = Instant::now() + app.page_time;
+            // Keep three screens of pages, centered on the next frame. Shift the window
+            // instead of growing it: zoomed in, a page takes over 100 MB.
+            let height = avail.height().max(0.);
+            let first = app.page_at(0.);
+            let last = app.page_at(height);
+            let travel = if before.1 == app.zoom {
+                app.pan.y - before.0.y
+            } else {
+                0.
+            };
+            let lead = (-travel).clamp(-height, height);
+            let near = app.page_at(lead - height)..=app.page_at(lead + 2. * height);
+            app.show_word_pages(*near.start()..near.end() + 1);
+            let current = app.current_page_idx;
+            app.views
+                .retain(|idx, _| near.contains(idx) || *idx == current);
             let moving = moved || app.page_turn.is_some();
-            app.prepare_page(ctx, app.current_page_idx, by, moving);
+            // While scrolling, leave time for the texture upload and the next wheel event.
+            let by = Instant::now()
+                + if moving {
+                    app.page_time / 2
+                } else {
+                    app.page_time
+                };
+            let mut drawn = app.prepare_page(ctx, current, by, moving);
             if let Some(buf) = app.live_stroke.as_ref().filter(|_| sampled) {
                 let w_start = Instant::now();
                 let pts = buf.wet_points();
@@ -268,7 +291,7 @@ fn draw_canvas(app: &mut FreeInkApp, ctx: &egui::Context) -> bool {
                 };
                 let tpl = app.current_page().template;
                 if let Some(view) = app.views.get_mut(&app.current_page_idx) {
-                    if let Some(rect) = view.surface.paint_wet(&pts, style, &app.color, tpl) {
+                    if let Some(rect) = view.surface_mut().paint_wet(&pts, style, &app.color, tpl) {
                         view.upload(ctx, rect);
                     }
                 }
@@ -327,15 +350,6 @@ fn draw_canvas(app: &mut FreeInkApp, ctx: &egui::Context) -> bool {
                 }
             }
 
-            // Render the pages in view, get those ready that are less than a screen away, and free
-            // the rest: zoomed in, a page takes over 100 MB.
-            let first = app.page_at(0.);
-            let last = app.page_at(avail.height());
-            let near = app.page_at(-avail.height())..=app.page_at(avail.height() * 2.);
-            app.show_word_pages(*near.start()..near.end() + 1);
-            let current = app.current_page_idx;
-            app.views
-                .retain(|idx, _| near.contains(idx) || *idx == current);
             let painter = ui.painter();
             let shadow = egui::epaint::Shadow {
                 offset: [0, 4],
@@ -343,14 +357,15 @@ fn draw_canvas(app: &mut FreeInkApp, ctx: &egui::Context) -> bool {
                 spread: 1,
                 color: Color32::from_black_alpha(30),
             };
-            let mut drawn = false;
             for idx in first..=last {
-                drawn |= app.prepare_page(ctx, idx, by, moving);
+                if idx != current {
+                    drawn |= app.prepare_page(ctx, idx, by, moving);
+                }
                 let rect = rect_of(app, idx);
                 painter.add(shadow.as_shape(rect, 2.));
                 let view = &app.views[&idx];
                 if let Some(tex) = &view.texture {
-                    let exact = tex.size_vec2() / ctx.pixels_per_point();
+                    let exact = tex.size_vec2() / pixels;
                     let same = (exact - rect.size()).abs().max_elem() < 1.0;
                     painter.image(
                         tex.id(),
@@ -364,7 +379,19 @@ fn draw_canvas(app: &mut FreeInkApp, ctx: &egui::Context) -> bool {
             // something is drawn. A hand that moves the page needs the next one, too.
             is_busy = drawn;
             if app.drawing.is_none() {
-                is_busy = drawn || near.into_iter().any(|i| app.prepare_spare_page(ctx, i));
+                // Start with the nearest page in the direction of travel.
+                let above = (*near.start()..first).rev();
+                let below = last + 1..=*near.end();
+                // Spend more of the frame if the next screen is less than six frames away.
+                let fast = travel.abs() * 6. > height;
+                let by = Instant::now() + Duration::from_millis(if fast { 4 } else { 2 });
+                let spare = |i| i != current && app.prepare_spare_page(ctx, i, by);
+                is_busy = drawn
+                    || if travel > 0. {
+                        above.chain(below).any(spare)
+                    } else {
+                        below.chain(above).any(spare)
+                    };
                 if is_busy {
                     ctx.request_repaint();
                 }

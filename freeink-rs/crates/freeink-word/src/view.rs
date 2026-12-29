@@ -245,6 +245,10 @@ impl View {
         }
     }
 
+    pub fn shows(&self, pages: &BTreeSet<usize>) -> bool {
+        pages.is_subset(&self.shown)
+    }
+
     /// Makes the content of these pages ready. Returns whether some of it was not.
     pub fn show(
         &mut self,
@@ -253,7 +257,7 @@ impl View {
     ) -> Result<bool, WordError> {
         let count = self.list.pages.len();
         let pages: BTreeSet<_> = pages.into_iter().filter(|p| *p < count).collect();
-        if pages.is_subset(&self.shown) {
+        if self.shows(&pages) {
             return Ok(false);
         }
         let _scope = self.store.enter();

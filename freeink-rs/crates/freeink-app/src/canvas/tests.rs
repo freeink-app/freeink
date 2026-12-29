@@ -141,7 +141,10 @@ fn long_notes_scroll_through_every_page() {
     };
     let at = |dx| egui::pos2(830. + dx, y);
     frame(&mut app, vec![Event::PointerMoved(at(0.))]);
+    let texture = |app: &FreeInkApp, idx| app.views[&idx].texture.as_ref().unwrap().id();
+    assert_eq!(texture(&app, 3), texture(&app, 4));
     frame(&mut app, vec![press(at(0.), true)]);
+    assert_ne!(texture(&app, 3), texture(&app, 4));
     for i in 1..6 {
         frame(&mut app, vec![Event::PointerMoved(at(i as f32 * 8.))]);
     }
@@ -150,6 +153,8 @@ fn long_notes_scroll_through_every_page() {
         .filter(|&i| !app.current_note().pages[i].items.is_empty())
         .collect();
     assert_eq!(inked, [4]);
+    assert!(app.views[&3].surface.shows(&app.current_note().pages[3]));
+    assert!(app.views[&3].surface.dry.data() != app.views[&4].surface.dry.data());
 
     // Scrolling on after the last page adds one, but not after an empty page.
     let scroll = |app: &mut FreeInkApp, y| {
@@ -1038,4 +1043,65 @@ fn a_page_area_without_room_ends_nothing() {
         !app.export_modal.open,
         "an export of a note that nobody sees"
     );
+}
+
+#[test]
+fn wheel_crosses_blank_pages_without_backtracking_or_uploading_more_paper() {
+    use egui::{pos2, vec2, Event, MouseWheelUnit, RawInput};
+    let mut app = app();
+    let mut note = Note::new("n".into(), "wheel", PageTemplate::Ruled, 1);
+    note.pages.resize(10, Page::new(PageTemplate::Ruled));
+    app.add_note(note);
+    let ctx = egui::Context::default();
+    crate::ui::configure(&ctx, &app.resources);
+    let mut time = 0.;
+    let mut frame = |app: &mut FreeInkApp, lines: f32, dt: f64| {
+        time += dt;
+        let mut events = vec![Event::PointerMoved(pos2(720., 500.))];
+        if lines != 0. {
+            events.push(Event::MouseWheel {
+                unit: MouseWheelUnit::Line,
+                delta: vec2(0., lines),
+                modifiers: Default::default(),
+            });
+        }
+        let input = RawInput {
+            time: Some(time),
+            screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(1420., 920.))),
+            events,
+            ..Default::default()
+        };
+        let before = app.pan.y;
+        let _ = ctx.run(input, |ctx| app.draw_workspace(ctx));
+        app.pan.y - before
+    };
+    let tick = 1. / 60.;
+    frame(&mut app, 0., tick);
+    let paper = app.views[&0].texture.as_ref().unwrap().id();
+    for i in 0..140 {
+        let step = frame(&mut app, -1., if i % 27 == 0 { 0.09 } else { tick });
+        assert!((-80.0..0.).contains(&step), "frame {i} moved {step}");
+        let ahead = app.page_at(2. * app.view_size.y - step);
+        assert!(app.views.contains_key(&ahead));
+        for view in app.views.values() {
+            assert_eq!(view.texture.as_ref().unwrap().id(), paper);
+        }
+    }
+    assert!(app.current_page_idx >= 5);
+    for _ in 0..4 {
+        assert!(frame(&mut app, 0., tick) <= 0.);
+    }
+    // One reverse tick immediately followed by a forward tick must not jerk the page back.
+    assert!(frame(&mut app, 1., tick) <= 0.);
+    assert!(frame(&mut app, -1., tick) <= 0.);
+    for _ in 0..30 {
+        assert!(frame(&mut app, 0., tick) <= 0.);
+    }
+    assert!((app.pan.y + 5600.).abs() < 0.1);
+    // A deliberate change of direction still travels the full distance.
+    frame(&mut app, 1., tick);
+    for _ in 0..30 {
+        frame(&mut app, 0., tick);
+    }
+    assert!((app.pan.y + 5560.).abs() < 0.1);
 }

@@ -268,7 +268,7 @@ impl FreeInkApp {
             if drawn {
                 continue; // it is there already
             }
-            let part = view.surface.commit_stroke(&item, PageTemplate::Blank);
+            let part = view.surface_mut().commit_stroke(&item, PageTemplate::Blank);
             view.changed = match (view.changed, part) {
                 (Some(a), Some(b)) => Some(a.union(b)),
                 (a, b) => a.or(b),
@@ -282,7 +282,7 @@ impl FreeInkApp {
     /// Makes the pages in view and those of the list in the sidebar ready.
     pub fn show_word_pages(&mut self, pages: Range<usize>) {
         // While ink is erased or moved, its page must stay as it is.
-        if self.drawing.is_some() {
+        if self.word.is_none() || self.drawing.is_some() {
             return;
         }
         let pages: BTreeSet<_> = pages.chain(self.thumbs.shown.clone()).collect();
@@ -291,16 +291,27 @@ impl FreeInkApp {
             let lines = |page| !pages.contains(&page) && w.is_changed(page);
             (0..w.known.len()).any(lines)
         };
-        if self.word.as_ref().is_some_and(away) {
+        if self
+            .word
+            .as_ref()
+            .is_some_and(|w| w.ink_due.is_some() && away(w))
+        {
             self.write_drawn_ink();
         }
         let Some(word) = &mut self.word else {
             return;
         };
         let session = &mut word.session;
+        // Avoid spawning and joining a large-stack thread on every scroll frame.
+        if session.view().is_none_or(|view| view.shows(&pages)) {
+            return;
+        }
         match guarded(|| session.show(pages)) {
             Ok(false) => {}
-            Ok(true) => word.read_pages(),
+            Ok(true) => {
+                word.read_pages();
+                self.layout.take();
+            }
             Err(error) => self.word_failed(&error),
         }
     }
@@ -322,8 +333,8 @@ impl FreeInkApp {
         let new = || PageView::new(scale);
         let view = self.views.entry(idx).or_insert_with(new);
         if view.texture.is_none() && in_view {
-            view.surface.resize(scale, size);
-            view.surface.show_pixels(1, &[]);
+            view.surface_mut().resize(scale, size);
+            view.surface_mut().show_pixels(1, &[]);
             view.upload(ctx, view.surface.full_rect());
         }
         if let Some(part) = view.changed.take().filter(|_| view.texture.is_some()) {
@@ -381,11 +392,12 @@ impl FreeInkApp {
             if page.width == 0 {
                 continue; // the engine could not draw it
             }
-            view.surface.resize(scale, size);
-            view.surface.show_pixels(page.width, &page.pixels);
-            view.surface.draw_over(&ink, &mut self.resources);
+            let surface = view.surface_mut();
+            surface.resize(scale, size);
+            surface.show_pixels(page.width, &page.pixels);
+            surface.draw_over(&ink, &mut self.resources);
             let drawn = drawn.unwrap_or_default();
-            view.surface.draw_over(&drawn, &mut self.resources);
+            surface.draw_over(&drawn, &mut self.resources);
             view.changed = None;
             view.upload(ctx, view.surface.full_rect());
         }

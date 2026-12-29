@@ -222,7 +222,8 @@ fn prepare(app: &mut FreeInkApp, ctx: &egui::Context, pages: std::ops::Range<usi
     let until = Instant::now() + Duration::from_millis(8);
     // The pages of a PDF come in the opposite order: the last one that was asked for is first.
     for idx in pages.rev() {
-        if app.prepare_spare_page(ctx, idx) {
+        let by = until.min(Instant::now() + Duration::from_millis(4));
+        if app.prepare_spare_page(ctx, idx, by) {
             ctx.request_repaint();
         }
         if Instant::now() > until {

@@ -212,7 +212,7 @@ impl FreeInkApp {
         // A page that was drawn only in part comes with the new items when it is shown next.
         if let Some(view) = view.and_then(|view| (!view.finish()).then_some(view)) {
             for item in &items {
-                if let Some(rect) = view.surface.commit_stroke(item, tpl) {
+                if let Some(rect) = view.surface_mut().commit_stroke(item, tpl) {
                     view.upload(ctx, rect);
                 }
             }

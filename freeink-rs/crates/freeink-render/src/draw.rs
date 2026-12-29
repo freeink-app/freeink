@@ -161,26 +161,24 @@ pub(crate) fn draw_page_background(
         draw_paper_template(pixmap, page.template, scale);
         return true;
     };
-    pixmap.fill(Color::WHITE);
     let (w, h) = (pixmap.width(), pixmap.height());
     let (picture, done) = resources.pdfs.get(pdf, w, h, wait);
+    if let Some(p) = picture.filter(|p| (p.width(), p.height()) == (w, h) && pdf.parts.is_empty()) {
+        pixmap.data_mut().copy_from_slice(p.data());
+        return done;
+    }
+    pixmap.fill(Color::WHITE);
     if let Some(p) = picture {
-        if !pdf.parts.is_empty() && (p.width(), p.height()) == (w, h) {
+        if (p.width(), p.height()) == (w, h) {
             arrange(p, &pdf.parts, pixmap);
         } else {
-            if (p.width(), p.height()) == (w, h) {
-                pixmap.data_mut().copy_from_slice(p.data());
-            } else {
-                let tf = Transform::from_scale(
-                    w as f32 / p.width() as f32,
-                    h as f32 / p.height() as f32,
-                );
-                let paint = PixmapPaint {
-                    quality: FilterQuality::Bilinear,
-                    ..PixmapPaint::default()
-                };
-                pixmap.draw_pixmap(0, 0, p.as_ref(), &paint, tf, None);
-            }
+            let tf =
+                Transform::from_scale(w as f32 / p.width() as f32, h as f32 / p.height() as f32);
+            let paint = PixmapPaint {
+                quality: FilterQuality::Bilinear,
+                ..PixmapPaint::default()
+            };
+            pixmap.draw_pixmap(0, 0, p.as_ref(), &paint, tf, None);
             if !pdf.parts.is_empty() {
                 arrange(&pixmap.clone(), &pdf.parts, pixmap);
             }

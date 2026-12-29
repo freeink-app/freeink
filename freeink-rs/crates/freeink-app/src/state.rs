@@ -235,6 +235,7 @@ pub struct FreeInkApp {
     /// How long a frame draws pages that come into view. With none, as in some tests, they come in
     /// as many steps as on the slowest computer.
     pub page_time: Duration,
+    layout: std::cell::OnceCell<pages::PageLayout>,
     pub page_turn: Option<PageTurn>,
     pub glide: pages::Glide,
     /// All pages at once instead of the page area.
@@ -541,6 +542,7 @@ impl FreeInkApp {
             zoom: 1.0,
             zoomed_at: now,
             page_time: Duration::from_millis(8),
+            layout: Default::default(),
             page_turn: None,
             glide: Default::default(),
             overview: None,
@@ -725,6 +727,7 @@ impl FreeInkApp {
     }
 
     pub fn current_note_mut(&mut self) -> &mut Note {
+        self.layout.take();
         if let Some(word) = &mut self.word {
             return &mut word.note;
         }
