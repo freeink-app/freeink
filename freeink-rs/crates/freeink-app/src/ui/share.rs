@@ -222,7 +222,7 @@ pub fn draw_open_link(app: &mut FreeInkApp, ctx: &egui::Context) {
         ui.add_space(14.);
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
             let is_ready = address.is_some() && !window.is_working();
-            let button = ui.add_enabled(is_ready, primary(app.t("Open")));
+            let button = ui.add_enabled(is_ready, primary(app.t("Open note")));
             let enter = line.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
             open = button.clicked() || enter && is_ready;
             done = ui.add(secondary(app.t("Cancel"))).clicked();

@@ -896,6 +896,7 @@ pub fn tr(lang: Language, key: &str) -> String {
         }
         "You do not share any notes." => "Bạn chưa chia sẻ ghi chú nào.",
         "Not on this computer" => "Không có trên máy này",
+        "Open note" => "Mở ghi chú",
         "Open a shared link" => "Mở liên kết chia sẻ",
         "Open a shared link…" => "Mở liên kết chia sẻ…",
         "Paste the link that somebody sent you. You get a copy of the note, and nobody sees what you write in it." => {
