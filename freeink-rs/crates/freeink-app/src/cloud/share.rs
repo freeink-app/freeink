@@ -1,6 +1,6 @@
 //! Links to a copy of a note: made and ended by whoever wrote it, and opened by anybody who has one.
 
-use super::history::reading;
+use super::history::{reading, NOT_READY};
 use super::{failed, Account, Net};
 use freeink_core::{check_files, validate_page, Note, NoteFiles, WordFile, LIMITS};
 use freeink_sync::client::Library;
@@ -54,7 +54,7 @@ pub fn share(
     reading(library, account, stop, |client| {
         // Right after somebody signed in, the library is not ready for the cloud.
         if client.library.local(note)?.is_none() {
-            return Err(failed("Your notes are on their way…"));
+            return Err(failed(NOT_READY));
         }
         client.share(note, link, days, tell)
     })?;

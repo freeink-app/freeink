@@ -806,6 +806,19 @@ fn a_link_gives_somebody_without_an_account_their_own_copy() {
     let data = page.pdf.as_ref().unwrap().data.as_ref().unwrap();
     assert_eq!(**data, pdf);
 
+    // A Word file.
+    first.app.cloud.close_share();
+    let word = crate::canvas::word_tests::word_file("<w:p><w:r><w:t>old</w:t></w:r></w:p>");
+    first.app.add_word(&word).unwrap();
+    let link = first.share();
+    assert_eq!(friend.open_link(&link), None);
+    let bytes = |c: &Computer| c.app.library_note().word.as_ref()?.data.clone();
+    assert!(friend.app.word.is_some() && bytes(&friend) == bytes(&first));
+    first.app.cloud.close_share();
+    first.app.delete_note(first.app.current_note_idx);
+    let slides_note = first.app.notes.iter().position(|n| n.title == "slides");
+    assert!(first.app.switch_note(slides_note.unwrap()));
+
     // Nothing is behind it when its note is deleted, although the server never had that note.
     first.app.cloud.close_share();
     first.app.delete_note(first.app.current_note_idx);

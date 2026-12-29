@@ -62,9 +62,13 @@ pub(super) fn is_docx(path: &Path) -> bool {
 }
 
 impl WordDoc {
-    /// Gives a note this file, and as many blank pages.
+    /// Gives a note this file, and as many blank pages. Those that stay keep their ids.
     fn put_in(&self, note: &mut Note, file: Vec<u8>) {
-        note.pages = vec![Page::new(PageTemplate::Blank); self.note.pages.len()];
+        let count = self.note.pages.len();
+        note.pages.resize(count, Page::new(PageTemplate::Blank));
+        for page in &mut note.pages {
+            page.id.get_or_insert_with(new_id);
+        }
         note.word = Some(WordFile {
             file: new_id(),
             data: Some(Arc::new(file)),

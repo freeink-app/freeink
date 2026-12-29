@@ -920,6 +920,9 @@ pub fn tr(lang: Language, key: &str) -> String {
         "The link shows the note as it is now." => {
             "Liên kết đang hiện ghi chú như bây giờ."
         }
+        "This note is not ready for the cloud yet. Try again in a moment." => {
+            "Ghi chú này chưa sẵn sàng để gửi. Hãy thử lại sau giây lát."
+        }
         "This server cannot share notes." => "Máy chủ này chưa hỗ trợ chia sẻ ghi chú.",
         "This link has ended" => "Liên kết này đã hết hạn",
         "This note is deleted" => "Ghi chú này đã bị xóa",
