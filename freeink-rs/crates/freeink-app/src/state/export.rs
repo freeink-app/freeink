@@ -155,18 +155,7 @@ impl FreeInkApp {
                 )
                 .and_then(|bytes| write_atomic(&path, &bytes))
                 {
-                    Ok(()) => {
-                        let name = path
-                            .file_name()
-                            .and_then(|s| s.to_str())
-                            .unwrap_or("export.pdf");
-                        self.export_modal.open = false;
-                        self.show_toast(
-                            self.tf("Exported \"{file}\"", "file", name),
-                            Some(path.clone()),
-                            Some(path),
-                        );
-                    }
+                    Ok(()) => self.exported(path),
                     Err(e) => self.show_toast(e.to_string(), None, None),
                 }
             }
@@ -203,18 +192,7 @@ impl FreeInkApp {
                     match render_page_export(&note.pages[i], scale, bg, fmt, &mut self.resources)
                         .and_then(|b| write_atomic(&path, &b).map_err(|e| e.to_string()))
                     {
-                        Ok(()) => {
-                            let name = path
-                                .file_name()
-                                .and_then(|s| s.to_str())
-                                .unwrap_or("page.png");
-                            self.export_modal.open = false;
-                            self.show_toast(
-                                self.tf("Exported \"{file}\"", "file", name),
-                                Some(path.clone()),
-                                Some(path),
-                            );
-                        }
+                        Ok(()) => self.exported(path),
                         Err(e) => self.show_toast(e, None, None),
                     }
                 } else {
@@ -242,6 +220,13 @@ impl FreeInkApp {
                 }
             }
         }
+    }
+
+    fn exported(&mut self, path: PathBuf) {
+        let name = path.file_name().unwrap_or_default().to_string_lossy();
+        let message = self.tf("Exported \"{file}\"", "file", name);
+        self.export_modal.open = false;
+        self.show_toast(message, Some(path.clone()), Some(path));
     }
 }
 

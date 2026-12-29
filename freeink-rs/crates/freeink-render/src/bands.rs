@@ -1,9 +1,9 @@
 //! Many strokes at once: each processor core draws one band of the page.
 
-use crate::draw::{stroke_style, StrokeShape};
+use crate::draw::StrokeShape;
 use crate::eraser::EraserMarks;
 use crate::surface::stroke_rect;
-use freeink_core::{Item, PageTemplate};
+use freeink_core::{stroke_style, Item, PageTemplate};
 use rayon::current_num_threads;
 use rayon::prelude::*;
 use std::ops::Range;

@@ -3,6 +3,7 @@
 use super::{
     clamp, dist, InkTool, Point2, RawSample, Ribbon, SplinePoint, StrokeStyle, MAX_RIBBON_SAMPLES,
 };
+use std::f64::consts::PI;
 
 /// Expressive non-linear pressure + tilt width mapping anchored at p=0.5 -> 1.0x.
 pub fn width_at(points: &[RawSample], index: usize, style: &StrokeStyle) -> f64 {
@@ -393,4 +394,36 @@ pub(crate) fn build_ribbons(samples: &[SplinePoint]) -> Vec<Ribbon> {
         ribbons.push(make_ribbon(&run));
     }
     ribbons
+}
+
+/// The round end of a strip as Bézier curves: two control points and the end of each.
+pub fn arc_curves(cx: f64, cy: f64, r: f64, a0: f64, a1: f64, mut curve: impl FnMut([f64; 6])) {
+    let mut delta = a1 - a0;
+    while delta > 0.0 {
+        delta -= 2.0 * PI;
+    }
+    while delta <= -2.0 * PI {
+        delta += 2.0 * PI;
+    }
+    if delta.abs() < 1e-4 {
+        return;
+    }
+    let steps = (delta.abs() / (PI * 0.5)).ceil().max(1.0) as usize;
+    let step = delta / steps as f64;
+    let k = (4.0 / 3.0) * (step * 0.25).tan();
+    for i in 0..steps {
+        let t0 = a0 + i as f64 * step;
+        let t1 = t0 + step;
+        let (sin0, cos0) = t0.sin_cos();
+        let (sin1, cos1) = t1.sin_cos();
+        let x0 = cx + r * cos0;
+        let y0 = cy + r * sin0;
+        let x3 = cx + r * cos1;
+        let y3 = cy + r * sin1;
+        let c1x = x0 - k * r * sin0;
+        let c1y = y0 + k * r * cos0;
+        let c2x = x3 + k * r * sin1;
+        let c2y = y3 - k * r * cos1;
+        curve([c1x, c1y, c2x, c2y, x3, y3]);
+    }
 }

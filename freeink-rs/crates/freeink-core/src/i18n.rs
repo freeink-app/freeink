@@ -65,9 +65,6 @@ pub fn tr(lang: Language, key: &str) -> String {
         "Move to folder" => "Chuyển vào thư mục",
         "Remove from folder" => "Đưa ra khỏi thư mục",
         "Delete folder (keep notes)" => "Xóa thư mục (giữ lại ghi chú)",
-        "Along the ruler or with Shift: a straight line" => {
-            "Vẽ theo thước hoặc giữ Shift để vẽ đường thẳng"
-        }
         "Open tabs" => "Đang mở",
         "Settings" => "Cài đặt",
         "Settings…" => "Cài đặt…",
@@ -690,10 +687,6 @@ pub fn tr(lang: Language, key: &str) -> String {
         "Invalid release metadata" => "Không đọc được thông tin bản cập nhật",
         "Download failed" => "Tải xuống thất bại",
         "Downloaded file is empty" => "Tệp tải về bị trống",
-        "Downloaded archive is corrupted" => "Tệp tải về bị hỏng",
-        "Downloaded file is not a valid Windows executable" => {
-            "Tệp tải về không phải là ứng dụng Windows hợp lệ"
-        }
         "{count} notes moved from the old FreeInk" => "Đã chuyển {count} ghi chú từ FreeInk cũ",
         "{count} notes copied from the other FreeInk on this computer. What you write from now on is only here." => {
             "Đã chép {count} ghi chú từ phiên bản FreeInk khác trên máy này. Từ giờ, những gì bạn viết sẽ chỉ lưu ở đây."
@@ -756,8 +749,8 @@ pub fn tr(lang: Language, key: &str) -> String {
         "A user name has 3 to 64 letters without accents, digits or . _ - @ +" => {
             "Tên người dùng gồm 3 đến 64 ký tự: chữ không dấu, số hoặc . _ - @ +"
         }
-        "Too many requests. Try again in a minute" => {
-            "Bạn thử quá nhiều lần. Vui lòng chờ một phút rồi thử lại"
+        "Too many requests. Try again in some minutes" => {
+            "Bạn thử quá nhiều lần. Vui lòng chờ vài phút rồi thử lại"
         }
         "There is no such device" => "Không tìm thấy thiết bị này",
         "Sign in again" => "Vui lòng đăng nhập lại",
