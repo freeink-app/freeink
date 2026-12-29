@@ -121,11 +121,11 @@ jobs:
           path: print-window
           retention-days: 7
 
-  # A version on main that nobody has yet is published as soon as everything above has passed.
+  # Publishes a version on main that nobody has yet. It does not wait for the jobs above: they passed
+  # in the pull request, and rust-release.yml tests on Windows and Mac again before it publishes.
   release:
     name: Publish a new version
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [check-and-test, print-window]
     runs-on: ubuntu-latest
     permissions:
       contents: read
