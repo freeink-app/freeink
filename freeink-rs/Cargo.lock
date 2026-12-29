@@ -52,6 +52,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ee2b2e91eb5db869ce567ad25f44ac14e1e3d1017d9866214b4314c108909860"
 dependencies = [
  "cfg-if",
+ "getrandom 0.3.4",
  "getrandom 0.4.4",
  "once_cell",
  "serde",
@@ -1693,7 +1694,7 @@ dependencies = [
 
 [[package]]
 name = "freeink-app"
-version = "1.33.0"
+version = "1.33.1"
 dependencies = [
  "arboard",
  "eframe",
@@ -1730,7 +1731,7 @@ dependencies = [
 
 [[package]]
 name = "freeink-core"
-version = "1.33.0"
+version = "1.33.1"
 dependencies = [
  "base64 0.22.1",
  "freeink-ink",
@@ -1742,7 +1743,7 @@ dependencies = [
 
 [[package]]
 name = "freeink-ink"
-version = "1.33.0"
+version = "1.33.1"
 dependencies = [
  "serde",
  "serde_json",
@@ -1750,7 +1751,7 @@ dependencies = [
 
 [[package]]
 name = "freeink-input"
-version = "1.33.0"
+version = "1.33.1"
 dependencies = [
  "block2 0.6.2",
  "freeink-ink",
@@ -1763,7 +1764,7 @@ dependencies = [
 
 [[package]]
 name = "freeink-io"
-version = "1.33.0"
+version = "1.33.1"
 dependencies = [
  "base64 0.22.1",
  "directories",
@@ -1787,8 +1788,8 @@ dependencies = [
 
 [[package]]
 name = "freeink-library"
-version = "0.4.1"
-source = "git+https://github.com/freeink-app/freeink-cloud?rev=68ffc43912eb687e6276237860f2b4a832e5d864#68ffc43912eb687e6276237860f2b4a832e5d864"
+version = "0.6.2"
+source = "git+https://github.com/freeink-app/freeink-cloud?rev=165cbc8d0fd61103d9ee66a489ec6c9942bc9437#165cbc8d0fd61103d9ee66a489ec6c9942bc9437"
 dependencies = [
  "freeink-sync",
  "rusqlite",
@@ -1798,7 +1799,7 @@ dependencies = [
 
 [[package]]
 name = "freeink-render"
-version = "1.33.0"
+version = "1.33.1"
 dependencies = [
  "base64 0.22.1",
  "cosmic-text",
@@ -1813,8 +1814,8 @@ dependencies = [
 
 [[package]]
 name = "freeink-sync"
-version = "0.4.1"
-source = "git+https://github.com/freeink-app/freeink-cloud?rev=68ffc43912eb687e6276237860f2b4a832e5d864#68ffc43912eb687e6276237860f2b4a832e5d864"
+version = "0.6.2"
+source = "git+https://github.com/freeink-app/freeink-cloud?rev=165cbc8d0fd61103d9ee66a489ec6c9942bc9437#165cbc8d0fd61103d9ee66a489ec6c9942bc9437"
 dependencies = [
  "argon2",
  "base64 0.23.1",
@@ -1831,7 +1832,7 @@ dependencies = [
 
 [[package]]
 name = "freeink-word"
-version = "1.33.0"
+version = "1.33.1"
 dependencies = [
  "betteroffice-docx-edit",
  "betteroffice-docx-layout",
@@ -4650,7 +4651,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "32497e9a4c7b38532efcdebeef879707aa9f794296a4f0244f6f69e9bc8574bd"
 dependencies = [
  "fastrand",
- "getrandom 0.4.4",
+ "getrandom 0.3.4",
  "once_cell",
  "rustix 1.1.7",
  "windows-sys 0.59.0",

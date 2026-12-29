@@ -1,6 +1,12 @@
-# FreeInk 1.33.0
+# FreeInk 1.33.1
 
 [Tiếng Việt](#tiếng-việt) · [All versions](https://freeink.huythedev.com/changelog.html) · [How to update](https://freeink.huythedev.com/upgrade.html)
+
+## Fixed in 1.33.1: safer sync with FreeInk Cloud
+
+- **Deleting a page while you change another one:** FreeInk now always remembers how the other page was before. It needs that to put your writing together with what another computer wrote on the same page.
+- **Deleting more than 1000 pages of a note at once** now reaches your other computers, also if FreeInk is closed halfway.
+- Without FreeInk Cloud, nothing changes for you.
 
 ## New in 1.33: sort pages and notes by dragging
 
@@ -87,17 +93,23 @@ Good to know: FreeInk 1.10.0 and older show texts in the usual font. Highlights 
 
 | Your setup | What to do |
 | --- | --- |
-| New on Windows 10/11 x64 | Install `FreeInk-1.33.0-setup.exe`. |
-| Windows, without installing | Open `FreeInk-1.33.0-rust-windows-x64.exe` directly. |
+| New on Windows 10/11 x64 | Install `FreeInk-1.33.1-setup.exe`. |
+| Windows, without installing | Open `FreeInk-1.33.1-rust-windows-x64.exe` directly. |
 | FreeInk 1.0.1 or older on Windows | Choose **Updates → Download update → Restart to update** in the old app to copy your notes. |
-| FreeInk 1.0.1 or older from an MSI | [Back up your notes](https://freeink.huythedev.com/upgrade.html#manual), install `FreeInk-1.33.0-setup.exe` and open your backup. |
-| Apple silicon Mac | Open `FreeInk-1.33.0-rust-macos-arm64.dmg` and drag FreeInk to Applications. Notes from 1.0.1 or older: [back them up](https://freeink.huythedev.com/upgrade.html#manual) first. |
+| FreeInk 1.0.1 or older from an MSI | [Back up your notes](https://freeink.huythedev.com/upgrade.html#manual), install `FreeInk-1.33.1-setup.exe` and open your backup. |
+| Apple silicon Mac | Open `FreeInk-1.33.1-rust-macos-arm64.dmg` and drag FreeInk to Applications. Notes from 1.0.1 or older: [back them up](https://freeink.huythedev.com/upgrade.html#manual) first. |
 | Intel Mac | Use the [1.0.1 universal build](https://github.com/freeink-app/freeink/releases/tag/v1.0.1). |
 | Native 1.0.2 or newer | Check **••• → Updates** or wait for the automatic update. |
 
 Your computer may warn you the first time: [this is what to click](https://freeink.huythedev.com/guide.html#install). FreeInk cannot open PDFs over 300 MB. PDF text export does not support emoji.
 
 ## Tiếng Việt
+
+**Đã sửa trong 1.33.1: đồng bộ với FreeInk Cloud an toàn hơn**
+
+- **Xóa một trang trong lúc đang sửa trang khác:** FreeInk giờ luôn nhớ trang kia trước đó ra sao. Nhờ vậy, app gộp đúng nét viết của bạn với những gì máy khác viết trên cùng trang.
+- **Xóa hơn 1000 trang của một ghi chú cùng lúc** giờ sang đủ các máy khác, kể cả khi FreeInk bị đóng giữa chừng.
+- Nếu bạn không dùng FreeInk Cloud thì không có gì thay đổi.
 
 **Mới trong 1.33: kéo để sắp xếp trang và ghi chú**
 
