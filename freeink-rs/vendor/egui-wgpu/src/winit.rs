@@ -6,7 +6,15 @@ use crate::{renderer, RenderState, SurfaceErrorAction, WgpuConfiguration};
 use egui::{Context, Event, UserData, ViewportId, ViewportIdMap, ViewportIdSet};
 use std::{num::NonZeroU32, sync::Arc};
 
+/// FreeInk: for so long after a new size, frames are not fetched ahead. While somebody drags the
+/// edge of the window, each of them would be thrown away.
+const RESIZING: std::time::Duration = std::time::Duration::from_millis(500);
+
 struct SurfaceState {
+    /// FreeInk: what the next frame is painted on, see the end of `paint_and_update_textures`.
+    /// It has to go before the surface does.
+    next_frame: Option<wgpu::SurfaceTexture>,
+    resized: Option<web_time::Instant>,
     surface: wgpu::Surface<'static>,
     alpha_mode: wgpu::CompositeAlphaMode,
     width: u32,
@@ -229,6 +237,8 @@ impl Painter {
         self.surfaces.insert(
             viewport_id,
             SurfaceState {
+                next_frame: None,
+                resized: None,
                 surface,
                 width: size.width,
                 height: size.height,
@@ -337,7 +347,15 @@ impl Painter {
     ) {
         profiling::function_scope!();
 
-        if self.surfaces.contains_key(&viewport_id) {
+        if let Some(surface_state) = self.surfaces.get_mut(&viewport_id) {
+            surface_state.resized = Some(web_time::Instant::now());
+            // FreeInk: Direct3D counts a frame that never gets to the screen as still on its way,
+            // and would wait a second for it. So the fetched one is painted in the old size.
+            if surface_state.next_frame.is_some() {
+                surface_state.width = width_in_pixels.get();
+                surface_state.height = height_in_pixels.get();
+                return;
+            }
             self.resize_and_generate_depth_texture_view_and_msaa_view(
                 viewport_id,
                 width_in_pixels,
@@ -371,7 +389,7 @@ impl Painter {
         let Some(render_state) = self.render_state.as_mut() else {
             return vsync_sec;
         };
-        let Some(surface_state) = self.surfaces.get(&viewport_id) else {
+        let Some(surface_state) = self.surfaces.get_mut(&viewport_id) else {
             return vsync_sec;
         };
 
@@ -382,9 +400,16 @@ impl Painter {
                     label: Some("encoder"),
                 });
 
+        // FreeInk: the window can have another size since this frame was fetched.
+        let next_frame = surface_state.next_frame.take();
+        let size_in_pixels = match &next_frame {
+            Some(frame) => [frame.texture.width(), frame.texture.height()],
+            None => [surface_state.width, surface_state.height],
+        };
+
         // Upload all resources for the GPU.
         let screen_descriptor = renderer::ScreenDescriptor {
-            size_in_pixels: [surface_state.width, surface_state.height],
+            size_in_pixels,
             pixels_per_point,
         };
 
@@ -412,7 +437,8 @@ impl Painter {
             profiling::scope!("get_current_texture");
             // This is what vsync-waiting happens on my Mac.
             let start = web_time::Instant::now();
-            let output_frame = surface_state.surface.get_current_texture();
+            let output_frame =
+                next_frame.map_or_else(|| surface_state.surface.get_current_texture(), Ok);
             vsync_sec += start.elapsed().as_secs_f32();
             output_frame
         };
@@ -547,6 +573,26 @@ impl Painter {
             // wgpu doesn't document where vsync can happen. Maybe here?
             let start = web_time::Instant::now();
             output_frame.present();
+
+            // FreeInk: wait here until the screen can take another frame, not in the middle of the
+            // next one. What the pen does meanwhile is then still in that frame.
+            if size_in_pixels != [surface_state.width, surface_state.height] {
+                let width = NonZeroU32::new(surface_state.width);
+                let height = NonZeroU32::new(surface_state.height);
+                if let (Some(width), Some(height)) = (width, height) {
+                    self.resize_and_generate_depth_texture_view_and_msaa_view(
+                        viewport_id,
+                        width,
+                        height,
+                    );
+                    self.context.request_repaint_of(viewport_id);
+                }
+            } else if surface_state
+                .resized
+                .is_none_or(|since| since.elapsed() > RESIZING)
+            {
+                surface_state.next_frame = surface_state.surface.get_current_texture().ok();
+            }
             vsync_sec += start.elapsed().as_secs_f32();
         }
 

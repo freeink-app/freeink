@@ -68,6 +68,44 @@ fn long_notes_scroll_through_every_page() {
     let end = app.pan.y;
     (0..3).for_each(|_| frame(&mut app, vec![]));
     assert_eq!(app.pan.y, end);
+    // The page glides to where a notch of the wheel takes it, but follows a touchpad at once.
+    let wheel = |unit, y| Event::MouseWheel {
+        unit,
+        delta: Vec2::new(0., y),
+        modifiers: Default::default(),
+    };
+    let notch = || vec![wheel(MouseWheelUnit::Line, -1.)];
+    frame(&mut app, notch());
+    let first = end - app.pan.y;
+    assert!((5. ..30.).contains(&first), "{first}");
+    frame(&mut app, notch());
+    (0..30).for_each(|_| frame(&mut app, vec![]));
+    let gone = |app: &FreeInkApp| ((end - app.pan.y) * 10.).round() / 10.;
+    assert_eq!(gone(&app), 80.);
+    frame(&mut app, vec![wheel(MouseWheelUnit::Point, 25.)]);
+    assert_eq!(gone(&app), 55.);
+    #[cfg(windows)]
+    {
+        frame(&mut app, vec![wheel(MouseWheelUnit::Line, 0.5)]);
+        frame(&mut app, vec![wheel(MouseWheelUnit::Line, -0.5)]);
+        assert_eq!(gone(&app), 55.);
+    }
+    // It stops when somebody takes hold of the page, or goes elsewhere.
+    frame(&mut app, notch());
+    let press = |pressed| Event::PointerButton {
+        pos: over_page,
+        button: PointerButton::Middle,
+        pressed,
+        modifiers: Default::default(),
+    };
+    let stopped = app.pan.y;
+    frame(&mut app, vec![press(true)]);
+    frame(&mut app, vec![press(false)]);
+    assert_eq!(app.pan.y, stopped);
+    frame(&mut app, notch());
+    app.go_to_page(9);
+    (0..3).for_each(|_| frame(&mut app, vec![]));
+    assert_eq!(app.pan.y, end);
     // Zooming keeps the reader on the same page.
     app.set_zoom(2.0);
     frame(&mut app, vec![]);

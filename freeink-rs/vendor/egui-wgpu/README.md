@@ -1,10 +1,7 @@
-# egui-wgpu
+# egui-wgpu 0.31.1, changed for FreeInk
 
-[![Latest version](https://img.shields.io/crates/v/egui-wgpu.svg)](https://crates.io/crates/egui-wgpu)
-[![Documentation](https://docs.rs/egui-wgpu/badge.svg)](https://docs.rs/egui-wgpu)
-![MIT](https://img.shields.io/badge/license-MIT-blue.svg)
-![Apache](https://img.shields.io/badge/license-Apache-blue.svg)
+This is the crate `egui-wgpu` 0.31.1 of [egui](https://github.com/emilk/egui) (MIT, see `LICENSE-MIT`), which shows what egui draws in the window. FreeInk uses it instead of the one from crates.io, through `[patch.crates-io]` in `freeink-rs/Cargo.toml`.
 
-This crates provides bindings between [`egui`](https://github.com/emilk/egui) and [wgpu](https://crates.io/crates/wgpu).
+**What is different:** after a frame, `Painter::paint_and_update_textures` in `src/winit.rs` waits at once until the screen can take the next one. The original waits in the middle of the next frame, after egui has read the pen: what it draws is then as old as that wait. The changed places are marked with `FreeInk:`. The table `[lints]` of `Cargo.toml` is gone, everything else is the same.
 
-This was originally hosted at https://github.com/hasenbanck/egui_wgpu_backend
+**With a new version of eframe:** copy the new `egui-wgpu` here, make the same changes, and see that `cargo tree -i egui-wgpu` names this folder. Without the change, everything works, but the ink trails the pen by one or two frames more. It is no longer needed once egui does this itself: [emilk/egui#5037](https://github.com/emilk/egui/issues/5037).

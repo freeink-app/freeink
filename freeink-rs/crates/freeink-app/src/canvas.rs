@@ -35,6 +35,16 @@ pub fn draw_page_area(app: &mut FreeInkApp, ctx: &egui::Context) {
     }
 }
 
+/// Whether a wheel turned by one of its steps. Windows reports a touchpad as parts of a step. On the
+/// Mac those come from a wheel, too, and a touchpad has points instead.
+fn is_notch(event: &egui::Event) -> bool {
+    let egui::Event::MouseWheel { unit, delta, .. } = event else {
+        return false;
+    };
+    let whole = delta.x.fract() == 0. && delta.y.fract() == 0.;
+    *unit != egui::MouseWheelUnit::Point && (whole || cfg!(target_os = "macos"))
+}
+
 /// Returns whether it had pages to draw.
 fn draw_canvas(app: &mut FreeInkApp, ctx: &egui::Context) -> bool {
     let mut is_busy = false;
@@ -58,11 +68,12 @@ fn draw_canvas(app: &mut FreeInkApp, ctx: &egui::Context) -> bool {
             }
 
             // The wheel scrolls. With Ctrl it zooms, and so do two fingers on a touchpad.
-            let (mut scroll, zoom, space, pointer) = ctx.input(|i| {
+            let (mut scroll, notches, zoom, space, pointer) = ctx.input(|i| {
                 let ctrl = i.modifiers.ctrl || i.modifiers.command;
                 let palm = touches.is_some() && fingers.is_none();
                 (
                     if ctrl { Vec2::ZERO } else { i.raw_scroll_delta },
+                    i.events.iter().any(is_notch),
                     if palm { 1.0 } else { i.zoom_delta() },
                     i.key_down(egui::Key::Space),
                     i.pointer.hover_pos(),
@@ -75,8 +86,8 @@ fn draw_canvas(app: &mut FreeInkApp, ctx: &egui::Context) -> bool {
                 app.turn_ruler(std::mem::take(&mut scroll).y);
             }
             let panning = (app.tool == ActiveTool::Hand || space) && app.drawing.is_none();
-            let busy = scroll != Vec2::ZERO || zoom != 1. || ctx.input(|i| i.pointer.any_down());
-            app.move_page_turn(ctx, busy || app.drawing.is_some());
+            let held = zoom != 1. || ctx.input(|i| i.pointer.any_down()) || app.drawing.is_some();
+            app.move_page_turn(ctx, held || scroll != Vec2::ZERO);
             let before = (app.pan, app.zoom);
             // Also over the text box, which lies on the page.
             if resp.contains_pointer() {
@@ -85,14 +96,20 @@ fn draw_canvas(app: &mut FreeInkApp, ctx: &egui::Context) -> bool {
                     app.zoom * zoom,
                     center.unwrap_or(avail.center()) - avail.min,
                 );
-                app.pan += scroll + fingers.map_or(Vec2::ZERO, |t| t.translation_delta);
+                app.pan += fingers.map_or(Vec2::ZERO, |t| t.translation_delta);
+            } else {
+                scroll = Vec2::ZERO;
             }
+            // Fingers on a touchpad move the page as if they held it.
+            let step = app.glide(ctx, scroll, held || (scroll != Vec2::ZERO && !notches));
+            app.pan += step;
             if panning && resp.dragged() && fingers.is_none() {
                 app.pan += resp.drag_delta();
             }
             let moved = before != (app.pan, app.zoom);
             let wanted = app.pan.y;
             app.clamp_pan();
+            app.glide.pan = app.pan;
             if before.1 == app.zoom && wanted != before.0.y {
                 app.pull_past_end(app.pan.y.min(before.0.y) - wanted);
             }

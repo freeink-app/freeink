@@ -9,9 +9,10 @@ members = [
     "crates/freeink-word",
     "crates/freeink-app",
 ]
+exclude = ["vendor"]
 
 [workspace.package]
-version = "1.34.3"
+version = "1.35.0"
 edition = "2021"
 license = "MIT"
 
@@ -89,3 +90,7 @@ debug = "line-tables-only"
 
 [profile.dev.package."*"]
 debug = false
+
+# Shows what the pen does one or two frames sooner: see its README.
+[patch.crates-io]
+egui-wgpu = { path = "vendor/egui-wgpu" }

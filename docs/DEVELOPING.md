@@ -52,6 +52,8 @@ Inside `freeink-app/src`:
 | `updater.rs`, `updater/` | Finding a new version; `download.rs` gets its file and refuses one without the checksum of the release, `install.rs` puts it in place, and `rollback.rs` brings the old one back when it cannot start. An app for all users of a Windows PC gets the installer instead, which asks for an administrator, and has no way back |
 | `file_type.rs`, `instance.rs` | `.freeink` files, the "Open with" menus of PDF and Word files and the icon in Explorer, and one running app at a time. What the Mac opens is in `Info.plist` in the [release workflow](../.github/workflows/rust-release.yml), and for the Store in the manifest |
 
+[vendor/egui-wgpu](../freeink-rs/vendor/egui-wgpu/README.md) is not ours: it is the part of egui that shows a frame in the window, with one change, so that the ink stays closer to the pen. Its README says what to do when eframe gets a new version.
+
 ## Keep it tidy
 
 The general rules are in [AGENTS.md](../AGENTS.md). For this repository they mean:

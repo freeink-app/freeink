@@ -1,6 +1,11 @@
-# FreeInk 1.34.3
+# FreeInk 1.35.0
 
 [Tiếng Việt](#tiếng-việt) · [All versions](https://freeink.huythedev.com/changelog.html) · [How to update](https://freeink.huythedev.com/upgrade.html)
+
+## New in 1.35: ink and pages stay closer to your hand
+
+- **Ink follows the pen more closely, and so do pages while you scroll, drag or zoom.** FreeInk used to read the pen first and then wait for the screen. Now it waits first, so what you see is newer. On our test Mac, ink shows after 32 ms instead of 48 ms, and just as smoothly. On your computer the difference can be smaller or larger.
+- **The mouse wheel moves the page smoothly** instead of in jumps. A touchpad works as before.
 
 ## New in 1.34.3: a clearer name for signing out
 
@@ -116,17 +121,22 @@ Good to know: FreeInk 1.10.0 and older show texts in the usual font. Highlights 
 
 | Your setup | What to do |
 | --- | --- |
-| New on Windows 10/11 x64 | Install `FreeInk-1.34.3-setup.exe`. |
-| Windows, without installing | Open `FreeInk-1.34.3-rust-windows-x64.exe` directly. |
+| New on Windows 10/11 x64 | Install `FreeInk-1.35.0-setup.exe`. |
+| Windows, without installing | Open `FreeInk-1.35.0-rust-windows-x64.exe` directly. |
 | FreeInk 1.0.1 or older on Windows | Choose **Updates → Download update → Restart to update** in the old app to copy your notes. |
-| FreeInk 1.0.1 or older from an MSI | [Back up your notes](https://freeink.huythedev.com/upgrade.html#manual), install `FreeInk-1.34.3-setup.exe` and open your backup. |
-| Apple silicon Mac | Open `FreeInk-1.34.3-rust-macos-arm64.dmg` and drag FreeInk to Applications. Notes from 1.0.1 or older: [back them up](https://freeink.huythedev.com/upgrade.html#manual) first. |
+| FreeInk 1.0.1 or older from an MSI | [Back up your notes](https://freeink.huythedev.com/upgrade.html#manual), install `FreeInk-1.35.0-setup.exe` and open your backup. |
+| Apple silicon Mac | Open `FreeInk-1.35.0-rust-macos-arm64.dmg` and drag FreeInk to Applications. Notes from 1.0.1 or older: [back them up](https://freeink.huythedev.com/upgrade.html#manual) first. |
 | Intel Mac | Use the [1.0.1 universal build](https://github.com/freeink-app/freeink/releases/tag/v1.0.1). |
 | Native 1.0.2 or newer | Check **••• → Updates** or wait for the automatic update. |
 
 Your computer may warn you the first time: [this is what to click](https://freeink.huythedev.com/guide.html#install). FreeInk cannot open PDFs over 300 MB. PDF text export does not support emoji.
 
 ## Tiếng Việt
+
+**Mới trong 1.35: nét mực và trang bám tay hơn**
+
+- **Nét mực bám đầu bút hơn, trang cũng theo tay nhanh hơn khi cuộn, kéo và phóng to.** Trước đây FreeInk đọc vị trí bút rồi mới chờ tới lượt màn hình. Giờ app chờ trước, nên hình bạn thấy mới hơn. Trên máy Mac thử nghiệm, nét hiện ra sau 32 ms thay vì 48 ms, và vẫn mượt như cũ. Máy của bạn có thể chênh ít hơn hoặc nhiều hơn.
+- **Lăn chuột thì trang trượt êm** thay vì nhảy từng nấc. Bàn di chuột vẫn như trước.
 
 **Mới trong 1.34.3: nút đăng xuất dễ hiểu hơn**
 

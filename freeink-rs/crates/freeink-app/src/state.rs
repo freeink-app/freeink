@@ -232,6 +232,7 @@ pub struct FreeInkApp {
     /// as many steps as on the slowest computer.
     pub page_time: Duration,
     pub page_turn: Option<PageTurn>,
+    pub glide: pages::Glide,
     /// All pages at once instead of the page area.
     pub overview: Option<overview::Overview>,
     /// How far the reader scrolled on after the last page.
@@ -536,6 +537,7 @@ impl FreeInkApp {
             zoomed_at: now,
             page_time: Duration::from_millis(8),
             page_turn: None,
+            glide: Default::default(),
             overview: None,
             pulled: 0.,
             pan: Vec2::ZERO,
