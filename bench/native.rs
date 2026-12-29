@@ -107,7 +107,8 @@ impl Bench {
     /// Until nothing is left to draw or to save.
     fn rest(&mut self) {
         std::thread::sleep(std::time::Duration::from_millis(160));
-        (0..12).for_each(|_| drop(self.show(vec![])));
+        // A full page beside this one gets about 2 ms of each frame.
+        (0..80).for_each(|_| drop(self.show(vec![])));
         self.app.save_pending();
     }
 
