@@ -105,8 +105,11 @@ pub fn deleted(library: &Path, account: &Account) -> Result<Vec<Deleted>, Error>
     reading(library, account, &Arc::default(), |client| client.deleted())
 }
 
+pub(super) const NOT_READY: &str =
+    "This note is not ready for the cloud yet. Try again in a moment.";
+
 /// Lets `work` ask the server, but not write into the library.
-fn reading<T>(
+pub(super) fn reading<T>(
     library: &Path,
     account: &Account,
     stop: &Arc<AtomicBool>,
@@ -114,7 +117,8 @@ fn reading<T>(
 ) -> Result<T, Error> {
     let conn = NotebookStore::connect(library).map_err(failed)?;
     let key = Key::from_text(&account.key)?;
-    let gate: Gate = Box::new(|_, _| Err(failed("Nothing is written here")));
+    // It asks for a note whose ids are not complete, which the first look for changes does.
+    let gate: Gate = Box::new(|_, _| Err(failed(NOT_READY)));
     work(&mut Client {
         library: &mut Notebook::new(conn, key.clone(), gate),
         api: &mut account.api(stop),

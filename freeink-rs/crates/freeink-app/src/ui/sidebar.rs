@@ -360,6 +360,7 @@ fn notes(app: &mut FreeInkApp, ui: &mut egui::Ui) {
                             ("Rename", SidebarAction::Rename(i)),
                             ("Duplicate", SidebarAction::Duplicate(i)),
                             ("Export", SidebarAction::Export(i)),
+                            ("Share…", SidebarAction::Share(i)),
                         ] {
                             if ui.button(app.t(name)).clicked() {
                                 action = Some(act);
@@ -458,6 +459,7 @@ fn notes(app: &mut FreeInkApp, ui: &mut egui::Ui) {
                     app.ask_for_name(Naming::Note(id), app.notes[i].title.clone());
                 }
             }
+            SidebarAction::Share(i) => app.open_share(i),
             SidebarAction::History(i) => app.open_history(i),
             SidebarAction::Delete(i) => app.delete_note(i),
         }
@@ -467,6 +469,7 @@ fn notes(app: &mut FreeInkApp, ui: &mut egui::Ui) {
 enum SidebarAction {
     Switch(usize),
     Export(usize),
+    Share(usize),
     Duplicate(usize),
     Rename(usize),
     History(usize),

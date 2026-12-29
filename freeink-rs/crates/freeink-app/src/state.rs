@@ -398,6 +398,8 @@ impl FreeInkApp {
             || self.backup.dialog_open
             || self.cloud.dialog_open
             || self.cloud.history.is_some()
+            || self.cloud.share.is_some()
+            || self.cloud.opening.is_some()
             || self.report.open
     }
 

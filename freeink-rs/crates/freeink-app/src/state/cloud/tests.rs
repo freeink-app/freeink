@@ -740,6 +740,105 @@ fn an_old_version_comes_back_as_another_note() {
     assert_eq!(second.pages(), ["", "b"]);
 }
 
+impl Computer {
+    /// Pastes this and opens it. Returns what went wrong.
+    fn open_link(&mut self, text: &str) -> Option<String> {
+        self.app.ask_for_link();
+        self.app.cloud.opening.as_mut().unwrap().text = text.into();
+        self.app.open_link();
+        while (self.app.cloud.opening.as_ref()).is_some_and(|window| window.is_working()) {
+            self.app.take_opened();
+            std::thread::sleep(Duration::from_millis(1));
+        }
+        self.app.cloud.opening.take()?.error
+    }
+
+    /// Makes or renews the link to the open note.
+    fn share(&mut self) -> String {
+        self.app.open_share(self.app.current_note_idx);
+        self.answer();
+        self.app.share_note();
+        self.answer();
+        assert_eq!(self.app.cloud.error, None);
+        self.app.cloud.link().unwrap().1.clone()
+    }
+}
+
+#[test]
+fn a_link_gives_somebody_without_an_account_their_own_copy() {
+    let Some((_server, [mut first, _second])) = two_computers() else {
+        return;
+    };
+    let link = first.share();
+    first.app.cloud.close_share();
+    let mut friend = Computer::new();
+    assert_eq!(friend.open_link(&format!("Look: {link} !")), None);
+    assert!(!friend.app.is_dialog_open());
+    assert_eq!(friend.app.current_note().title, "Chemistry");
+    assert_eq!(friend.pages(), ["a"]);
+    assert_ne!(
+        friend.app.current_note().id,
+        first.app.current_note().id,
+        "a note of their own"
+    );
+    friend.write("mine");
+    friend.app.save_pending();
+    friend.is_like_its_library();
+
+    // The same link shows what is written since, once it is sent again.
+    first.write("b");
+    assert_eq!(friend.open_link(&link), None);
+    assert_eq!(friend.pages(), ["a"]);
+    assert_eq!(first.share(), link);
+    assert_eq!(friend.open_link(&link), None);
+    assert_eq!(friend.pages(), ["a b"]);
+
+    // With its PDF.
+    let pages = &first.app.current_note().pages;
+    let text = &mut freeink_render::TextEngine::new();
+    let pdf = freeink_io::create_vector_pdf(pages, text, Default::default()).unwrap();
+    let file = first.folder.join("slides.pdf");
+    std::fs::write(&file, &pdf).unwrap();
+    first.app.import_path(&file);
+    let slides = first.share();
+    assert_eq!(friend.open_link(&slides), None);
+    let page = &friend.app.current_note().pages[0];
+    let data = page.pdf.as_ref().unwrap().data.as_ref().unwrap();
+    assert_eq!(**data, pdf);
+
+    // A Word file.
+    first.app.cloud.close_share();
+    let word = crate::canvas::word_tests::word_file("<w:p><w:r><w:t>old</w:t></w:r></w:p>");
+    first.app.add_word(&word).unwrap();
+    let link = first.share();
+    assert_eq!(friend.open_link(&link), None);
+    let bytes = |c: &Computer| c.app.library_note().word.as_ref()?.data.clone();
+    assert!(friend.app.word.is_some() && bytes(&friend) == bytes(&first));
+    first.app.cloud.close_share();
+    first.app.delete_note(first.app.current_note_idx);
+    let slides_note = first.app.notes.iter().position(|n| n.title == "slides");
+    assert!(first.app.switch_note(slides_note.unwrap()));
+
+    // Nothing is behind it when its note is deleted, although the server never had that note.
+    first.app.cloud.close_share();
+    first.app.delete_note(first.app.current_note_idx);
+    let start = Instant::now();
+    while friend.open_link(&slides).is_none() {
+        assert!(start.elapsed() < Duration::from_secs(20));
+    }
+    let gone = "Nothing is behind this link any more. Ask for a new one.";
+    assert_eq!(friend.open_link(&slides).as_deref(), Some(gone));
+
+    // Or when somebody ends it.
+    first.app.show_links();
+    first.answer();
+    let id = first.app.cloud.links.as_ref().unwrap().all[0].0.link;
+    first.app.end_link(id);
+    first.answer();
+    assert!(first.app.cloud.links.as_ref().unwrap().all.is_empty());
+    assert_eq!(friend.open_link(&link).as_deref(), Some(gone));
+}
+
 #[test]
 fn old_versions_have_their_pdf_and_need_the_server() {
     let Some((server, [mut first, _second])) = two_computers() else {

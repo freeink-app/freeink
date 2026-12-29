@@ -863,6 +863,79 @@ pub fn tr(lang: Language, key: &str) -> String {
         }
         "Restore this version" => "Khôi phục bản này",
         "Restored as \"{title}\"." => "Đã khôi phục thành ghi chú \"{title}\".",
+        "Share…" => "Chia sẻ…",
+        "Share a note" => "Chia sẻ ghi chú",
+        "Whoever has the link can open a copy of this note in FreeInk, without an account. Nobody sees what you write later." => {
+            "Ai có liên kết đều mở được một bản sao của ghi chú này bằng FreeInk, không cần tài khoản. Những gì bạn viết sau đó sẽ không ai thấy."
+        }
+        "Links go through FreeInk Cloud. Sign in there first." => {
+            "Liên kết được gửi qua FreeInk Cloud. Bạn cần đăng nhập trước."
+        }
+        "Copy link" => "Sao chép liên kết",
+        "Link copied." => "Đã sao chép liên kết.",
+        "Create link" => "Tạo liên kết",
+        "Update the copy" => "Cập nhật bản sao",
+        "End link" => "Gỡ liên kết",
+        "After an update, the same link shows the note as it is now, for another {days} days." => {
+            "Sau khi cập nhật, liên kết cũ sẽ hiện ghi chú như bây giờ, và dùng được thêm {days} ngày."
+        }
+        "{days} days" => "{days} ngày",
+        "The link works for" => "Liên kết dùng được trong",
+        "The whole PDF goes along, also pages that you deleted from the note." => {
+            "Toàn bộ tệp PDF sẽ được gửi kèm, kể cả những trang bạn đã xóa khỏi ghi chú."
+        }
+        "Ink that you erased in part is hidden, but still in the copy. Somebody who knows how can see it." => {
+            "Nét bạn chỉ tẩy một phần thì phần đã tẩy bị ẩn đi, nhưng vẫn nằm trong bản sao. Người rành kỹ thuật có thể xem lại được."
+        }
+        "Ends soon" => "Sắp hết hạn",
+        "Works for {days} more days" => "Còn {days} ngày",
+        "Shared links" => "Liên kết đã chia sẻ",
+        "Shared links…" => "Liên kết đã chia sẻ…",
+        "Whoever opened one before keeps their copy." => {
+            "Ai đã mở trước khi bạn gỡ thì vẫn giữ bản sao của họ."
+        }
+        "You do not share any notes." => "Bạn chưa chia sẻ ghi chú nào.",
+        "Not on this computer" => "Không có trên máy này",
+        "Open note" => "Mở ghi chú",
+        "Open a shared link" => "Mở liên kết chia sẻ",
+        "Open a shared link…" => "Mở liên kết chia sẻ…",
+        "Paste the link that somebody sent you. You get a copy of the note, and nobody sees what you write in it." => {
+            "Dán liên kết người khác gửi cho bạn. Bạn sẽ có một bản sao của ghi chú, và không ai thấy những gì bạn viết vào đó."
+        }
+        "From {server}" => "Từ {server}",
+        "This is not a whole link. Copy it again, up to the last letter." => {
+            "Liên kết này chưa đầy đủ. Hãy sao chép lại, đến tận chữ cuối cùng."
+        }
+        "Page {done} / {all}" => "Trang {done} / {all}",
+        "\"{title}\" is now in your notes." => "\"{title}\" đã có trong ghi chú của bạn.",
+        "Nothing is behind this link any more. Ask for a new one." => {
+            "Liên kết này không còn dùng được. Hãy xin người gửi liên kết mới."
+        }
+        "The server does not give it out right now. Try again later." => {
+            "Máy chủ tạm thời chưa cho mở. Hãy thử lại sau."
+        }
+        "This note is damaged, or needs a newer FreeInk." => {
+            "Ghi chú này bị hỏng, hoặc cần bản FreeInk mới hơn."
+        }
+        "The link shows the note as it is now." => {
+            "Liên kết đang hiện ghi chú như bây giờ."
+        }
+        "This note is not ready for the cloud yet. Try again in a moment." => {
+            "Ghi chú này chưa sẵn sàng để gửi. Hãy thử lại sau giây lát."
+        }
+        "This server cannot share notes." => "Máy chủ này chưa hỗ trợ chia sẻ ghi chú.",
+        "This link has ended" => "Liên kết này đã hết hạn",
+        "This note is deleted" => "Ghi chú này đã bị xóa",
+        "You have 50 links already. End one of them first" => {
+            "Bạn đã có 50 liên kết. Hãy gỡ bớt một liên kết trước"
+        }
+        "This note is too large for a link. It can have 200 MB and 2000 pages" => {
+            "Ghi chú này quá lớn để chia sẻ. Tối đa 200 MB và 2000 trang"
+        }
+        "The space for your notes is full" => "Dung lượng lưu ghi chú của bạn đã đầy",
+        "The note changes all the time" => {
+            "Ghi chú đang thay đổi liên tục. Hãy thử lại sau"
+        }
         "Deleted notes…" => "Ghi chú đã xóa…",
         "Deleted notes" => "Ghi chú đã xóa",
         "The server keeps them for a while, usually for 30 days." => {

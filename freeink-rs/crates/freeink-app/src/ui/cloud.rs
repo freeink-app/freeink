@@ -38,6 +38,7 @@ pub fn draw_cloud(app: &mut FreeInkApp, ctx: &egui::Context) {
                     View::Password => new_password(app, ui),
                     View::Code => new_code(app, ui),
                     View::Deleted => deleted_notes(app, ui),
+                    View::Links => crate::ui::share::all_links(app, ui),
                     View::Delete => delete_account(app, ui),
                 }
             }
@@ -61,11 +62,11 @@ pub fn draw_cloud(app: &mut FreeInkApp, ctx: &egui::Context) {
     }
 }
 
-fn title(ui: &mut Ui, text: String) {
+pub fn title(ui: &mut Ui, text: String) {
     ui.label(RichText::new(text).font(bold(14.)));
 }
 
-fn small(ui: &mut Ui, text: String) {
+pub fn small(ui: &mut Ui, text: String) {
     ui.label(RichText::new(text).size(12.5).color(muted(ui)));
 }
 
@@ -84,7 +85,7 @@ fn buttons(app: &mut FreeInkApp, ui: &mut Ui) -> bool {
     if app.cloud.code.is_some() {
         return ui.add(primary(app.t("I have written it down"))).clicked();
     }
-    if ![View::Overview, View::Deleted].contains(&app.cloud.view) {
+    if ![View::Overview, View::Deleted, View::Links].contains(&app.cloud.view) {
         let form = &app.cloud.form;
         let ready = !form.password.is_empty() && !app.cloud.is_asking();
         let same = is_long(&form.new) && form.new == form.again;
@@ -173,6 +174,9 @@ fn overview(app: &mut FreeInkApp, ui: &mut Ui) {
         plain(ui);
         if opens(ui, Icon::Update, app.t("Deleted notes…")) {
             act = Some(FreeInkApp::find_deleted_notes);
+        }
+        if opens(ui, Icon::Globe, app.t("Shared links…")) {
+            act = Some(FreeInkApp::show_links);
         }
         if opens(ui, Icon::Key, app.t("Change password…")) {
             act = Some(|app| app.cloud.show(View::Password));
@@ -481,6 +485,13 @@ pub mod tests {
         &shown - &behind
     }
 
+    pub fn account() -> crate::cloud::Account {
+        let account = serde_json::json!({
+            "server": "https://notes.example.org", "user": "an", "key": "", "token": "a"
+        });
+        serde_json::from_value(account).unwrap()
+    }
+
     fn open(app: &mut FreeInkApp, state: usize) {
         let lang = app.lang;
         let cloud = &mut app.cloud;
@@ -489,10 +500,7 @@ pub mod tests {
         cloud.error = Some(freeink_core::tr(lang, error));
         cloud.entry.way = [Way::SignIn, Way::Create, Way::Recover][state % 3];
         if state > 2 {
-            let account = serde_json::json!({
-                "server": "https://notes.example.org", "user": "an", "key": "", "token": "a"
-            });
-            cloud.account = Some(serde_json::from_value(account).unwrap());
+            cloud.account = Some(account());
         }
         if state == 3 {
             cloud.code = Some(["AB2D"; 8].join("-"));

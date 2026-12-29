@@ -1,6 +1,14 @@
-# FreeInk 1.33.1
+# FreeInk 1.34.0
 
 [Tiếng Việt](#tiếng-việt) · [All versions](https://freeink.huythedev.com/changelog.html) · [How to update](https://freeink.huythedev.com/upgrade.html)
+
+## New in 1.34: share a note with a link
+
+- **Send somebody a link, and they get their own copy of the note.** Click ••• beside a note, then **Share…**. You need FreeInk Cloud for that.
+- **They only need FreeInk, without an account:** ••• → **Open a shared link…**, and paste it.
+- What either of you writes later stays with whoever writes it. To send your changes, choose **Update the copy**: the link stays the same.
+- A link works for 7, 30 or 90 days, and you can end it at any time. All your links are in ••• → FreeInk Cloud… → **Shared links…**. Whoever opened one before keeps their copy.
+- **Whoever has the link can read the note,** so send it only to people who may. The server cannot read it.
 
 ## Fixed in 1.33.1: safer sync with FreeInk Cloud
 
@@ -93,17 +101,25 @@ Good to know: FreeInk 1.10.0 and older show texts in the usual font. Highlights 
 
 | Your setup | What to do |
 | --- | --- |
-| New on Windows 10/11 x64 | Install `FreeInk-1.33.1-setup.exe`. |
-| Windows, without installing | Open `FreeInk-1.33.1-rust-windows-x64.exe` directly. |
+| New on Windows 10/11 x64 | Install `FreeInk-1.34.0-setup.exe`. |
+| Windows, without installing | Open `FreeInk-1.34.0-rust-windows-x64.exe` directly. |
 | FreeInk 1.0.1 or older on Windows | Choose **Updates → Download update → Restart to update** in the old app to copy your notes. |
-| FreeInk 1.0.1 or older from an MSI | [Back up your notes](https://freeink.huythedev.com/upgrade.html#manual), install `FreeInk-1.33.1-setup.exe` and open your backup. |
-| Apple silicon Mac | Open `FreeInk-1.33.1-rust-macos-arm64.dmg` and drag FreeInk to Applications. Notes from 1.0.1 or older: [back them up](https://freeink.huythedev.com/upgrade.html#manual) first. |
+| FreeInk 1.0.1 or older from an MSI | [Back up your notes](https://freeink.huythedev.com/upgrade.html#manual), install `FreeInk-1.34.0-setup.exe` and open your backup. |
+| Apple silicon Mac | Open `FreeInk-1.34.0-rust-macos-arm64.dmg` and drag FreeInk to Applications. Notes from 1.0.1 or older: [back them up](https://freeink.huythedev.com/upgrade.html#manual) first. |
 | Intel Mac | Use the [1.0.1 universal build](https://github.com/freeink-app/freeink/releases/tag/v1.0.1). |
 | Native 1.0.2 or newer | Check **••• → Updates** or wait for the automatic update. |
 
 Your computer may warn you the first time: [this is what to click](https://freeink.huythedev.com/guide.html#install). FreeInk cannot open PDFs over 300 MB. PDF text export does not support emoji.
 
 ## Tiếng Việt
+
+**Mới trong 1.34: chia sẻ ghi chú bằng liên kết**
+
+- **Gửi liên kết cho người khác, họ sẽ có một bản sao riêng của ghi chú.** Bấm ••• cạnh ghi chú, chọn **Chia sẻ…**. Bạn cần dùng FreeInk Cloud.
+- **Người nhận chỉ cần FreeInk, không cần tài khoản:** ••• → **Mở liên kết chia sẻ…** rồi dán vào.
+- Sau đó ai viết gì thì chỉ người đó thấy. Muốn gửi phần mới viết, chọn **Cập nhật bản sao**: liên kết vẫn như cũ.
+- Liên kết dùng được trong 7, 30 hoặc 90 ngày, và bạn gỡ lúc nào cũng được. Xem tất cả ở ••• → FreeInk Cloud… → **Liên kết đã chia sẻ…**. Ai đã mở trước đó vẫn giữ bản sao của họ.
+- **Ai có liên kết đều đọc được ghi chú,** nên chỉ gửi cho người bạn muốn. Máy chủ thì không đọc được.
 
 **Đã sửa trong 1.33.1: đồng bộ với FreeInk Cloud an toàn hơn**
 

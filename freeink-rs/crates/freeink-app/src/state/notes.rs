@@ -421,6 +421,7 @@ impl FreeInkApp {
             }
         }
         self.cloud.saved(None);
+        self.end_links_of(self.notes[idx].id.as_ref());
         self.forget_note(idx);
         self.show_toast(self.t("Note deleted"), None, None);
     }

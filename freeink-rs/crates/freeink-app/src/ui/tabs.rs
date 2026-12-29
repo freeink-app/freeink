@@ -272,6 +272,10 @@ fn start_page(app: &mut FreeInkApp, ui: &mut egui::Ui, columns: usize) -> Option
         if file.on_hover_text(format!("{hint}  {MOD}+O")).clicked() {
             app.open_file_dialog();
         }
+        let link = secondary(app.t("Open a shared link…"));
+        if ui.add(link.fill(fill).stroke(line)).clicked() {
+            app.ask_for_link();
+        }
     });
     ui.add_space(28.);
     let heading = RichText::new(app.t("Recent notes")).font(bold(13.));

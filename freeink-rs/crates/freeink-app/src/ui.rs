@@ -22,6 +22,7 @@ pub mod print;
 pub mod report;
 pub mod ribbon;
 pub mod settings;
+pub mod share;
 pub mod sidebar;
 pub mod tabs;
 pub mod topbar;
