@@ -185,10 +185,10 @@ fn overview(app: &mut FreeInkApp, ui: &mut Ui) {
             act = Some(|app| app.cloud.show(View::Code));
         }
     });
-    let name = app.t("Stop using it on this computer");
+    let name = app.t("Sign out on this computer");
     let about = app.t("Your notes stay here and in the cloud.");
     row(ui, Icon::Leave, name, about, |ui| {
-        if ui.button(app.t("Stop using it")).clicked() {
+        if ui.button(app.t("Sign out")).clicked() {
             act = Some(FreeInkApp::turn_cloud_off);
         }
     });
