@@ -2,7 +2,7 @@ use crate::state::{ActiveTool, FreeInkApp, PAGE_MARGIN};
 use crate::ui::tour::mark;
 use egui::{Color32, Pos2, Rect, Sense, Stroke, Vec2};
 use freeink_core::{line_ink, parse_rgba8, Item, ResizeHandle};
-use freeink_ink::{dashes, outline, InkTool, RawSample, SmoothingLevel, StrokeStyle};
+use freeink_ink::{dashes, outline, InkTool, SmoothingLevel, StrokeStyle};
 use freeink_input::{InputSource, PointerEvent, PointerPhase};
 use std::time::{Duration, Instant};
 
@@ -297,6 +297,7 @@ fn draw_canvas(app: &mut FreeInkApp, ctx: &egui::Context) -> bool {
                 }
                 app.wet_draw_us = w_start.elapsed().as_micros();
             }
+            app.show_erasing(ctx);
             let page_rect = rect_of(app, app.current_page_idx);
 
             let hovered = resp
@@ -397,17 +398,11 @@ fn draw_canvas(app: &mut FreeInkApp, ctx: &egui::Context) -> bool {
                 }
             }
 
-            // What the pixel eraser will take away
+            // How far the pixel eraser reaches
             if let Some(last) = app.live_erase_pts.last() {
-                let at = |p: &RawSample| {
-                    page_rect.left_top() + Vec2::new(p.x as f32, p.y as f32) * app.zoom
-                };
-                let size = app.eraser_width as f32 * app.zoom;
-                let path: Vec<Pos2> = app.live_erase_pts.iter().map(at).collect();
-                let shade = Color32::from_rgba_premultiplied(60, 67, 80, 110);
-                painter.add(egui::Shape::line(path, Stroke::new(size, shade)));
+                let at = page_rect.left_top() + Vec2::new(last.x as f32, last.y as f32) * app.zoom;
                 let edge = Stroke::new(1.5_f32, Color32::from_rgb(91, 108, 134));
-                painter.circle_stroke(at(last), size / 2.0, edge);
+                painter.circle_stroke(at, app.eraser_width as f32 * app.zoom / 2.0, edge);
             }
 
             app.draw_marking(&painter.with_clip_rect(avail), rect_of);

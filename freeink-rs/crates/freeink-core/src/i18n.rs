@@ -110,10 +110,17 @@ pub fn tr(lang: Language, key: &str) -> String {
         "What are you writing today?" => "Hôm nay bạn muốn viết gì?",
         "Open a file…" => "Mở tệp…",
         "PDF, Word, pictures and .freeink" => "PDF, Word, ảnh và .freeink",
-        "Recent notes" => "Ghi chú gần đây",
-        "Closing a tab doesn't delete your note. You can always find it under \"My notes\"." => {
-            "Đóng thẻ không xóa ghi chú. Bạn luôn có thể mở lại trong \"Ghi chú của tôi\"."
-        }
+        "Name" => "Tên",
+        "Sort by" => "Sắp xếp theo",
+        "My own order" => "Thứ tự tự xếp",
+        "Last changed" => "Ngày sửa",
+        "Last opened" => "Vừa mở",
+        "Date created" => "Ngày tạo",
+        "Number of pages" => "Số trang",
+        "Reverse the order" => "Đảo thứ tự",
+        "Show as cards" => "Dạng lưới",
+        "Show as a list" => "Dạng danh sách",
+        "Size: smaller shows more notes at once" => "Cỡ: nhỏ hơn thì hiện nhiều ghi chú hơn",
         "Search notes…" => "Tìm ghi chú…",
         "No matching notes" => "Không tìm thấy ghi chú phù hợp",
         "Saved on this device" => "Lưu trên máy này",

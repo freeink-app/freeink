@@ -4,9 +4,12 @@ use crate::draw::{
     draw_first, draw_item, draw_items, draw_page_background, draw_stroke_on_pixmap, item_rect,
     stroke_blend,
 };
+use crate::eraser::uncover;
 use crate::page_pixels;
 use crate::resources::RenderResources;
-use freeink_core::{stroke_bounds, BoxRect, Item, Page, PageTemplate, PAGE_H, PAGE_W};
+use freeink_core::{
+    stroke_bounds, BoxRect, ErasureMask, Item, MaskPoint, Page, PageTemplate, PAGE_H, PAGE_W,
+};
 use freeink_ink::{InkTool, RawSample, StrokeStyle};
 use std::collections::HashSet;
 use std::sync::Arc;
@@ -109,6 +112,17 @@ pub struct WetDrySurface {
     pub last_wet_dirty: Option<DirtyRect>,
     /// What is in `dry`, unless a better picture of the PDF is on its way.
     shown: Option<Page>,
+    wiped: Wiped,
+}
+
+/// What an eraser takes away while it moves: the paper shows there before the ink is cut.
+#[derive(Clone, Default)]
+struct Wiped {
+    /// The page without anything that can be erased.
+    paper: Option<Pixmap>,
+    /// So many points of its way are done.
+    done: usize,
+    part: Option<DirtyRect>,
 }
 
 /// So many items are drawn before the next look at the clock.
@@ -171,6 +185,7 @@ impl WetDrySurface {
             scale: s,
             last_wet_dirty: None,
             shown: None,
+            wiped: Wiped::default(),
         }
     }
 
@@ -192,6 +207,7 @@ impl WetDrySurface {
     /// stays white.
     pub fn show_pixels(&mut self, width: u32, pixels: &[u8]) {
         self.shown = None;
+        self.wiped = Wiped::default();
         let rows = self.dry.width() as usize * 4;
         let given = width.max(1) as usize * 4;
         if rows == given && pixels.len() == self.dry.data().len() {
@@ -206,6 +222,50 @@ impl WetDrySurface {
             to[..shared].copy_from_slice(&from[..shared]);
         }
         self.clear_wet();
+    }
+
+    /// What was shown last is all that stays under an eraser. Call this before `draw_over`.
+    pub fn keep_paper(&mut self) {
+        self.wiped.paper = Some(self.dry.clone());
+    }
+
+    /// An eraser of this `width` goes along `points`, more of them each time, until `start_wipe`
+    /// or `update`. Returns the part to update on screen.
+    pub fn wipe(&mut self, points: &[MaskPoint], width: f64) -> Option<DirtyRect> {
+        let paper = self.wiped.paper.as_ref()?;
+        let new = points.get(self.wiped.done.saturating_sub(1)..)?;
+        if self.wiped.done == points.len() {
+            return None;
+        }
+        let mark = ErasureMask {
+            width,
+            points: new.to_vec(),
+            aspect: None,
+            even: true,
+        };
+        let part = uncover(&mut self.dry, paper, &mark, self.scale);
+        self.wiped.done = points.len();
+        self.wiped.part = union(self.wiped.part, part);
+        part
+    }
+
+    /// Draws what `wipe` needs, unless it is there. A page of a Word file has it from `keep_paper`.
+    pub fn prepare_wipe(&mut self, page: &Page, resources: &mut RenderResources) {
+        if self.wiped.paper.is_some() {
+            return;
+        }
+        let size = (self.dry.width(), self.dry.height());
+        let mut paper = Pixmap::new(size.0, size.1).expect("allocate paper pixmap");
+        draw_page_background(&mut paper, page, self.scale, resources, true);
+        let locked: Vec<_> = page.items.iter().filter(|it| it.is_locked()).collect();
+        let (scale, rows) = (self.scale, 0..size.1);
+        draw_items(&mut paper, &locked, page.template, scale, resources, rows);
+        self.wiped.paper = Some(paper);
+    }
+
+    /// The next points are those of another eraser.
+    pub fn start_wipe(&mut self) {
+        self.wiped.done = 0;
     }
 
     /// Draw items above what is there.
@@ -233,12 +293,16 @@ impl WetDrySurface {
         until: Option<Instant>,
     ) -> (Option<DirtyRect>, Missing) {
         let mut part = self.clear_wet();
+        let wiped = std::mem::take(&mut self.wiped).part;
         let mut missing = Missing::Nothing;
         let same_paper = |old: &Page| (old.template, &old.pdf) == (page.template, &page.pdf);
         let mut drawn = 0;
         if let Some(old) = self.shown.take().filter(same_paper) {
             let mut both = old.items.iter().zip(&page.items);
-            if old.items.len() <= page.items.len() && both.all(|(a, b)| Arc::ptr_eq(a, b)) {
+            if wiped.is_none()
+                && old.items.len() <= page.items.len()
+                && both.all(|(a, b)| Arc::ptr_eq(a, b))
+            {
                 drawn = old.items.len(); // the rest comes on top
             } else {
                 let changed = changed_items(&old.items, &page.items);
@@ -246,7 +310,7 @@ impl WetDrySurface {
                 let too_many = until.is_some() && changed.len() > AT_ONCE;
                 let rect = |it: &Arc<Item>| item_rect(it, self.scale, &self.dry, Some(resources));
                 let rects: Vec<_> = changed.into_iter().filter_map(rect).collect();
-                let changed = rects.into_iter().reduce(DirtyRect::union);
+                let changed = rects.into_iter().chain(wiped).reduce(DirtyRect::union);
                 if !too_many
                     && changed.is_none_or(|part| self.rebuild_part(page, part, resources, wait))
                 {

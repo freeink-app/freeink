@@ -2,10 +2,10 @@
 
 use eframe::egui::{TextureHandle, Vec2};
 use freeink_core::{
-    hex_to_hsv, tr, tr_fmt, tr_message, Figure, HistorySnapshot, HistoryStack, Language, Note,
-    Page, PageTemplate, ShapeKind,
+    hex_to_hsv, tr, tr_fmt, tr_message, Figure, HistorySnapshot, HistoryStack, Language, MaskPoint,
+    Note, Page, PageTemplate, ShapeKind,
 };
-use freeink_ink::{InkTool, RawSample, SmoothingLevel};
+use freeink_ink::{InkTool, SmoothingLevel};
 use freeink_input::{InputSource, LiveStrokeBuffer, PalmRejector, PenQueue, PointerEvent};
 use freeink_io::{open_library, sanitize_file_name, IoError, NotebookStore, OpenedLibrary};
 use freeink_render::{ExportBackground, ExportImageFormat, RenderResources};
@@ -30,6 +30,7 @@ mod full_screen;
 mod items;
 mod notes;
 mod old_notes;
+mod order;
 pub mod overview;
 mod pages;
 pub mod report;
@@ -48,6 +49,7 @@ pub use first_notes::copy_first_notes;
 pub use folders::{Folder, Naming};
 pub use items::TextEditSession;
 pub use old_notes::OLD_LIBRARY;
+pub use order::{name_key, plain, Home, Order, Sorting};
 pub use pages::{PageTurn, PageView, PAGE_MARGIN};
 pub use selection::{handles, is_selected, Drag, Restyle};
 pub use settings::Settings;
@@ -158,6 +160,11 @@ pub struct FreeInkApp {
     pub folders: Vec<Folder>,
     /// The notes in the order that somebody gave them. Empty: the last changed one is first.
     pub note_order: Vec<String>,
+    /// How the sidebar sorts the notes.
+    pub list_order: Sorting,
+    pub home: Home,
+    /// When each note was last opened on this computer.
+    pub opened: HashMap<String, i64>,
     pub current_note_idx: usize,
     pub tabs: Vec<tabs::Tab>,
     /// The tab of the open note. None shows the start page.
@@ -254,7 +261,7 @@ pub struct FreeInkApp {
     pub selection: HashSet<String>,
     pub live_stroke: Option<LiveStrokeBuffer>,
     pub live_tool: InkTool,
-    pub live_erase_pts: Vec<RawSample>,
+    pub live_erase_pts: Vec<MaskPoint>,
     pub live_shape: Option<((f64, f64), (f64, f64))>,
     pub live_lasso: Vec<(f64, f64)>,
     pub marking: Option<crate::canvas::Marking>,
@@ -494,6 +501,9 @@ impl FreeInkApp {
             notes,
             folders: Vec::new(),
             note_order: Vec::new(),
+            list_order: Sorting::by(Order::Own),
+            home: Home::default(),
+            opened: HashMap::new(),
             current_note_idx,
             tabs: Vec::new(),
             tab: None,
@@ -656,14 +666,13 @@ impl FreeInkApp {
         }
         let crashed = app.pass_over_crash(&mut current_note_idx);
         let was_home = app.load_tabs();
+        app.load_opened();
         app.activate_note(current_note_idx);
         if was_home {
             app.go_home();
         }
         app.take_over_word_copies();
-        for file in startup_files {
-            app.import_path(&file);
-        }
+        app.open_asked(startup_files);
         let mut warnings = Vec::new();
         let mut damaged_file = None;
         if app.store.is_err() {

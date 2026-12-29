@@ -395,8 +395,11 @@ impl FreeInkApp {
             let surface = view.surface_mut();
             surface.resize(scale, size);
             surface.show_pixels(page.width, &page.pixels);
-            surface.draw_over(&ink, &mut self.resources);
             let drawn = drawn.unwrap_or_default();
+            if !(ink.is_empty() && drawn.is_empty()) {
+                surface.keep_paper(); // takes memory, so not for a page without ink
+            }
+            surface.draw_over(&ink, &mut self.resources);
             surface.draw_over(&drawn, &mut self.resources);
             view.changed = None;
             view.upload(ctx, view.surface.full_rect());

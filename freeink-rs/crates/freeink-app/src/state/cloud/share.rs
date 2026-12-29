@@ -147,6 +147,19 @@ impl FreeInkApp {
         self.cloud.opening = Some(OpenWindow::default());
     }
 
+    /// Fills in the link for the user, but not while another one is on its way.
+    pub fn show_link(&mut self, text: String) {
+        if !self
+            .cloud
+            .opening
+            .as_ref()
+            .is_some_and(OpenWindow::is_working)
+        {
+            self.ask_for_link();
+            self.cloud.opening.as_mut().expect("just set").text = text;
+        }
+    }
+
     pub fn open_link(&mut self) {
         let wake = self.wake();
         let Some(window) = &mut self.cloud.opening else {
@@ -196,5 +209,46 @@ impl FreeInkApp {
         if let Some(window) = &mut self.cloud.opening {
             window.error = Some(error);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::instance::link;
+
+    #[test]
+    fn a_link_from_a_website_only_fills_in_the_window() {
+        let mut app = crate::state::tests::app();
+        let notes = app.notes.len();
+        let account = freeink_sync::crypto::Key::from_text(&"A".repeat(43)).unwrap();
+        let address = Address::new("https://notes.example.org", Uuid::from_u128(7), &account);
+        let web = address.unwrap().to_string();
+        let asked = web.replacen("https", "freeink", 1);
+        let short = &asked[..asked.len() - 1];
+        let file = std::env::temp_dir().join("freeink-link.freeink");
+        let hidden = format!("freeink://{}", file.display());
+        for (asked, is_whole) in [
+            (asked.as_str(), true),
+            (short, false),
+            ("freeink:", false),
+            ("freeink://", false),
+            (&hidden, false),
+        ] {
+            app.open_asked(vec![asked.into()]);
+            let window = app.cloud.opening.as_ref().expect(asked);
+            assert_eq!(window.address().is_some(), is_whole, "{asked}");
+            assert!(!window.is_working() && app.toast.is_none(), "{asked}");
+            assert_eq!(window.text, link(asked.as_ref()).unwrap());
+        }
+        assert_eq!(app.notes.len(), notes);
+        assert_eq!(link(&file), None);
+
+        // One that is on its way goes on.
+        let window = app.cloud.opening.as_mut().unwrap();
+        window.text = "first".into();
+        window.coming = Some((std::sync::mpsc::channel().1, Stop::default()));
+        app.open_asked(vec![asked.into()]);
+        assert_eq!(app.cloud.opening.as_ref().unwrap().text, "first");
     }
 }

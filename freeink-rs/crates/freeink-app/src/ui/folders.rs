@@ -1,6 +1,6 @@
 //! The folders in the sidebar: their rows and menus, and notes that are dragged into them.
 
-use crate::state::{FreeInkApp, Naming};
+use crate::state::{FreeInkApp, Naming, Order};
 use crate::ui::{bold, chevron, muted, roomy_menu, tabs::title_of};
 use egui::{vec2, Color32, Id, Pos2, Rect, RichText, Sense, Stroke, StrokeKind, Ui};
 
@@ -151,7 +151,8 @@ pub fn drop_note(
     // The upper half of a note is the place before it, and the lower one the place behind it.
     let beside = row
         .or(below)
-        .filter(|_| inside)
+        // Another order has no places to choose.
+        .filter(|_| inside && app.list_order.by == Order::Own)
         .and_then(|(row, _, other)| {
             let other = other.filter(|other| *other != id.as_str())?;
             Some((row, other, pos.y > row.center().y))

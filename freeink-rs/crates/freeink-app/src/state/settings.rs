@@ -8,7 +8,7 @@ use std::ops::RangeInclusive;
 
 use crate::ui::float::FloatTools;
 
-use super::{ActiveTool, Folder, FreeInkApp, PALETTE};
+use super::{ActiveTool, Folder, FreeInkApp, Home, Order, Sorting, PALETTE};
 
 /// Choices remembered between runs.
 #[derive(Clone, PartialEq, Serialize, Deserialize)]
@@ -36,6 +36,8 @@ pub struct Settings {
     folders: Vec<Folder>,
     /// The notes in the order that somebody gave them, or empty.
     note_order: Vec<String>,
+    list_order: Sorting,
+    home: Home,
     print_margin: Option<u16>,
     /// The paper of the last new note.
     paper: PageTemplate,
@@ -66,6 +68,8 @@ impl Default for Settings {
             tools_hidden: false,
             folders: Vec::new(),
             note_order: Vec::new(),
+            list_order: Sorting::by(Order::Own),
+            home: Home::default(),
             print_margin: None,
             paper: PageTemplate::Ruled,
             landscape: false,
@@ -154,6 +158,8 @@ impl FreeInkApp {
             tools_hidden: self.tools_hidden,
             folders: self.folders.clone(),
             note_order: self.note_order.clone(),
+            list_order: self.list_order,
+            home: self.home.clone(),
             print_margin: self.print_margin,
             paper: self.new_note_modal.template,
             landscape: self.new_note_modal.landscape,
@@ -201,6 +207,8 @@ impl FreeInkApp {
         self.folders = s.folders;
         self.find_folders();
         self.note_order = s.note_order;
+        self.list_order = s.list_order;
+        self.home = s.home;
         self.sort_notes();
         self.print_margin = s.print_margin;
         self.new_note_modal.template = s.paper;
@@ -324,6 +332,7 @@ mod tests {
         app.print_margin = Some(12);
         app.new_note_modal.template = PageTemplate::School;
         (app.sidebar_pages, app.cursor) = (true, Cursor::Dot);
+        (app.home.is_list, app.list_order) = (true, Sorting::by(Order::Name));
         app.last_eraser = ActiveTool::PixelEraser;
         app.last_lasso = ActiveTool::SquareLasso;
         app.right_tool = ActiveTool::ObjectEraser;
@@ -337,6 +346,7 @@ mod tests {
         assert_eq!(app.print_margin, Some(12));
         assert_eq!(app.new_note_modal.template, PageTemplate::School);
         assert_eq!((app.sidebar_pages, app.cursor), (true, Cursor::Dot));
+        assert!(app.home.is_list && app.list_order.by == Order::Name);
         let tools = (app.last_lasso, app.right_tool);
         assert_eq!(tools, (ActiveTool::SquareLasso, ActiveTool::ObjectEraser));
 

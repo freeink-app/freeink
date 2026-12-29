@@ -1,7 +1,7 @@
 //! What the pen, the mouse and fingers do to the page.
 
 use crate::state::{new_id, ActiveTool, Drag, FreeInkApp};
-use freeink_core::{line_ink, point_in_polygon, set_dashed, Figure, Item};
+use freeink_core::{line_ink, point_in_polygon, set_dashed, Figure, Item, MaskPoint};
 use freeink_ink::{InkTool, RawSample};
 use freeink_input::{InputSource, LiveStrokeBuffer, PenQueue, PointerEvent, PointerPhase};
 use std::sync::Arc;
@@ -144,8 +144,13 @@ impl FreeInkApp {
                 self.erase_from = (px, py);
             }
             ActiveTool::PixelEraser => {
+                let view = self.views.get_mut(&self.current_page_idx);
+                if let Some(view) = view.filter(|_| down) {
+                    view.surface_mut().start_wipe();
+                }
                 if down || !self.live_erase_pts.is_empty() {
-                    self.live_erase_pts.push(RawSample::new(p.0, p.1, 0.5));
+                    let at = RawSample::new(p.0, p.1, 0.5).rounded();
+                    self.live_erase_pts.push(MaskPoint { x: at.x, y: at.y });
                 }
             }
             ActiveTool::Shape => {

@@ -592,7 +592,7 @@ fn erasers_reach_wrapped_lines_and_one_undo_brings_back_a_swipe() {
     let box_ = app.bounds(&app.current_page().items[0]);
     assert!((60.0..280.0).contains(&box_.h), "{} high", box_.h);
     let low = box_.y + box_.h - 15.0;
-    app.apply_pixel_eraser(vec![RawSample::new(50.0, low, 0.5)]);
+    app.apply_pixel_eraser(vec![freeink_core::MaskPoint { x: 50.0, y: low }]);
     assert_eq!(app.current_page().items[0].erasures().len(), 1);
     assert_eq!(app.current_page().items[1].erasures().len(), 0);
     app.undo();
@@ -614,7 +614,8 @@ fn erasers_reach_wrapped_lines_and_one_undo_brings_back_a_swipe() {
         screen.right() - app.view_size.x / 2. - PAGE_W as f32 * app.zoom / 2.,
         screen.bottom() - app.view_size.y + PAGE_MARGIN,
     );
-    let at = |y: f64| canvas + vec2(50., y as f32) * app.zoom;
+    let zoom = app.zoom;
+    let at = |y: f64| canvas + vec2(50., y as f32) * zoom;
     let button = |pos, pressed| Event::PointerButton {
         pos,
         button: PointerButton::Primary,
@@ -628,6 +629,40 @@ fn erasers_reach_wrapped_lines_and_one_undo_brings_back_a_swipe() {
     assert_eq!(app.current_page().items.len(), 0);
     app.undo();
     assert_eq!(app.current_page().items.len(), 2);
+
+    // The pixel eraser takes the ink away while it moves, and one undo brings it back.
+    app.tool = ActiveTool::PixelEraser;
+    app.eraser_width = 60.;
+    frame(&mut app, vec![]);
+    let picture = |app: &FreeInkApp| app.views[&0].surface.dry.data().to_vec();
+    let whole = picture(&app);
+    let (a, b) = (at(low), at(415.0));
+    let halfway = a + (b - a) / 2.;
+    frame(&mut app, vec![Event::PointerMoved(a), button(a, true)]);
+    let first = picture(&app);
+    assert_ne!(first, whole);
+    frame(&mut app, vec![Event::PointerMoved(halfway)]);
+    frame(&mut app, vec![Event::PointerMoved(b)]);
+    let last = picture(&app);
+    assert_ne!(last, first);
+    let marks = |app: &FreeInkApp| -> Vec<usize> {
+        let items = app.current_page().items.iter();
+        items.map(|it| it.erasures().len()).collect()
+    };
+    assert!(marks(&app) == [0, 0], "nothing is cut before the end");
+    frame(&mut app, vec![button(b, false)]);
+    frame(&mut app, vec![]);
+    assert!(marks(&app) == [1, 1]);
+    app.undo();
+    frame(&mut app, vec![]);
+    assert!(picture(&app) == whole);
+    // Nor does one that was given up leave anything.
+    frame(&mut app, vec![Event::PointerMoved(a), button(a, true)]);
+    assert!(picture(&app) != whole);
+    app.discard_gesture();
+    frame(&mut app, vec![button(a, false)]);
+    frame(&mut app, vec![]);
+    assert!(picture(&app) == whole && marks(&app) == [0, 0]);
 }
 
 #[test]

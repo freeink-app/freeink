@@ -6,7 +6,7 @@ use freeink_io::{
     save_library_backup, save_note_file, write_atomic, IoError,
 };
 use freeink_word::WordError;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use super::word::is_docx;
@@ -331,6 +331,16 @@ impl FreeInkApp {
             return;
         };
         self.import_path(&path);
+    }
+
+    /// Opens what the app was started for. A link waits in its window until somebody opens it.
+    pub fn open_asked(&mut self, asked: Vec<PathBuf>) {
+        for path in asked {
+            match crate::instance::link(&path) {
+                Some(link) => self.show_link(link),
+                None => self.import_path(&path),
+            }
+        }
     }
 
     pub fn import_path(&mut self, path: &Path) {

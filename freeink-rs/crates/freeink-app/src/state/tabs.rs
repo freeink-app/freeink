@@ -67,6 +67,7 @@ impl FreeInkApp {
         let Some(id) = self.library_note().id.clone() else {
             return;
         };
+        self.note_opened(id.clone());
         let at = self.tabs.iter().position(|tab| tab.note == id);
         let at = at.unwrap_or_else(|| {
             self.tabs.push(Tab::new(id));

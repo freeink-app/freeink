@@ -150,9 +150,7 @@ impl FreeInkApp {
         for files in requests {
             ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(false));
             ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
-            for file in files {
-                self.import_path(&file);
-            }
+            self.open_asked(files);
         }
         // By now the first frame was shown, so this version works.
         if self.laid_out {
@@ -415,7 +413,7 @@ impl FreeInkApp {
         ui::sidebar::draw_sidebar(self, ctx);
         ui::topbar::draw_topbar(self, ctx);
         if self.is_home() {
-            ui::tabs::draw_home(self, ctx);
+            ui::home::draw_home(self, ctx);
         } else {
             self.draw_note(ctx);
         }
@@ -532,18 +530,7 @@ fn main() -> eframe::Result<()> {
     if std::env::args().nth(1).as_deref() == Some(updater::CHECK) {
         return Ok(());
     }
-    let startup_files: Vec<PathBuf> = std::env::args_os()
-        .skip(1)
-        // A note keeps the path of its file, wherever the app starts the next time.
-        .filter_map(|arg| std::path::absolute(arg).ok())
-        .filter(|p| {
-            let ext = p.extension().and_then(|e| e.to_str()).unwrap_or("");
-            ext.eq_ignore_ascii_case("freeink")
-                || ext.eq_ignore_ascii_case("pdf")
-                || ext.eq_ignore_ascii_case("docx")
-                || p.join(state::OLD_LIBRARY).is_file()
-        })
-        .collect();
+    let startup_files = instance::asked(std::env::args_os().skip(1));
 
     let data_dir = freeink_io::NotebookStore::default_dir().ok();
     let claimed = data_dir.as_deref();

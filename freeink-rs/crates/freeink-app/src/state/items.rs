@@ -1,10 +1,10 @@
 //! Everything on a page: erase, type, insert, copy and layer.
 
-use eframe::egui::Rect;
+use eframe::egui::{self, Rect};
 use freeink_core::{
     hit_item, ink_distance, item_bounds, move_item, split_ink, BoxRect, ErasureMask, Face, Item,
+    MaskPoint,
 };
-use freeink_ink::RawSample;
 use freeink_io::ImportedImage;
 use rayon::prelude::*;
 use std::collections::HashMap;
@@ -185,17 +185,31 @@ impl FreeInkApp {
         }
     }
 
-    pub fn apply_pixel_eraser(&mut self, pts: Vec<RawSample>) {
-        if pts.is_empty() {
+    /// The ink goes where the pixel eraser is. It is cut when the pen lifts, in one step to undo.
+    pub fn show_erasing(&mut self, ctx: &egui::Context) {
+        let page = &self.notes[self.current_note_idx].pages[self.current_page_idx];
+        if self.live_erase_pts.is_empty() || (self.word.is_none() && page.items.is_empty()) {
+            return;
+        }
+        let Some(view) = self.views.get_mut(&self.current_page_idx) else {
+            return;
+        };
+        let surface = view.surface_mut();
+        if self.word.is_none() {
+            surface.prepare_wipe(page, &mut self.resources);
+        }
+        if let Some(part) = surface.wipe(&self.live_erase_pts, self.eraser_width) {
+            view.upload(ctx, part);
+        }
+    }
+
+    pub fn apply_pixel_eraser(&mut self, points: Vec<MaskPoint>) {
+        if points.is_empty() {
             return;
         }
         let mask = ErasureMask {
             width: self.eraser_width,
-            points: pts
-                .into_iter()
-                .map(RawSample::rounded)
-                .map(|p| freeink_core::model::MaskPoint { x: p.x, y: p.y })
-                .collect(),
+            points,
             aspect: None,
             even: true,
         };
@@ -206,8 +220,8 @@ impl FreeInkApp {
             self.current_page_mut().items = items;
             self.part_ink(|_, it| it.erasures().last() == Some(&mask));
             self.mark_changed();
-            self.rebuild_page();
         }
+        self.rebuild_page();
     }
 
     /// Copy the selection next to itself and select the copy.
@@ -390,7 +404,8 @@ mod tests {
         let mut app = app();
         app.add_note(Note::new("n".into(), "parts", PageTemplate::Blank, 1));
         let stroke = |id: &str, y: f64| {
-            let points = (0..=80).map(|i| RawSample::new(100.0 + f64::from(i) * 5.0, y, 0.5));
+            let points =
+                (0..=80).map(|i| freeink_ink::RawSample::new(100.0 + f64::from(i) * 5.0, y, 0.5));
             Item::Stroke {
                 id: Some(id.into()),
                 ink_version: 2,
@@ -418,7 +433,7 @@ mod tests {
         let page = app.current_page_mut();
         page.items = vec![stroke("a", 200.0).into(), frame.into()];
         let erase = |app: &mut FreeInkApp, line: [(f64, f64); 2]| {
-            app.apply_pixel_eraser(line.map(|(x, y)| RawSample::new(x, y, 0.5)).to_vec());
+            app.apply_pixel_eraser(line.map(|(x, y)| MaskPoint { x, y }).to_vec());
         };
         // Nothing is there, although the frame goes around it.
         erase(&mut app, [(300.0, 400.0), (300.0, 500.0)]);
@@ -594,7 +609,7 @@ mod tests {
 
         app.layer_selection(false);
         assert_eq!(ids(&app)[0], "paper");
-        app.apply_pixel_eraser(vec![RawSample::new(100.0, 50.0, 0.5)]);
+        app.apply_pixel_eraser(vec![MaskPoint { x: 100.0, y: 50.0 }]);
         let items = &app.current_page().items;
         assert!(items[0].erasures().is_empty(), "the paper cannot be erased");
         assert!(items.iter().any(|it| !it.erasures().is_empty()));

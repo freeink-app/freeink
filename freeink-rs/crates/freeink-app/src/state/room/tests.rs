@@ -369,7 +369,11 @@ fn parts_of_a_line_on_two_pages_have_their_own_ids() {
     };
     app.current_page_mut().items = vec![line.into()];
     let erase = |app: &mut FreeInkApp, y| {
-        app.apply_pixel_eraser([500.0, 700.0].map(|x| RawSample::new(x, y, 0.5)).to_vec());
+        app.apply_pixel_eraser(
+            [500.0, 700.0]
+                .map(|x| freeink_core::MaskPoint { x, y })
+                .to_vec(),
+        );
     };
     erase(&mut app, 850.0);
     click(&mut app, 300.0, 812.0);

@@ -556,6 +556,13 @@ impl NotebookStore {
         Ok(())
     }
 
+    /// The day of a time in milliseconds, on the clock of this computer.
+    pub fn local_day(&self, time: i64) -> Result<String, IoError> {
+        let sql = "SELECT strftime('%Y-%m-%d', ?1, 'unixepoch', 'localtime')";
+        let mut query = self.conn.prepare_cached(sql)?;
+        Ok(query.query_row([time / 1000], |row| row.get(0))?)
+    }
+
     pub fn get_meta(&self, key: &str) -> Result<Option<String>, IoError> {
         let val = self
             .conn

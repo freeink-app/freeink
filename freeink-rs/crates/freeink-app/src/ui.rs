@@ -12,6 +12,7 @@ pub mod folders;
 pub mod fonts;
 pub mod help;
 pub mod history;
+pub mod home;
 pub mod icons;
 pub mod modals;
 pub mod motion;

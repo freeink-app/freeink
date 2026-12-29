@@ -69,7 +69,7 @@ impl FreeInkApp {
                 p.circle_filled(at, radius, ink.gamma_multiply(0.35));
                 ring(p, at, radius);
             }
-            // While it erases, its way is shown.
+            // While it erases, the canvas draws the ring where the line ends.
             (Cursor::Tool, ActiveTool::PixelEraser) if self.live_erase_pts.is_empty() => {
                 ring(p, at, radius(self.eraser_width).max(3.));
             }

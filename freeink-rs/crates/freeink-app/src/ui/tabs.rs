@@ -1,11 +1,8 @@
-//! The row of open notes under the tools, and the start page when none is open.
+//! The row of open notes under the tools.
 
 use crate::state::FreeInkApp;
 use crate::ui::topbar::{full_screen_button, MOD};
-use crate::ui::{
-    bold, chevron, draw_lines, icon_button, motion, muted, paper_preview, primary, right_menu,
-    roomy_menu, secondary,
-};
+use crate::ui::{bold, chevron, draw_lines, icon_button, motion, muted, right_menu, roomy_menu};
 use egui::{vec2, Align, Button, Id, Layout, Margin, Rect, RichText, Sense, Stroke, TextWrapMode};
 use freeink_core::Note;
 
@@ -216,122 +213,4 @@ fn list(app: &FreeInkApp, ui: &mut egui::Ui, titles: &[String], action: &mut Opt
             ui.memory_mut(|m| m.close_popup());
         }
     });
-}
-
-const CARD: egui::Vec2 = vec2(168., 164.);
-const CARD_GAP: f32 = 16.;
-
-/// The start page. It covers the canvas, so nothing can be drawn into the note below it.
-pub fn draw_home(app: &mut FreeInkApp, ctx: &egui::Context) {
-    // The pen has nothing to draw on.
-    let queue = app.pen_queue.lock();
-    queue.unwrap_or_else(|queue| queue.into_inner()).clear();
-    let mut open = None;
-    let frame = egui::Frame::NONE.fill(ctx.style().visuals.faint_bg_color);
-    egui::CentralPanel::default().frame(frame).show(ctx, |ui| {
-        ui.set_opacity(motion::appear(ctx, Id::new("home")));
-        egui::ScrollArea::vertical()
-            .auto_shrink([false, false])
-            .show(ui, |ui| {
-                let room = ui.available_size();
-                let columns = ((room.x - 48. + CARD_GAP) / (CARD.x + CARD_GAP)).floor();
-                let columns = columns.clamp(1., 4.) as usize;
-                let width = columns as f32 * (CARD.x + CARD_GAP) - CARD_GAP;
-                let side = ((room.x - width) / 2.).max(0.);
-                ui.add_space((room.y * 0.12).min(96.));
-                ui.horizontal_top(|ui| {
-                    ui.add_space(side);
-                    ui.vertical(|ui| {
-                        ui.set_width(width);
-                        open = start_page(app, ui, columns);
-                    });
-                });
-                ui.add_space(24.);
-            });
-    });
-    if let Some(idx) = open {
-        app.switch_note(idx);
-        ctx.request_repaint();
-    }
-}
-
-fn start_page(app: &mut FreeInkApp, ui: &mut egui::Ui, columns: usize) -> Option<usize> {
-    ui.label(RichText::new(app.t("What are you writing today?")).font(bold(26.)));
-    ui.add_space(12.);
-    ui.horizontal_wrapped(|ui| {
-        ui.spacing_mut().item_spacing.x = 10.;
-        let new = ui.add(primary(format!("+   {}", app.t("New note"))));
-        if new.on_hover_text(format!("{MOD}+N")).clicked() {
-            app.ask_for_new_note();
-        }
-        // The usual color of a button is that of the page here.
-        let visuals = ui.visuals();
-        let (fill, line) = (visuals.panel_fill, visuals.window_stroke);
-        let file = ui.add(secondary(app.t("Open a file…")).fill(fill).stroke(line));
-        let hint = app.t("PDF, Word, pictures and .freeink");
-        if file.on_hover_text(format!("{hint}  {MOD}+O")).clicked() {
-            app.open_file_dialog();
-        }
-        let link = secondary(app.t("Open a shared link…"));
-        if ui.add(link.fill(fill).stroke(line)).clicked() {
-            app.ask_for_link();
-        }
-    });
-    ui.add_space(28.);
-    let heading = RichText::new(app.t("Recent notes")).font(bold(13.));
-    ui.label(heading.color(muted(ui)));
-    ui.add_space(4.);
-    let mut recent: Vec<_> = (0..app.notes.len()).collect();
-    recent.sort_by_key(|&idx| std::cmp::Reverse(app.notes[idx].modified));
-    recent.truncate(columns * 2);
-    let mut open = None;
-    ui.spacing_mut().item_spacing = egui::Vec2::splat(CARD_GAP);
-    for line in recent.chunks(columns) {
-        ui.horizontal(|ui| {
-            for &idx in line {
-                if card(app, ui, &app.notes[idx]) {
-                    open = Some(idx);
-                }
-            }
-        });
-    }
-    let text =
-        app.t("Closing a tab doesn't delete your note. You can always find it under \"My notes\".");
-    ui.label(RichText::new(text).size(12.5).color(muted(ui)));
-    open
-}
-
-fn card(app: &FreeInkApp, ui: &mut egui::Ui, note: &Note) -> bool {
-    let title = title_of(app, note);
-    let (rect, card) = ui.allocate_exact_size(CARD, Sense::click());
-    card.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, true, &title));
-    let visuals = ui.visuals().clone();
-    let line = match card.hovered() {
-        true => Stroke::new(1.5_f32, visuals.hyperlink_color),
-        false => visuals.window_stroke,
-    };
-    let inside = egui::StrokeKind::Inside;
-    ui.painter()
-        .rect(rect, 12., visuals.panel_fill, line, inside);
-    let (pages, paper) = note.summary();
-    let preview = Rect::from_center_size(rect.center_top() + vec2(0., 58.), vec2(60., 80.));
-    paper_preview(ui, preview, paper);
-    let text = |text: String, font, color, y| {
-        let text = egui::WidgetText::from(RichText::new(text).font(font));
-        let truncate = Some(TextWrapMode::Truncate);
-        let text = text.into_galley(ui, truncate, CARD.x - 24., egui::TextStyle::Body);
-        let place = rect.center_top() + vec2(-text.size().x / 2., y);
-        ui.painter().galley(place, text, color);
-    };
-    text(title.clone(), bold(14.), visuals.text_color(), 112.);
-    let small = egui::FontId::proportional(12.);
-    text(
-        crate::ui::sidebar::size(app, note, pages),
-        small,
-        muted(ui),
-        134.,
-    );
-    card.on_hover_cursor(egui::CursorIcon::PointingHand)
-        .on_hover_text(title)
-        .clicked()
 }
