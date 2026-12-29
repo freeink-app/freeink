@@ -231,20 +231,35 @@ impl FreeInkApp {
         near.map(|(handle, ..)| handle)
     }
 
-    /// Grab the selection at a page point: a resize handle within `reach`, or an item.
-    pub fn start_drag(&mut self, p: (f64, f64), reach: f64) -> bool {
+    /// Whether a press there moves what a lasso caught, although another tool is back already.
+    pub fn moves_caught(&self, p: (f64, f64)) -> bool {
+        self.back_from_lasso == Some(self.tool) && self.grip(p, self.reach()).is_some()
+    }
+
+    /// How far from a handle a press still takes it.
+    pub fn reach(&self) -> f64 {
+        12.0 / f64::from(self.zoom)
+    }
+
+    /// Where a page point holds the selection: a resize handle within `reach`, or an item.
+    fn grip(&self, p: (f64, f64), reach: f64) -> Option<Option<ResizeHandle>> {
         let handle = self.handle_at(p, reach);
         let mut items = self.current_page().items.iter();
         // Anywhere in the box that is shown around a selected item.
         let inside =
             |b: BoxRect| (b.x..=b.x + b.w).contains(&p.0) && (b.y..=b.y + b.h).contains(&p.1);
-        if handle.is_none()
-            && !items.any(|it| is_selected(&self.selection, it) && inside(self.bounds(it)))
-        {
-            return false;
+        let held = handle.is_some()
+            || items.any(|it| is_selected(&self.selection, it) && inside(self.bounds(it)));
+        held.then_some(handle)
+    }
+
+    /// Grab the selection at a page point.
+    pub fn start_drag(&mut self, p: (f64, f64), reach: f64) -> bool {
+        let grip = self.grip(p, reach);
+        if let Some(handle) = grip {
+            self.take_hold(handle, p);
         }
-        self.take_hold(handle, p);
-        true
+        grip.is_some()
     }
 
     /// Move the selection from this page point on, or resize it by a handle.

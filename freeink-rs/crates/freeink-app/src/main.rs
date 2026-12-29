@@ -325,8 +325,10 @@ impl FreeInkApp {
             self.held_tool = Some(HeldTool {
                 key,
                 tool,
-                before: self.tool,
+                // Another key may still be down.
+                before: self.held_tool.map_or(self.tool, |held| held.before),
                 since: i.time,
+                used: false,
             });
         }
         self.tool = tool;
@@ -335,18 +337,22 @@ impl FreeInkApp {
     /// Goes back to the tool before when a key was held down and is let go, but not in a line.
     fn release_tool(&mut self, ctx: &egui::Context) {
         const TAP: f64 = 0.3;
-        let Some(held) = self.held_tool.filter(|_| self.drawing.is_none()) else {
+        let Some(held) = &mut self.held_tool else {
             return;
         };
+        if self.drawing.is_some() {
+            held.used |= self.gesture_tool == held.tool;
+            return;
+        }
+        let held = *held;
         let (down, time) = ctx.input(|i| (i.key_down(held.key), i.time));
         if down {
             return;
         }
         self.held_tool = None;
-        // What the lasso caught can still be moved.
-        let caught = held.tool.is_lasso() && !self.selection.is_empty();
-        if time - held.since > TAP && self.tool == held.tool && !caught {
+        if (held.used || time - held.since > TAP) && self.tool == held.tool {
             self.tool = held.before;
+            self.back_from_lasso = held.tool.is_lasso().then_some(held.before);
         }
     }
 

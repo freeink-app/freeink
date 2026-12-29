@@ -100,6 +100,8 @@ pub struct HeldTool {
     pub tool: ActiveTool,
     pub before: ActiveTool,
     pub since: f64,
+    /// Something was drawn with it.
+    pub used: bool,
 }
 
 #[derive(Debug, Clone)]
@@ -186,6 +188,8 @@ pub struct FreeInkApp {
     pub held_tool: Option<HeldTool>,
     /// The tool of the right button or of the other end of the pen, in the gesture it began.
     pub own_tool: Option<ActiveTool>,
+    /// The tool that is back after a lasso was held down. What that caught can be moved with it.
+    pub back_from_lasso: Option<ActiveTool>,
     pub figure: Figure,
     /// New lines of the pen, the pencil and the shapes are dashed.
     pub dashed: bool,
@@ -508,6 +512,7 @@ impl FreeInkApp {
             right_tool: ActiveTool::PixelEraser,
             held_tool: None,
             own_tool: None,
+            back_from_lasso: None,
             follow_text: true,
             figure: Figure::Known(ShapeKind::Line),
             dashed: false,

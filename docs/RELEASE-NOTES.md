@@ -6,6 +6,7 @@
 
 - **Ink follows the pen more closely, and so do pages while you scroll, drag or zoom.** FreeInk used to read the pen first and then wait for the screen. Now it waits first, so what you see is newer. On our test Mac, ink shows after 32 ms instead of 48 ms, and just as smoothly. On your computer the difference can be smaller or larger.
 - **The mouse wheel moves the page smoothly** instead of in jumps. A touchpad works as before.
+- **Let go of the right mouse button, E, L or V, and the tool you had before is back.** The lasso used to stay when it had caught something. You can still drag what it caught; press beside it to write on.
 
 ## New in 1.34.3: a clearer name for signing out
 
@@ -137,6 +138,7 @@ Your computer may warn you the first time: [this is what to click](https://freei
 
 - **Nét mực bám đầu bút hơn, trang cũng theo tay nhanh hơn khi cuộn, kéo và phóng to.** Trước đây FreeInk đọc vị trí bút rồi mới chờ tới lượt màn hình. Giờ app chờ trước, nên hình bạn thấy mới hơn. Trên máy Mac thử nghiệm, nét hiện ra sau 32 ms thay vì 48 ms, và vẫn mượt như cũ. Máy của bạn có thể chênh ít hơn hoặc nhiều hơn.
 - **Lăn chuột thì trang trượt êm** thay vì nhảy từng nấc. Bàn di chuột vẫn như trước.
+- **Thả chuột phải, E, L hoặc V là về ngay công cụ trước đó.** Trước đây khi khoanh trúng nét, công cụ khoanh chọn ở lại luôn. Giờ vẫn kéo được phần vừa khoanh; bấm ra ngoài là viết tiếp.
 
 **Mới trong 1.34.3: nút đăng xuất dễ hiểu hơn**
 

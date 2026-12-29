@@ -183,8 +183,13 @@ fn draw_canvas(app: &mut FreeInkApp, ctx: &egui::Context) -> bool {
                         sampled = true;
                         continue;
                     }
-                    if (moving && own.is_none()) || popup_open || !on_canvas || in_text {
+                    let plain = own.is_none() && !space && fingers.is_none();
+                    let caught = plain && app.moves_caught(on_page(app));
+                    if (moving && own.is_none() && !caught) || popup_open || !on_canvas || in_text {
                         continue;
+                    }
+                    if own.is_none() && !caught {
+                        app.back_from_lasso = None; // this tool goes on, what was caught is let go
                     }
                     let hold = |app: &mut FreeInkApp| {
                         let text = app.tool == ActiveTool::Text && own.is_none();
@@ -196,13 +201,14 @@ fn draw_canvas(app: &mut FreeInkApp, ctx: &egui::Context) -> bool {
                         // Drawing goes to the page that was pressed.
                         app.select_page(app.page_at(pos.y - avail.top()));
                     }
-                    if typed || hold(app) {
+                    if typed || (!caught && hold(app)) {
                         app.gesture_tool = ActiveTool::Lasso;
                         app.drawing = Some(sample.source);
                         continue;
                     }
                     app.own_tool = own;
-                    app.gesture_tool = own.unwrap_or(app.tool);
+                    let lasso = caught.then_some(ActiveTool::Lasso);
+                    app.gesture_tool = own.or(lasso).unwrap_or(app.tool);
                     if app.gesture_tool == ActiveTool::Text && app.word.is_none() {
                         continue;
                     }
@@ -282,7 +288,13 @@ fn draw_canvas(app: &mut FreeInkApp, ctx: &egui::Context) -> bool {
             // The pointer of a tool that works on the page comes at the end, above everything.
             let mut own_cursor = false;
             if resp.hovered() {
+                let moves = resp.hover_pos().is_some_and(|pos| {
+                    let at = (pos - page_rect.min) / app.zoom;
+                    let drags = app.back_from_lasso.is_some() && app.drag.is_some();
+                    drags || app.drawing.is_none() && app.moves_caught((at.x.into(), at.y.into()))
+                });
                 ctx.set_cursor_icon(match app.tool {
+                    _ if moves && !turns && !space => egui::CursorIcon::Move,
                     _ if turns || panning => egui::CursorIcon::Grab,
                     ActiveTool::Text if hold.is_some() => {
                         use ResizeHandle::{Ne, Nw, Se, Sw, E, N, S, W};
@@ -403,7 +415,11 @@ fn draw_canvas(app: &mut FreeInkApp, ctx: &egui::Context) -> bool {
                 }
             }
 
+            if app.selection.is_empty() || app.back_from_lasso != Some(app.tool) {
+                app.back_from_lasso = None;
+            }
             let keeps_selection = match app.tool {
+                _ if app.back_from_lasso.is_some() => true,
                 ActiveTool::Lasso | ActiveTool::SquareLasso | ActiveTool::Hand => true,
                 ActiveTool::Text => app.selected_text_item().is_some(),
                 _ => false,
