@@ -77,7 +77,7 @@ fn long_notes_scroll_through_every_page() {
     let notch = || vec![wheel(MouseWheelUnit::Line, -1.)];
     frame(&mut app, notch());
     let first = end - app.pan.y;
-    assert!((5. ..30.).contains(&first), "{first}");
+    assert!((2. ..30.).contains(&first), "{first}");
     frame(&mut app, notch());
     (0..30).for_each(|_| frame(&mut app, vec![]));
     let gone = |app: &FreeInkApp| ((end - app.pan.y) * 10.).round() / 10.;
@@ -1378,6 +1378,31 @@ fn a_double_click_and_the_buttons_run_what_was_chosen() {
     let away = Event::PointerMoved(at + vec2(90., 0.));
     frame(&mut app, 1., vec![away]);
     assert_eq!((count(&app), app.drawing), (6, None));
+}
+
+#[test]
+fn every_notch_of_the_wheel_moves_the_page_the_same_way() {
+    let ctx = egui::Context::default();
+    // Where the page is after each frame, when the wheel turns in these.
+    let turn = |notches: &[usize]| {
+        let mut app = app();
+        (app.pan, app.glide.pan) = (Vec2::ZERO, Vec2::ZERO);
+        let mut y = 0.;
+        let mut places = vec![];
+        for frame in 0..90 {
+            let scroll = if notches.contains(&frame) { 40. } else { 0. };
+            y += app.glide(&ctx, 1. / 120., Vec2::new(0., scroll), false).y;
+            places.push(y);
+        }
+        places
+    };
+    // Whatever the rhythm is, the page goes the ways of the single notches together.
+    let notches = [0, 5, 14, 19, 34];
+    let alone = notches.map(|notch| turn(&[notch]));
+    for (frame, y) in turn(&notches).into_iter().enumerate() {
+        let sum: f32 = alone.iter().map(|places| places[frame]).sum();
+        assert!((y - sum).abs() < 1.5, "frame {frame}: {y}, not {sum}");
+    }
 }
 
 #[test]
