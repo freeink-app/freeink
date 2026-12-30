@@ -389,6 +389,7 @@ impl FreeInkApp {
     }
 
     pub fn ask_for_new_note(&mut self) {
+        self.new_note_modal.folder = None;
         self.new_note_modal.title.clear();
         self.new_note_modal.open = true;
     }
@@ -412,25 +413,14 @@ impl FreeInkApp {
             now_ms(),
         );
         note.pages[0].landscape = landscape;
+        note.folder = self.new_note_modal.folder.take();
+        if let Some(folder) =
+            (self.folders.iter_mut()).find(|f| Some(&f.name) == note.folder.as_ref())
+        {
+            folder.closed = false;
+        }
         self.add_note(note);
         self.show_toast(self.t("New note created"), None, None);
-    }
-
-    pub fn delete_note(&mut self, idx: usize) {
-        if idx >= self.notes.len() {
-            return;
-        }
-        self.finish_edits();
-        if let (Ok(st), Some(id)) = (&self.store, &self.notes[idx].id) {
-            if let Err(e) = st.delete_note(id) {
-                self.show_toast(e.to_string(), None, None);
-                return; // or it would come back at the next start
-            }
-        }
-        self.cloud.saved(None);
-        self.end_links_of(self.notes[idx].id.as_ref());
-        self.forget_note(idx);
-        self.show_toast(self.t("Note deleted"), None, None);
     }
 
     /// Takes a note out of the list that is not in the library any more.

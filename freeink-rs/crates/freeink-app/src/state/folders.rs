@@ -20,8 +20,8 @@ pub enum Naming {
     Nothing,
     Note(String),
     Folder(String),
-    /// A new folder, and the note that goes into it.
-    NewFolder(Option<String>),
+    /// A new folder, and the notes that go into it.
+    NewFolder(Vec<String>),
 }
 
 impl FreeInkApp {
@@ -37,24 +37,39 @@ impl FreeInkApp {
         }
     }
 
-    /// Puts a note into a folder, or takes it out of all.
-    pub fn move_to_folder(&mut self, note: &str, folder: Option<&str>) {
-        self.change_folders(|id, _| (id == Some(note)).then(|| folder.map(Into::into)));
+    /// The notes that are marked, in the order of the list, if this is one of them. Otherwise only
+    /// this one.
+    pub fn marked_with(&self, note: &str) -> Vec<String> {
+        if !self.marked.contains(note) {
+            return vec![note.into()];
+        }
+        let ids = self.notes.iter().filter_map(|n| n.id.as_ref());
+        ids.filter(|id| self.marked.contains(*id))
+            .cloned()
+            .collect()
     }
 
-    /// Puts a note before another one in the list or behind it, and into the same folder.
-    pub fn place_note(&mut self, note: &str, other: &str, behind: bool) {
+    /// Puts notes into a folder, or takes them out of all.
+    pub fn move_to_folder(&mut self, notes: &[String], folder: Option<&str>) {
+        let moves = |id: Option<&str>| notes.iter().any(|note| id == Some(note));
+        self.change_folders(|id, _| moves(id).then(|| folder.map(Into::into)));
+        self.marked.clear();
+    }
+
+    /// Puts notes before another one in the list or behind it, and into the same folder.
+    pub fn place_notes(&mut self, notes: &[String], other: &str, behind: bool) {
         let ids = self.notes.iter().filter_map(|n| n.id.clone());
-        let mut order: Vec<_> = ids.filter(|id| id != note).collect();
+        let mut order: Vec<_> = ids.filter(|id| !notes.contains(id)).collect();
         let Some(at) = order.iter().position(|id| id == other) else {
             return;
         };
-        order.insert(at + usize::from(behind), note.into());
+        let at = at + usize::from(behind);
+        order.splice(at..at, notes.iter().cloned());
         self.note_order = order;
         self.sort_notes();
         let other = self.notes.iter().find(|n| n.id.as_deref() == Some(other));
         let folder = other.and_then(|n| n.folder.clone());
-        self.move_to_folder(note, folder.as_deref());
+        self.move_to_folder(notes, folder.as_deref());
     }
 
     /// By the places that somebody gave them. Notes that came later are at the top.
@@ -82,8 +97,14 @@ impl FreeInkApp {
         self.change_folders(|_, folder| (folder == Some(old)).then(|| Some(new.into())));
     }
 
-    /// The notes in it stay in the library.
-    pub fn remove_folder(&mut self, name: &str) {
+    /// The notes in it stay in the library, or go to the trash.
+    pub fn remove_folder(&mut self, name: &str, with_notes: bool) {
+        if with_notes {
+            let inside = |note: &&Note| note.folder.as_deref() == Some(name);
+            let notes = self.notes.iter().filter(inside);
+            let notes: Vec<_> = notes.filter_map(|note| note.id.clone()).collect();
+            self.delete_notes(&notes);
+        }
         self.folders.retain(|folder| folder.name != name);
         self.change_folders(|_, folder| (folder == Some(name)).then_some(None));
     }
@@ -135,7 +156,7 @@ impl FreeInkApp {
                 }
             }
             Naming::Folder(old) => self.rename_folder(&old, &name),
-            Naming::NewFolder(note) => {
+            Naming::NewFolder(notes) => {
                 if !self.folders.iter().any(|folder| folder.name == name) {
                     let closed = false;
                     self.folders.push(Folder {
@@ -143,8 +164,8 @@ impl FreeInkApp {
                         closed,
                     });
                 }
-                if let Some(note) = note {
-                    self.move_to_folder(&note, Some(&name));
+                if !notes.is_empty() {
+                    self.move_to_folder(&notes, Some(&name));
                 }
             }
         }
@@ -173,11 +194,11 @@ mod tests {
             app.rename_modal.title = name.into();
             app.give_name();
         };
-        name(&mut app, Naming::NewFolder(Some("a".into())), " Math ");
-        name(&mut app, Naming::NewFolder(None), "Empty");
-        app.place_note("b", "a", true);
-        app.place_note("c", "a", false);
-        app.move_to_folder("c", None);
+        name(&mut app, Naming::NewFolder(vec!["a".into()]), " Math ");
+        name(&mut app, Naming::NewFolder(vec![]), "Empty");
+        app.place_notes(&["b".into()], "a", true);
+        app.place_notes(&["c".into()], "a", false);
+        app.move_to_folder(&["c".into()], None);
         // The note that is open keeps its folder when it is saved, a closed one its pages.
         app.persist_current_note();
         app.save_settings();
@@ -217,8 +238,8 @@ mod tests {
             (names(&app), folder(&app, "b")),
             (vec!["Empty".into()], "Empty".into())
         );
-        app.move_to_folder("a", None);
-        app.remove_folder("Empty");
+        app.move_to_folder(&["a".into()], None);
+        app.remove_folder("Empty", false);
         assert_eq!((app.notes.len(), app.folders.len()), (count, 0));
         assert_eq!(folder(&app, "b"), "");
     }

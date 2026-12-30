@@ -509,6 +509,34 @@ mod tests {
         let right = app.bounds(&app.current_page().items[0]);
         assert!(right.x > 290.0, "{right:?}");
 
+        // With Command or Ctrl, the lasso and a tap add to what is selected. A second tap takes out.
+        let kept = std::mem::replace(
+            &mut app.current_page_mut().items,
+            vec![stroke("a", 200.0).into(), stroke("b", 300.0).into()],
+        );
+        let tool = std::mem::replace(&mut app.gesture_tool, ActiveTool::Lasso);
+        let go = |app: &mut FreeInkApp, adds, way: &[(f64, f64)]| {
+            app.adds = adds;
+            let mut phase = freeink_input::PointerPhase::Down;
+            for &(x, y) in way {
+                app.tool_sample(mouse(phase, x, y));
+                phase = freeink_input::PointerPhase::Move;
+            }
+            app.finish_gesture(&egui::Context::default());
+        };
+        let around = |y: f64| [(290.0, y - 9.0), (330.0, y - 9.0), (310.0, y + 20.0)];
+        go(&mut app, false, &around(200.0));
+        assert_eq!(app.selection, set(&["a"]));
+        go(&mut app, true, &around(300.0));
+        assert_eq!(app.selection, set(&["a", "b"]));
+        go(&mut app, true, &[(312.0, 200.0)]);
+        assert_eq!(app.selection, set(&["b"]));
+        go(&mut app, true, &[(312.0, 200.0)]);
+        assert_eq!(app.selection, set(&["a", "b"]));
+        app.selection.clear();
+        app.gesture_tool = tool;
+        app.current_page_mut().items = kept;
+
         // A ruled line has only its two ends, but is caught in the middle, too.
         let mut ruled = stroke("ruled", 300.0);
         if let Item::Stroke { points, .. } = &mut ruled {

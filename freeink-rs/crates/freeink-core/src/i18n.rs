@@ -472,7 +472,24 @@ pub fn tr(lang: Language, key: &str) -> String {
         "Saturation" => "Độ bão hòa",
         "Brightness" => "Độ sáng",
         "Page copied" => "Đã sao chép ảnh trang",
-        "Note deleted" => "Đã xóa ghi chú",
+        "Pin to top" => "Ghim lên đầu",
+        "Unpin" => "Bỏ ghim",
+        "Trash" => "Thùng rác",
+        "Move to trash" => "Chuyển vào thùng rác",
+        "Note moved to trash" => "Đã chuyển ghi chú vào thùng rác",
+        "{n} notes moved to trash" => "Đã chuyển {n} ghi chú vào thùng rác",
+        "Delete folder and its notes" => "Xóa thư mục và ghi chú bên trong",
+        "Deleted notes stay here for 30 days. Each computer has its own trash." => {
+            "Ghi chú đã xóa được giữ ở đây 30 ngày. Mỗi máy có thùng rác riêng."
+        }
+        "The trash is empty." => "Thùng rác trống.",
+        "Empty trash" => "Dọn sạch thùng rác",
+        "Delete all notes in the trash permanently?" => {
+            "Xóa vĩnh viễn mọi ghi chú trong thùng rác?"
+        }
+        "This note is damaged and cannot be restored." => {
+            "Ghi chú này bị hỏng và không khôi phục được."
+        }
         "New note created" => "Đã tạo ghi chú mới",
         "Note duplicated" => "Đã tạo bản sao ghi chú",
         "Editable note imported" => "Đã nhập ghi chú có thể chỉnh sửa",
@@ -654,6 +671,13 @@ pub fn tr(lang: Language, key: &str) -> String {
         "First page / Last page" => "Trang đầu / Trang cuối",
         "Copy" => "Sao chép",
         "Copy / Cut / Paste" => "Sao chép / Cắt / Dán",
+        "Ctrl + click" => "Ctrl + bấm chuột",
+        "Select more notes, or more with the lasso" => {
+            "Chọn thêm ghi chú, hoặc khoanh chọn thêm"
+        }
+        "{n} selected" => "Đã chọn {n}",
+        "{n} notes selected" => "Đã chọn {n} ghi chú",
+        "New note in this folder" => "Ghi chú mới trong thư mục này",
         "Copied · {mod}+V to paste" => "Đã sao chép · {mod}+V để dán",
         "Select all / Duplicate" => "Chọn tất cả / Tạo bản sao",
         "Finish typing" => "Nhập xong văn bản",

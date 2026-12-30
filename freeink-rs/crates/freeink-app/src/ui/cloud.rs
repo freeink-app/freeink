@@ -347,13 +347,7 @@ fn deleted_notes(app: &mut FreeInkApp, ui: &mut Ui) {
                 if ui.add_enabled(!app.cloud.is_bringing, button).clicked() {
                     back = Some(note.note);
                 }
-                let days = (now_ms() / 1000 - note.at) / (24 * 60 * 60);
-                let when = match days {
-                    ..=0 => app.t("deleted today"),
-                    1 => app.t("deleted yesterday"),
-                    _ => app.tf("deleted {days} days ago", "days", days),
-                };
-                small(ui, when);
+                small(ui, crate::ui::trash::deleted_ago(app, note.at * 1000));
                 ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
                     ui.add(egui::Label::new(&note.title).truncate());
                 });

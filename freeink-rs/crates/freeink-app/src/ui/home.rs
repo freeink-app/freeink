@@ -1,6 +1,7 @@
 //! The start page with all notes, which is there when none is open, and the menu that sorts notes.
 
 use crate::state::{FreeInkApp, Home, Order, Sorting};
+use crate::ui::icons;
 use crate::ui::sidebar::size as size_of;
 use crate::ui::tabs::title_of;
 use crate::ui::topbar::MOD;
@@ -8,7 +9,9 @@ use crate::ui::{
     bold, chevron, draw_lines, icon_button, motion, muted, paper_preview, primary, right_menu,
     secondary,
 };
-use egui::{vec2, Align, Align2, Id, Layout, Rect, Response, RichText, Sense, Stroke, Ui, Vec2};
+use egui::{
+    vec2, Align, Align2, Color32, Id, Layout, Rect, Response, RichText, Sense, Stroke, Ui, Vec2,
+};
 use freeink_core::Note;
 
 /// The width of the smallest and the largest card, and what is between them. A card gets wider when
@@ -87,14 +90,21 @@ fn start_page(app: &mut FreeInkApp, ui: &mut Ui) -> Option<usize> {
     let notes = app.sorted(app.home.sorting);
     let width = ui.available_width();
     let size = app.home.size.min(Home::LARGEST);
-    let mut open = None;
+    let (mut open, mut starred) = (None, None);
     if app.home.is_list {
         ui.spacing_mut().item_spacing.y = 4.;
         for idx in notes {
-            if row(app, ui, &app.notes[idx], vec2(width, ROWS[size])) {
+            if row(
+                app,
+                ui,
+                &app.notes[idx],
+                vec2(width, ROWS[size]),
+                &mut starred,
+            ) {
                 open = Some(idx);
             }
         }
+        star_clicked(app, starred);
         return open;
     }
     let columns = ((width + GAP) / (CARDS[size] + GAP)).floor().max(1.);
@@ -103,13 +113,21 @@ fn start_page(app: &mut FreeInkApp, ui: &mut Ui) -> Option<usize> {
     for line in notes.chunks(columns as usize) {
         ui.horizontal(|ui| {
             for &idx in line {
-                if card(app, ui, &app.notes[idx], wide) {
+                if card(app, ui, &app.notes[idx], wide, &mut starred) {
                     open = Some(idx);
                 }
             }
         });
     }
+    star_clicked(app, starred);
     open
+}
+
+fn star_clicked(app: &mut FreeInkApp, note: Option<String>) {
+    if let Some(note) = note {
+        let on = app.pinned.contains(&note);
+        app.pin_notes(&[note], !on);
+    }
 }
 
 /// How the notes are shown.
@@ -222,7 +240,13 @@ fn text(ui: &Ui, text: RichText, at: egui::Pos2, align: Align2, width: f32) {
     ui.painter().galley(place.min, text, color);
 }
 
-fn card(app: &FreeInkApp, ui: &mut Ui, note: &Note, width: f32) -> bool {
+fn card(
+    app: &FreeInkApp,
+    ui: &mut Ui,
+    note: &Note,
+    width: f32,
+    starred: &mut Option<String>,
+) -> bool {
     let title = title_of(app, note);
     // The upper part of the page, as wide as the card allows.
     let picture = vec2(width * 0.4, width * 0.52).max(vec2(48., 62.));
@@ -233,6 +257,9 @@ fn card(app: &FreeInkApp, ui: &mut Ui, note: &Note, width: f32) -> bool {
     let (pages, paper) = note.summary();
     let top = rect.center_top() + vec2(0., 16.);
     paper_preview(ui, Align2::CENTER_TOP.anchor_size(top, picture), paper);
+    if star(app, ui, rect.right_top() + vec2(-18., 18.), rect, note) {
+        *starred = note.id.clone();
+    }
     let line = |y: f32| top + vec2(0., picture.y + y);
     let middle = Align2::CENTER_TOP;
     let name = RichText::new(title).font(bold(14.));
@@ -240,6 +267,29 @@ fn card(app: &FreeInkApp, ui: &mut Ui, note: &Note, width: f32) -> bool {
     let about = RichText::new(about(app, note, pages)).size(12.);
     text(ui, about.color(muted(ui)), line(32.), middle, width - 24.);
     clicked
+}
+
+/// The button that keeps a note at the top. Without the pointer on the note, only a star that is on
+/// is seen. Returns whether it was clicked.
+pub fn star(app: &FreeInkApp, ui: &Ui, at: egui::Pos2, place: Rect, note: &Note) -> bool {
+    let on = app.is_pinned(note);
+    let id = ui.id().with(("star", &note.id));
+    let button = ui.interact(
+        Rect::from_center_size(at, Vec2::splat(28.)),
+        id,
+        Sense::click(),
+    );
+    let name = app.t(if on { "Unpin" } else { "Pin to top" });
+    button.widget_info(|| egui::WidgetInfo::selected(egui::WidgetType::Checkbox, true, on, &name));
+    if on || ui.rect_contains_pointer(place) || button.has_focus() {
+        let color = match on || button.hovered() {
+            true => Color32::from_rgb(232, 163, 23),
+            false => muted(ui),
+        };
+        icons::star(ui.painter(), at, color, on);
+    }
+    let button = button.on_hover_cursor(egui::CursorIcon::PointingHand);
+    button.on_hover_text(name).clicked()
 }
 
 fn about(app: &FreeInkApp, note: &Note, pages: usize) -> String {
@@ -250,7 +300,13 @@ fn about(app: &FreeInkApp, note: &Note, pages: usize) -> String {
     }
 }
 
-fn row(app: &FreeInkApp, ui: &mut Ui, note: &Note, size: Vec2) -> bool {
+fn row(
+    app: &FreeInkApp,
+    ui: &mut Ui,
+    note: &Note,
+    size: Vec2,
+    starred: &mut Option<String>,
+) -> bool {
     /// Room for the day at the right end.
     const DAY: f32 = 84.;
     let title = title_of(app, note);
@@ -265,6 +321,10 @@ fn row(app: &FreeInkApp, ui: &mut Ui, note: &Note, size: Vec2) -> bool {
         paper_preview(ui, Align2::LEFT_CENTER.anchor_size(left, picture), paper);
         left.x += picture.x + 12.;
     }
+    if star(app, ui, left + vec2(6., 0.), rect, note) {
+        *starred = note.id.clone();
+    }
+    left.x += 24.;
     let small = |text: String| RichText::new(text).size(12.).color(muted(ui));
     let right = rect.right_center() - vec2(14., 0.);
     let time = match app.home.sorting.by {

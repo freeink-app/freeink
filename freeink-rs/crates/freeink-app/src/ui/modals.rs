@@ -80,6 +80,7 @@ const SHORTCUTS: &[(&str, Keys)] = &[
         &[
             ("Ctrl + Z / Ctrl + Shift + Z", "Undo / Redo"),
             ("Ctrl + A / Ctrl + D", "Select all / Duplicate"),
+            ("Ctrl + click", "Select more notes, or more with the lasso"),
             ("Ctrl + C / X / V", "Copy / Cut / Paste"),
             ("Delete", "Delete selection"),
             ("Esc", "Deselect"),
@@ -224,6 +225,7 @@ pub fn draw_modals(app: &mut FreeInkApp, ctx: &egui::Context) {
     crate::ui::share::draw_share(app, ctx);
     crate::ui::share::draw_open_link(app, ctx);
     crate::ui::settings::draw_settings(app, ctx);
+    crate::ui::trash::draw_trash(app, ctx);
     crate::ui::help::draw_help(app, ctx);
     crate::ui::report::draw_report(app, ctx);
     crate::ui::print::draw_print(app, ctx);

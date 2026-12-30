@@ -29,6 +29,7 @@ pub mod sidebar;
 pub mod tabs;
 pub mod topbar;
 pub mod tour;
+pub mod trash;
 pub mod update;
 pub mod word_bar;
 

@@ -6,6 +6,7 @@ mod pdf_import;
 mod pdf_parts;
 mod storage;
 mod store;
+mod trash;
 
 use thiserror::Error;
 
@@ -44,3 +45,4 @@ pub use pdf::{create_vector_pdf, PdfExportOptions};
 pub use pdf_import::import_pdf_file;
 pub use storage::{LoadedLibrary, NotebookStore};
 pub use store::{copy_first_notes, from_store, FirstNotes};
+pub use trash::{Trash, Trashed};
