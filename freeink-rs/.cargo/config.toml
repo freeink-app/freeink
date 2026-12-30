@@ -1,3 +1,9 @@
 # The Windows program must start on a PC without the Visual C++ runtime.
 [target.x86_64-pc-windows-msvc]
 rustflags = ["-C", "target-feature=+crt-static"]
+
+# Libraries take longer to compile once, but the same code is not in the program several times.
+# Here and not in Cargo.toml: the cache of GitHub Actions does not see a change of a profile there,
+# and then every run compiles all libraries again.
+[profile.release.package."*"]
+codegen-units = 1
