@@ -2,8 +2,14 @@
 [target.x86_64-pc-windows-msvc]
 rustflags = ["-C", "target-feature=+crt-static"]
 
-# Libraries take longer to compile once, but the same code is not in the program several times.
-# Here and not in Cargo.toml: the cache of GitHub Actions does not see a change of a profile there,
-# and then every run compiles all libraries again.
+# Profiles for libraries are here and not in Cargo.toml: the cache of GitHub Actions does not see a
+# change of them there, and then every run compiles all libraries again.
+
+# The tests draw and pack a lot: they run in 20 seconds instead of 50. Libraries compile once.
+[profile.dev.package."*"]
+debug = false
+opt-level = 2
+
+# They take longer to compile, but the same code is not in the program several times.
 [profile.release.package."*"]
 codegen-units = 1
