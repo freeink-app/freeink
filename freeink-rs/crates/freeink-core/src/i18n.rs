@@ -103,6 +103,7 @@ pub fn tr(lang: Language, key: &str) -> String {
         "Close other tabs" => "Đóng các thẻ khác",
         "Close all tabs" => "Đóng tất cả thẻ",
         "Close tab / Close all tabs" => "Đóng thẻ / Đóng tất cả",
+        "Close FreeInk when no tab is open" => "Đóng FreeInk khi không còn thẻ nào",
         "Next tab / Previous tab" => "Thẻ sau / Thẻ trước",
         "What are you writing today?" => "Hôm nay bạn muốn viết gì?",
         "Open a file…" => "Mở tệp…",

@@ -100,6 +100,7 @@ const SHORTCUTS: &[(&str, Keys)] = &[
             ("Ctrl + F / Enter", "Find a note / Open the first one"),
             ("Ctrl + O", "Open .freeink, PDF, Word, or image"),
             ("Ctrl + W / Ctrl + Shift + W", "Close tab / Close all tabs"),
+            ("Ctrl + W", "Close FreeInk when no tab is open"),
             ("Ctrl + Tab / Ctrl + Shift + Tab", "Next tab / Previous tab"),
             ("Ctrl + S", "Save"),
             ("Ctrl + Shift + S", "Save as .freeink"),
