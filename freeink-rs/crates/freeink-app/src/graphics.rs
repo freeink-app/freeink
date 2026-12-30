@@ -45,7 +45,7 @@ mod tests {
 
     /// Draws on a screen that takes a frame when the card is ready with it. Returns how many turns
     /// of the screen stayed empty, and how much later the pen was read, in ms. No wait is shorter
-    /// than a `nap`.
+    /// than a `nap`. Two frames are heavy, as when a page comes into view.
     fn draw(hz: f64, work: f64, card: f64, pause_every: usize, nap: f64) -> (u32, f64) {
         let mut pace = eframe::egui_wgpu::pace::Pace::default();
         let (mut turn, mut free, mut hold, mut empty, mut held) = (0_u32, 0., 0., 0, 0.);
@@ -54,14 +54,16 @@ mod tests {
             let rests = i % pause_every == 0;
             let begin = free + hold + if rests { 0.4 } else { 0. };
             let ready = begin + work;
+            let heavy = matches!(i, 600 | 601);
+            let card = if heavy { 1.2 / hz } else { card };
             let next = ((ready + card) * hz).ceil() as u32;
-            if !rests {
+            if !rests && !heavy {
                 empty += next - turn - 1;
             }
             turn = next;
             // A Mac says that the screen is free a little later every second time.
             free = (f64::from(turn) + 0.14 * f64::from(turn % 2)) / hz;
-            hold = pace.hold(ready, free);
+            hold = pace.hold(ready, free, false);
             held += hold;
             if hold > 0. {
                 hold = hold.max(nap);
@@ -77,8 +79,9 @@ mod tests {
             let (empty, held) = draw(60., 0.0015, 0.003, pause_every, 0.);
             assert!(empty == 0 && held > 5., "{empty} empty, held {held} ms");
         }
+        // After the heavy frames the screen looks half as fast, until the next try.
         let (empty, held) = draw(144., 0.001, 0.001, usize::MAX, 0.);
-        assert!(empty == 0 && held > 1.5, "{empty} empty, held {held} ms");
+        assert!(empty < 64 && held > 1.5, "{empty} empty, held {held} ms");
         // The card needs more than half of the time. It gets that after a few tries.
         let (empty, _) = draw(60., 0.0015, 0.012, usize::MAX, 0.);
         assert!((1..24).contains(&empty), "{empty} empty");

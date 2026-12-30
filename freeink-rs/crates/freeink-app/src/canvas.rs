@@ -87,7 +87,8 @@ fn draw_canvas(app: &mut FreeInkApp, ctx: &egui::Context) -> bool {
             }
             let panning = (app.tool == ActiveTool::Hand || space) && app.drawing.is_none();
             let held = zoom != 1. || ctx.input(|i| i.pointer.any_down()) || app.drawing.is_some();
-            app.move_page_turn(ctx, held || scroll != Vec2::ZERO);
+            let time = app.beat.even(ctx.input(|i| i.unstable_dt));
+            app.move_page_turn(ctx, time, held || scroll != Vec2::ZERO);
             let before = (app.pan, app.zoom);
             // Also over the text box, which lies on the page.
             if resp.contains_pointer() {
@@ -101,7 +102,8 @@ fn draw_canvas(app: &mut FreeInkApp, ctx: &egui::Context) -> bool {
                 scroll = Vec2::ZERO;
             }
             // Fingers on a touchpad move the page as if they held it.
-            let step = app.glide(ctx, scroll, held || (scroll != Vec2::ZERO && !notches));
+            let direct = held || (scroll != Vec2::ZERO && !notches);
+            let step = app.glide(ctx, time, scroll, direct);
             app.pan += step;
             if panning && resp.dragged() && fingers.is_none() {
                 app.pan += resp.drag_delta();
@@ -278,6 +280,10 @@ fn draw_canvas(app: &mut FreeInkApp, ctx: &egui::Context) -> bool {
             app.views
                 .retain(|idx, _| near.contains(idx) || *idx == current);
             let moving = moved || app.page_turn.is_some();
+            if moving {
+                // It may have to draw a page that comes into view.
+                ctx.data_mut(|d| d.insert_temp(eframe::egui_wgpu::pace::HEAVY.into(), true));
+            }
             // While scrolling, leave time for the texture upload and the next wheel event.
             let by = Instant::now()
                 + if moving {

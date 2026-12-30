@@ -599,7 +599,10 @@ impl Painter {
                 let ready = self.started.elapsed().as_secs_f64();
                 surface_state.next_frame = surface_state.surface.get_current_texture().ok();
                 let now = self.started.elapsed().as_secs_f64();
-                let hold = surface_state.pace.hold(ready, now);
+                let heavy = self.context.data_mut(|d| d.remove_temp(crate::pace::HEAVY.into()));
+                let hold = surface_state
+                    .pace
+                    .hold(ready, now, heavy.unwrap_or(false));
                 std::thread::sleep(std::time::Duration::from_secs_f64(hold));
             }
             vsync_sec += start.elapsed().as_secs_f32();

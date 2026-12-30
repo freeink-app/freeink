@@ -35,7 +35,8 @@ pub struct PageView {
 pub struct PageTurn {
     to: f32,
     way: f32,
-    since: Option<f64>,
+    /// In seconds, once it moves.
+    age: Option<f32>,
     /// Where it left the page: anything else moved it when it is not there any more.
     pan: f32,
 }
@@ -45,6 +46,9 @@ pub struct PageTurn {
 pub struct Glide {
     way: Vec2,
     velocity: Vec2,
+    /// When the wheel turned last, and how fast the page follows it.
+    turned: f64,
+    rate: f32,
     braking: bool,
     /// Where it left the page: anything else moved it when it is not there any more.
     pub pan: Vec2,
@@ -336,13 +340,14 @@ impl FreeInkApp {
         self.page_turn = Some(PageTurn {
             to: self.pan.y,
             way,
-            since: None,
+            age: None,
             pan: self.pan.y,
         });
     }
 
-    /// Move a page that is being turned. It stops where it is when the user does something else.
-    pub fn move_page_turn(&mut self, ctx: &egui::Context, busy: bool) {
+    /// Move a page that is being turned by the way of this `time`. It stops where it is when the user
+    /// does something else.
+    pub fn move_page_turn(&mut self, ctx: &egui::Context, time: f32, busy: bool) {
         let Some(turn) = &mut self.page_turn else {
             return;
         };
@@ -350,8 +355,9 @@ impl FreeInkApp {
             self.page_turn = None;
             return;
         }
-        let since = *turn.since.get_or_insert(ctx.input(|i| i.time));
-        let done = crate::ui::motion::progress(ctx, since);
+        let age = turn.age.map_or(0., |age| age + time);
+        turn.age = Some(age);
+        let done = crate::ui::motion::progress_at(ctx, age);
         self.pan.y = turn.to + turn.way * (1. - done);
         turn.pan = self.pan.y;
         if done == 1. {
@@ -359,10 +365,20 @@ impl FreeInkApp {
         }
     }
 
-    /// How far the page moves in this frame when the wheel turns by `scroll`. A notch of it is a
-    /// large step, so the page glides there. While it is `held`, it moves at once and then stays.
-    pub fn glide(&mut self, ctx: &egui::Context, scroll: Vec2, held: bool) -> Vec2 {
+    /// How far the page moves in the `time` of this frame when the wheel turns by `scroll`. A notch
+    /// of it is a large step, so the page glides there. While it is `held`, it moves at once and
+    /// then stays.
+    pub fn glide(&mut self, ctx: &egui::Context, time: f32, scroll: Vec2, held: bool) -> Vec2 {
         let mut previous = std::mem::take(&mut self.glide);
+        (self.glide.turned, self.glide.rate) = (previous.turned, previous.rate);
+        if scroll != Vec2::ZERO {
+            // A single notch arrives soon. While the wheel turns on, the page still moves when the
+            // next one comes, or it would stop and go.
+            let now = ctx.input(|i| i.time);
+            let gap = (now - std::mem::replace(&mut self.glide.turned, now)) as f32;
+            self.glide.rate = (2. / gap).max(gap * 130.).clamp(20., 40.);
+        }
+        let rate = self.glide.rate;
         if held || ctx.style().animation_time <= 0. {
             return scroll;
         }
@@ -374,18 +390,17 @@ impl FreeInkApp {
             return way;
         }
         // A late frame must not spend almost all the remaining motion in one jump.
-        let time = ctx.input(|i| i.stable_dt).clamp(0., 1. / 30.);
-        // A critically damped spring keeps its velocity across notches. From rest it
-        // covers 90% in about 100 ms. Limit the speed if the target gets closer.
-        const RATE: f32 = 40.;
-        let limit = way * RATE;
+        let time = time.min(1. / 30.);
+        // A critically damped spring keeps its velocity across notches. At the highest rate it
+        // covers 90% in about 100 ms from rest. Limit the speed if the target gets closer.
+        let limit = way * rate;
         let velocity = previous
             .velocity
             .clamp(limit.min(Vec2::ZERO), limit.max(Vec2::ZERO));
         let change = (limit - velocity) * time;
-        let decay = (-RATE * time).exp();
+        let decay = (-rate * time).exp();
         let mut left = (way + change) * decay;
-        let mut velocity = (velocity + change * RATE) * decay;
+        let mut velocity = (velocity + change * rate) * decay;
         // Brake for one frame on reversal. A stray opposite notch and its correction
         // cancel before either moves the paper. A real turn keeps its full distance.
         self.glide.braking = !previous.braking && previous.way.y * way.y < 0.;
