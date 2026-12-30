@@ -84,20 +84,6 @@ jobs:
       - name: Build release binary (Windows & macOS)
         if: runner.os != 'Linux' && github.event_name != 'pull_request'
         run: cargo build --locked --release -p freeink-app
-      - name: Upload Windows artifact
-        if: runner.os == 'Windows' && github.event_name != 'pull_request'
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with:
-          name: FreeInk-Rust-Windows-x64
-          path: freeink-rs/target/release/freeink-app.exe
-          retention-days: 7
-      - name: Upload macOS artifact
-        if: runner.os == 'macOS' && github.event_name != 'pull_request'
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with:
-          name: FreeInk-Rust-macOS
-          path: freeink-rs/target/release/freeink-app
-          retention-days: 7
 
   print-window:
     name: Printing on Windows 11
