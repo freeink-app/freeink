@@ -15,6 +15,7 @@ struct SurfaceState {
     /// It has to go before the surface does.
     next_frame: Option<wgpu::SurfaceTexture>,
     resized: Option<web_time::Instant>,
+    pace: crate::pace::Pace,
     surface: wgpu::Surface<'static>,
     alpha_mode: wgpu::CompositeAlphaMode,
     width: u32,
@@ -44,6 +45,8 @@ pub struct Painter {
     surfaces: ViewportIdMap<SurfaceState>,
     capture_tx: CaptureSender,
     capture_rx: CaptureReceiver,
+    /// FreeInk: the clock of `SurfaceState::pace`.
+    started: web_time::Instant,
 }
 
 impl Painter {
@@ -88,6 +91,7 @@ impl Painter {
 
             capture_tx,
             capture_rx,
+            started: web_time::Instant::now(),
         }
     }
 
@@ -239,6 +243,7 @@ impl Painter {
             SurfaceState {
                 next_frame: None,
                 resized: None,
+                pace: Default::default(),
                 surface,
                 width: size.width,
                 height: size.height,
@@ -591,7 +596,11 @@ impl Painter {
                 .resized
                 .is_none_or(|since| since.elapsed() > RESIZING)
             {
+                let ready = self.started.elapsed().as_secs_f64();
                 surface_state.next_frame = surface_state.surface.get_current_texture().ok();
+                let now = self.started.elapsed().as_secs_f64();
+                let hold = surface_state.pace.hold(ready, now);
+                std::thread::sleep(std::time::Duration::from_secs_f64(hold));
             }
             vsync_sec += start.elapsed().as_secs_f32();
         }

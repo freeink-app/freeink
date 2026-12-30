@@ -54,7 +54,7 @@ Inside `freeink-app/src`:
 | `graphics.rs` | Whether the graphics card draws the window. The page itself is always drawn by the processor, so that the screen, pictures and PDF look the same; the card puts pages and menus on the screen |
 | `file_type.rs`, `instance.rs` | `.freeink` files, `freeink:` links, the "Open with" menus of PDF and Word files and the icon in Explorer, and one running app at a time. What the Mac opens is in `Info.plist` in the [release workflow](../.github/workflows/rust-release.yml), and for the Store in the manifest |
 
-[vendor/egui-wgpu](../freeink-rs/vendor/egui-wgpu/README.md) is not ours: it is the part of egui that shows a frame in the window, with one change, so that the ink stays closer to the pen. Its README says what to do when eframe gets a new version.
+[vendor/egui-wgpu](../freeink-rs/vendor/egui-wgpu/README.md) is not ours: it is the part of egui that shows a frame in the window, with two changes, so that the ink stays closer to the pen. Its README says what to do when eframe gets a new version.
 
 ## Keep it tidy
 

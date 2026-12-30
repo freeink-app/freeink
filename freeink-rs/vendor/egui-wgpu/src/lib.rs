@@ -31,6 +31,9 @@ pub use setup::{NativeAdapterSelectorMethod, WgpuSetup, WgpuSetupCreateNew, Wgpu
 /// Helpers for capturing screenshots of the UI.
 pub mod capture;
 
+/// FreeInk: when the next frame should begin.
+pub mod pace;
+
 /// Module for painting [`egui`](https://github.com/emilk/egui) with [`wgpu`] on [`winit`].
 #[cfg(feature = "winit")]
 pub mod winit;
