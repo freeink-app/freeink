@@ -26,7 +26,6 @@ for repo; do
   git commit -qam "build: FreeInk Cloud ${tag#v}"
   git push -q origin "$branch"
   gh pr create --repo "freeink-app/$repo" --head "$branch" --title "FreeInk Cloud ${tag#v}" \
-    --body "Made by \`update-cloud.sh\` of freeink. https://github.com/$cloud/releases/tag/$tag"
-  if [ -n "${CI_WORKFLOW:-}" ]; then gh workflow run "$CI_WORKFLOW" --repo "freeink-app/$repo" --ref "$branch"; fi
+    --body "If there is a button \"Approve workflows to run\" below, click it. This merges itself when CI passed. Made by \`update-cloud.sh\` of freeink. https://github.com/$cloud/releases/tag/$tag"
   gh pr merge "$branch" --repo "freeink-app/$repo" --auto --merge || echo "$repo: merge it by hand when CI passed"
 done
