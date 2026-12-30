@@ -43,6 +43,8 @@ cargo run --release -p freeink-app
 
 | For contributors | |
 | --- | --- |
+| [Contributing](CONTRIBUTING.md) | How to report something or send a change |
+| [Security](SECURITY.md) | How to report a hole privately |
 | [Developer guide](docs/DEVELOPING.md) | Where things are, how to test, how notes are stored |
 | [Performance checks](docs/PERFORMANCE-AUDIT.md) | How versions are measured, and what must stay fast |
 | [Publishing](docs/GITHUB-RELEASES.md) | From a version number to the website |
