@@ -9,11 +9,17 @@ pub enum FolderAction {
     Toggle(usize),
     /// Asks for a name.
     Name(Naming, String),
-    Remove(String),
-    /// A note, and where it goes.
-    Move(String, Option<String>),
-    /// A note goes before another one, or behind it.
-    Place(String, String, bool),
+    /// Whether its notes go to the trash.
+    Remove(String, bool),
+    /// Notes are pinned to the top, or not any more.
+    Pin(Vec<String>, bool),
+    /// Notes go to the trash.
+    Delete(Vec<String>),
+    NewNote(String),
+    /// Notes, and where they go.
+    Move(Vec<String>, Option<String>),
+    /// Notes go before another one, or behind it.
+    Place(Vec<String>, String, bool),
 }
 
 /// The outline of a folder in a box of 18 x 14.
@@ -56,7 +62,7 @@ pub fn folder_row(
         chevron(ui.painter(), arrow, muted(ui));
     }
     folder_icon(ui.painter(), row.left_center() + vec2(32., 0.), muted(ui));
-    let place = Rect::from_min_max(row.min + vec2(50., 0.), row.max - vec2(36., 0.));
+    let place = Rect::from_min_max(row.min + vec2(50., 0.), row.max - vec2(70., 0.));
     let inside = egui::UiBuilder::new().max_rect(place);
     let inside = inside.layout(egui::Layout::right_to_left(egui::Align::Center));
     ui.scope_builder(inside, |ui| {
@@ -67,6 +73,19 @@ pub fn folder_row(
             ui.add(egui::Label::new(name).truncate().selectable(false));
         });
     });
+    let place = Rect::from_center_size(row.right_center() - vec2(52., 0.), vec2(34., 34.));
+    ui.scope_builder(egui::UiBuilder::new().max_rect(place), |ui| {
+        let name = app.t("New note in this folder");
+        let line = Stroke::new(1.7_f32, muted(ui));
+        let new = crate::ui::icon_button(ui, true, name, |p, c, _| {
+            for way in [vec2(5., 0.), vec2(0., 5.)] {
+                p.line_segment([c - way, c + way], line);
+            }
+        });
+        if new.clicked() {
+            *action = Some(FolderAction::NewNote(folder.name.clone()));
+        }
+    });
     let mut menu = |ui: &mut Ui| {
         roomy_menu(ui);
         if ui.button(app.t("Rename")).clicked() {
@@ -74,10 +93,14 @@ pub fn folder_row(
             *action = Some(FolderAction::Name(naming, folder.name.clone()));
             ui.close_menu();
         }
-        let remove = ui.button(app.t("Delete folder (keep notes)"));
-        if remove.clicked() {
-            *action = Some(FolderAction::Remove(folder.name.clone()));
-            ui.close_menu();
+        for (with_notes, name) in [
+            (false, "Delete folder (keep notes)"),
+            (true, "Delete folder and its notes"),
+        ] {
+            if (count > 0 || !with_notes) && ui.button(app.t(name)).clicked() {
+                *action = Some(FolderAction::Remove(folder.name.clone(), with_notes));
+                ui.close_menu();
+            }
         }
     };
     response.context_menu(&mut menu);
@@ -89,41 +112,38 @@ pub fn folder_row(
     row
 }
 
-/// The entry of the menu of a note.
-pub fn move_menu(
-    app: &FreeInkApp,
-    ui: &mut Ui,
-    note: &freeink_core::Note,
-    action: &mut Option<FolderAction>,
-) {
-    let Some(id) = &note.id else { return };
+/// The entry of the menu of a note, or of all that are marked.
+pub fn move_menu(app: &FreeInkApp, ui: &mut Ui, ids: &[String], action: &mut Option<FolderAction>) {
+    let notes = (app.notes.iter()).filter(|n| n.id.as_ref().is_some_and(|id| ids.contains(id)));
+    let folders: Vec<_> = notes.map(|note| note.folder.as_ref()).collect();
     ui.menu_button(app.t("Move to folder"), |ui| {
         roomy_menu(ui);
         let mut to = |ui: &mut Ui, folder: Option<String>| {
-            *action = Some(FolderAction::Move(id.clone(), folder));
+            *action = Some(FolderAction::Move(ids.to_vec(), folder));
             ui.close_menu();
         };
         let list = egui::ScrollArea::vertical().max_height(260.);
         list.show(ui, |ui| {
             for folder in &app.folders {
-                let here = note.folder.as_ref() == Some(&folder.name);
+                let here = folders.iter().all(|name| *name == Some(&folder.name));
                 if ui.selectable_label(here, &folder.name).clicked() && !here {
                     to(ui, Some(folder.name.clone()));
                 }
             }
         });
-        if note.folder.is_some() && ui.button(app.t("Remove from folder")).clicked() {
+        let inside = folders.iter().any(Option::is_some);
+        if inside && ui.button(app.t("Remove from folder")).clicked() {
             to(ui, None);
         }
         if ui.button(app.t("New folder…")).clicked() {
-            let naming = Naming::NewFolder(Some(id.clone()));
+            let naming = Naming::NewFolder(ids.to_vec());
             *action = Some(FolderAction::Name(naming, String::new()));
             ui.close_menu();
         }
     });
 }
 
-/// Shows where the dragged note would go, and moves it there when it is let go. `rows` are the
+/// Shows where the dragged notes would go, and moves them there when they are let go. `rows` are the
 /// places in the list with their folders and notes. Anywhere else in `list` is outside of all folders.
 pub fn drop_note(
     app: &FreeInkApp,
@@ -141,28 +161,31 @@ pub fn drop_note(
     let (Some(note), Some(pos)) = (note, ui.ctx().pointer_latest_pos()) else {
         return;
     };
+    let ids = app.marked_with(&id);
+    let dragged = |id: Option<&str>| id.is_some_and(|id| ids.iter().any(|i| i == id));
     let inside = list.contains(pos);
     let row = rows.iter().find(|(row, ..)| row.expand(2.).contains(pos));
     let below = rows
         .last()
         .filter(|(row, folder, _)| pos.y > row.bottom() && folder.is_none());
     let to = row.and_then(|(_, folder, _)| *folder);
-    let moves = inside && to != note.folder.as_deref();
+    let mut others = (app.notes.iter()).filter(|n| dragged(n.id.as_deref()));
+    let moves = inside && others.any(|n| to != n.folder.as_deref());
     // The upper half of a note is the place before it, and the lower one the place behind it.
     let beside = row
         .or(below)
         // Another order has no places to choose.
         .filter(|_| inside && app.list_order.by == Order::Own)
         .and_then(|(row, _, other)| {
-            let other = other.filter(|other| *other != id.as_str())?;
+            let other = other.filter(|other| !dragged(Some(other)))?;
             Some((row, other, pos.y > row.center().y))
         });
     if ui.input(|i| i.pointer.any_released()) {
         egui::DragAndDrop::clear_payload(ui.ctx());
         if let Some((_, other, behind)) = beside {
-            *action = Some(FolderAction::Place(id.to_string(), other.into(), behind));
+            *action = Some(FolderAction::Place(ids, other.into(), behind));
         } else if moves {
-            *action = Some(FolderAction::Move(id.to_string(), to.map(Into::into)));
+            *action = Some(FolderAction::Move(ids, to.map(Into::into)));
         }
         return;
     }
@@ -191,7 +214,10 @@ pub fn drop_note(
     let layer = egui::LayerId::new(egui::Order::Tooltip, Id::new("dragged_note"));
     let p = ui.ctx().layer_painter(layer);
     let mut title = egui::text::LayoutJob::simple_singleline(
-        title_of(app, note),
+        match ids.len() {
+            1 => title_of(app, note),
+            n => app.tf("{n} notes selected", "n", n),
+        },
         bold(13.),
         ui.visuals().text_color(),
     );
@@ -218,7 +244,7 @@ mod tests {
         }
         app.sidebar_open = true;
         app.rename_modal.title = "Math".into();
-        app.rename_modal.naming = Naming::NewFolder(None);
+        app.rename_modal.naming = Naming::NewFolder(vec![]);
         app.give_name();
         let ctx = egui::Context::default();
         crate::ui::configure(&ctx, &app.resources);
@@ -290,6 +316,72 @@ mod tests {
             assert_eq!(titles(&app), order);
             assert_eq!(app.library_note().id, open, "the same note is open");
         }
+        // Two that were clicked with Command or Ctrl go together, and stay in their order.
+        let click = |app: &mut FreeInkApp, pos: Pos2, modifiers: egui::Modifiers| {
+            let press = |pressed| Event::PointerButton {
+                pos,
+                button: PointerButton::Primary,
+                pressed,
+                modifiers,
+            };
+            for events in [
+                vec![Event::PointerMoved(pos)],
+                vec![press(true)],
+                vec![press(false)],
+            ] {
+                let input = RawInput {
+                    screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(1420., 920.))),
+                    events,
+                    modifiers,
+                    ..Default::default()
+                };
+                let _ = ctx.run(input, |ctx| app.draw_workspace(ctx));
+            }
+        };
+        let before = titles(&app);
+        for row in [1, 2] {
+            click(&mut app, rows()[row].center(), egui::Modifiers::COMMAND);
+        }
+        assert_eq!((app.marked.len(), &app.library_note().id), (2, &open));
+        click(&mut app, rows()[1].center(), egui::Modifiers::COMMAND);
+        assert_eq!(app.marked.len(), 1, "a second click takes it out");
+        click(&mut app, rows()[1].center(), egui::Modifiers::COMMAND);
+        drag(&mut app, rows()[2].center(), rows()[0].center());
+        let inside = |app: &FreeInkApp| app.notes.iter().filter(|n| n.folder.is_some()).count();
+        assert_eq!((inside(&app), titles(&app)), (2, before));
+        assert!(app.marked.is_empty());
+        // A click without a key opens a note and forgets the marks.
+        click(&mut app, rows()[1].center(), egui::Modifiers::COMMAND);
+        click(&mut app, rows()[2].center(), egui::Modifiers::NONE);
+        assert!(app.marked.is_empty());
+        // The plus of the folder makes a note in it.
+        let row = rows()[0];
+        click(
+            &mut app,
+            row.right_center() - vec2(52., 0.),
+            egui::Modifiers::NONE,
+        );
+        assert!(app.new_note_modal.open && !app.folders[0].closed);
+        app.new_note_modal.open = false;
+        app.folders[0].closed = true;
+        app.create_note("new".into(), PageTemplate::Blank);
+        assert_eq!(app.library_note().folder.as_deref(), Some("Math"));
+        assert!(!app.folders[0].closed, "it is seen there");
+        app.create_note("other".into(), PageTemplate::Blank);
+        assert_eq!(app.library_note().folder, None);
+        frame(&mut app, vec![]);
+
+        // The star of the last note brings it above the folder, and takes it back.
+        let star = |row: Rect| row.right_center() - vec2(48., 0.);
+        let last = *rows().last().unwrap();
+        click(&mut app, star(last), egui::Modifiers::NONE);
+        assert_eq!(app.pinned.len(), 1);
+        frame(&mut app, vec![]);
+        assert_eq!(rows()[0].height(), 58.);
+        click(&mut app, star(rows()[0]), egui::Modifiers::NONE);
+        frame(&mut app, vec![]);
+        assert!(app.pinned.is_empty() && rows()[0].height() == 40.);
+
         // A click closes the folder.
         drag(&mut app, rows()[0].center(), rows()[0].center());
         assert!(app.folders[0].closed);

@@ -39,6 +39,26 @@ pub enum Icon {
 const ROOM: f32 = 26.;
 pub const THIN: f32 = 1.4;
 
+/// A star around `c`: only its outline, or filled.
+pub fn star(p: &Painter, c: Pos2, color: Color32, filled: bool) {
+    let points = (0..10).map(|i| {
+        let turn = (i as f32 * 36. - 90.).to_radians();
+        c + [7.5, 3.4][i % 2] * egui::Vec2::angled(turn)
+    });
+    let points: Vec<_> = points.collect();
+    if filled {
+        // Triangles around the middle, because its corners go inwards, too.
+        let mut fill = egui::Mesh::default();
+        fill.colored_vertex(c, color);
+        for (i, point) in points.iter().enumerate() {
+            fill.colored_vertex(*point, color);
+            fill.add_triangle(0, i as u32 + 1, (i as u32 + 1) % 10 + 1);
+        }
+        p.add(fill);
+    }
+    p.add(egui::Shape::closed_line(points, Stroke::new(THIN, color)));
+}
+
 /// Draws it around `c`, 15 points wide.
 pub fn draw(p: &Painter, c: Pos2, icon: Icon, stroke: Stroke) {
     let lines = |lines: &[&[[f32; 2]]]| draw_lines(p, c, stroke, lines);

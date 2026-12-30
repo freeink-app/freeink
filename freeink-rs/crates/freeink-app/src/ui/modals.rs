@@ -80,6 +80,7 @@ const SHORTCUTS: &[(&str, Keys)] = &[
         &[
             ("Ctrl + Z / Ctrl + Shift + Z", "Undo / Redo"),
             ("Ctrl + A / Ctrl + D", "Select all / Duplicate"),
+            ("Ctrl + click", "Select more notes, or more with the lasso"),
             ("Ctrl + C / X / V", "Copy / Cut / Paste"),
             ("Delete", "Delete selection"),
             ("Esc", "Deselect"),
@@ -224,6 +225,7 @@ pub fn draw_modals(app: &mut FreeInkApp, ctx: &egui::Context) {
     crate::ui::share::draw_share(app, ctx);
     crate::ui::share::draw_open_link(app, ctx);
     crate::ui::settings::draw_settings(app, ctx);
+    crate::ui::trash::draw_trash(app, ctx);
     crate::ui::help::draw_help(app, ctx);
     crate::ui::report::draw_report(app, ctx);
     crate::ui::print::draw_print(app, ctx);
@@ -428,6 +430,7 @@ fn draw_shortcuts(app: &mut FreeInkApp, ctx: &egui::Context) {
                                 // Cmd + Tab belongs to the Mac itself.
                                 let k = match k.contains("Tab") {
                                     true => k.to_string(),
+                                    false if *group == "Tools" => app.letters.put_into(k),
                                     false => k.replace("Ctrl", crate::ui::topbar::MOD),
                                 };
                                 ui.colored_label(muted(ui), k);
@@ -441,6 +444,10 @@ fn draw_shortcuts(app: &mut FreeInkApp, ctx: &egui::Context) {
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 if ui.add(secondary(app.t("Close"))).clicked() {
                     app.show_shortcuts = false;
+                }
+                if ui.add(secondary(app.t("Change keys…"))).clicked() {
+                    app.show_shortcuts = false;
+                    app.settings = Some(crate::ui::settings::Group::Buttons);
                 }
             });
         });

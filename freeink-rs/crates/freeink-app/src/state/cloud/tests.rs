@@ -294,7 +294,9 @@ fn notes_are_in_the_same_folders_everywhere() {
     for title in ["Chemistry", "Lab"] {
         let note = first.app.notes.iter().find(|n| n.title == title).unwrap();
         let id = note.id.clone().unwrap();
-        first.app.move_to_folder(&id, Some("School"));
+        first
+            .app
+            .move_to_folder(std::slice::from_ref(&id), Some("School"));
     }
     let before = second.app.notes.iter().map(|n| n.modified).max();
     first.look();
@@ -335,7 +337,7 @@ fn notes_are_in_the_same_folders_everywhere() {
     second.look();
     assert_eq!(folders(&second), ["Uni", "Uni"]);
     assert_eq!(names(&mut second), ["Uni"]);
-    second.app.remove_folder("Uni");
+    second.app.remove_folder("Uni", false);
     second.look();
     first.look();
     assert_eq!(folders(&first), ["", ""]);
@@ -347,10 +349,12 @@ fn notes_are_in_the_same_folders_everywhere() {
     }
 
     // Version 1.27 used the library of the second computer, and took no notice of the folder.
-    first.app.remove_folder("Uni");
+    first.app.remove_folder("Uni", false);
     let lab = first.app.notes.iter().find(|n| n.title == "Lab").unwrap();
     let id = lab.id.clone().unwrap();
-    first.app.move_to_folder(&id, Some("Lab"));
+    first
+        .app
+        .move_to_folder(std::slice::from_ref(&id), Some("Lab"));
     first.look();
     second.look();
     let path = second.folder.join("freeink.db");

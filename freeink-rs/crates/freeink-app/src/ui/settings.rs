@@ -2,6 +2,7 @@
 
 use crate::canvas::Cursor;
 use crate::graphics;
+use crate::shortcuts::{pressed_letter, Letters, SHORTCUTS};
 use crate::state::{ActiveTool, ButtonAction, Command, FreeInkApp};
 use crate::ui::icons::{self, Icon};
 use crate::ui::{bold, choices, modals::dialog, motion, muted, secondary, update};
@@ -22,7 +23,7 @@ const GROUPS: [(Group, Icon, &str); 5] = [
     (Group::General, Icon::Sliders, "General"),
     (Group::View, Icon::Screen, "Screen"),
     (Group::Writing, Icon::Pencil, "Pen and writing"),
-    (Group::Buttons, Icon::Mouse, "Mouse and pen"),
+    (Group::Buttons, Icon::Mouse, "Keys and buttons"),
     (Group::Notes, Icon::Cloud, "Backup and cloud"),
 ];
 
@@ -58,6 +59,9 @@ pub fn draw_settings(app: &mut FreeInkApp, ctx: &egui::Context) {
             });
         });
     });
+    if close || done || group != Group::Buttons {
+        app.new_letter = None;
+    }
     // One of the entries may have closed it, to open a window of its own.
     if app.settings.is_some() {
         app.settings = (!close && !done).then_some(group);
@@ -272,6 +276,43 @@ fn buttons(app: &mut FreeInkApp, ui: &mut Ui) {
         Some(app.t(about)),
     );
     action(ui, app.lang, "Double-click", &mut app.double_click);
+    gap(ui);
+    letters(app, ui);
+}
+
+/// The letter of each tool. A click on one waits for the next that is pressed.
+fn letters(app: &mut FreeInkApp, ui: &mut Ui) {
+    let about = "Click a letter, then press another one. If a tool already has it, the two swap.";
+    let name = app.t("Letters for tools");
+    heading(ui, Icon::Sliders, name, Some(app.t(about)));
+    if let Some(shortcut) = app.new_letter {
+        if let Some(letter) = ui.input(pressed_letter) {
+            app.letters.set(shortcut, letter);
+            app.new_letter = None;
+        } else if ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape)) {
+            app.new_letter = None;
+        }
+    }
+    for (shortcut, name) in SHORTCUTS {
+        ui.horizontal(|ui| {
+            ui.label(app.t(name));
+            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                let waits = app.new_letter == Some(shortcut);
+                let text = match waits {
+                    true => app.t("Press a letter…"),
+                    false => app.letters.get(shortcut).into(),
+                };
+                let button = egui::Button::new(text).selected(waits);
+                if ui.add(button.min_size(vec2(44., 0.))).clicked() {
+                    app.new_letter = (!waits).then_some(shortcut);
+                }
+            });
+        });
+    }
+    let own = app.letters != Letters::default();
+    if own && ui.button(app.t("Use the original letters")).clicked() {
+        app.letters = Letters::default();
+    }
 }
 
 /// What a button does, to choose from a list.
@@ -322,6 +363,43 @@ fn notes(app: &mut FreeInkApp, ui: &mut Ui) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_letter_is_changed_with_a_click_and_a_key() {
+        use crate::shortcuts::Shortcut;
+        let mut app = crate::state::tests::app();
+        let ctx = egui::Context::default();
+        crate::ui::configure(&ctx, &app.resources);
+        app.settings = Some(Group::Buttons);
+        let press = |app: &mut FreeInkApp, key| {
+            let event = egui::Event::Key {
+                key,
+                physical_key: None,
+                pressed: true,
+                repeat: false,
+                modifiers: Default::default(),
+            };
+            let input = egui::RawInput {
+                events: vec![event],
+                ..Default::default()
+            };
+            let _ = ctx.run(input, |ctx| app.frame(ctx));
+        };
+        press(&mut app, egui::Key::X);
+        assert_eq!(app.letters, Letters::default(), "nothing was clicked");
+        let tool = app.tool;
+        app.new_letter = Some(Shortcut::Eraser);
+        press(&mut app, egui::Key::Num3);
+        press(&mut app, egui::Key::V);
+        let now = [Shortcut::Eraser, Shortcut::Pan].map(|s| app.letters.get(s));
+        assert_eq!((now, app.new_letter, app.tool), (['V', 'E'], None, tool));
+        // Escape only ends the waiting, then closes the window.
+        app.new_letter = Some(Shortcut::Pen);
+        press(&mut app, egui::Key::Escape);
+        assert!(app.new_letter.is_none() && app.settings.is_some());
+        press(&mut app, egui::Key::Escape);
+        assert!(app.settings.is_none() && app.letters.get(Shortcut::Pen) == 'P');
+    }
 
     #[test]
     fn settings_fit_a_small_window_in_both_languages() {

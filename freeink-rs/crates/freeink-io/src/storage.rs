@@ -27,7 +27,7 @@ pub struct LoadedLibrary {
 /// SQLite store in WAL mode. Each save of a note is one transaction, but writes only the pages that
 /// changed: a full notebook has more than 100 MB of ink. Pages keep the JSON of `.freeink` files.
 pub struct NotebookStore {
-    conn: Connection,
+    pub(crate) conn: Connection,
     /// The pages of each note as they are on the disk. They share their items with the note.
     on_disk: RefCell<HashMap<String, Vec<Page>>>,
 }

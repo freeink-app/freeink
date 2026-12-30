@@ -171,8 +171,10 @@ impl FreeInkApp {
                 }
             }
             ActiveTool::Lasso | ActiveTool::SquareLasso if down && self.drag.is_none() => {
-                if !self.start_drag((px, py), self.reach()) {
-                    self.selection.clear();
+                if self.adds || !self.start_drag((px, py), self.reach()) {
+                    if !self.adds {
+                        self.selection.clear();
+                    }
                     self.live_lasso = vec![p];
                 }
             }
@@ -400,7 +402,16 @@ impl FreeInkApp {
                 items.iter().filter(|it| caught(self, it)).collect()
             };
             let picked = picked.iter().filter_map(|it| it.id());
-            self.selection = picked.map(String::from).collect();
+            let picked: Vec<_> = picked.map(String::from).collect();
+            if !self.adds {
+                self.selection.clear();
+            }
+            for id in picked {
+                // A tap on what is selected already lets go of it.
+                if !(self.adds && tap && self.selection.remove(&id)) {
+                    self.selection.insert(id);
+                }
+            }
             if !self.tool.is_lasso() {
                 self.back_from_lasso = Some(self.tool); // the right button had the lasso
             }

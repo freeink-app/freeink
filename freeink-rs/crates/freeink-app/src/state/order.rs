@@ -4,6 +4,7 @@ use serde::{Deserialize, Serialize};
 use std::cmp::Reverse;
 
 use super::{now_ms, FreeInkApp};
+use freeink_core::Note;
 
 /// Where the library remembers when each note was opened here. Other computers do not hear of it.
 const META: &str = "opened";
@@ -100,7 +101,9 @@ impl FreeInkApp {
     /// The places in `notes`, in this order. Notes that are equal in it go by their names.
     pub fn sorted(&self, sorting: Sorting) -> Vec<usize> {
         let mut all: Vec<_> = (0..self.notes.len()).collect();
+        let pinned = |idx: &usize| self.is_pinned(&self.notes[*idx]);
         if sorting.by == Order::Own {
+            all.sort_by_key(|idx| !pinned(idx));
             return all;
         }
         let key = |idx: &usize| {
@@ -118,7 +121,23 @@ impl FreeInkApp {
         if sorting.reversed {
             all.reverse();
         }
+        all.sort_by_key(|idx| !pinned(idx));
         all
+    }
+
+    pub fn is_pinned(&self, note: &Note) -> bool {
+        note.id.as_ref().is_some_and(|id| self.pinned.contains(id))
+    }
+
+    /// Notes that are pinned come first, above the folders.
+    pub fn pin_notes(&mut self, notes: &[String], pin: bool) {
+        for id in notes {
+            match pin {
+                true => self.pinned.insert(id.clone()),
+                false => self.pinned.remove(id),
+            };
+        }
+        self.marked.clear();
     }
 
     /// When a note was last opened on this computer, or 0.
@@ -181,6 +200,13 @@ mod tests {
             by: Order::Name,
             reversed: true,
         };
+        assert_eq!(app.sorted(reversed), [3, 0, 1, 2]);
+        // One that is pinned comes first in every order.
+        let pinned = app.notes[1].id.clone().unwrap();
+        app.pin_notes(std::slice::from_ref(&pinned), true);
+        assert_eq!(app.sorted(reversed), [1, 3, 0, 2]);
+        assert_eq!(app.sorted(Sorting::by(Order::Own)), [1, 0, 2, 3]);
+        app.pin_notes(&[pinned], false);
         assert_eq!(app.sorted(reversed), [3, 0, 1, 2]);
 
         // It is known when a note was opened after the next start, but not of deleted ones.

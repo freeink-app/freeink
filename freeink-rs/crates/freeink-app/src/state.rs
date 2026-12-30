@@ -1,5 +1,6 @@
 //! What the app knows. Each file in `state/` holds one part of what it does.
 
+use crate::shortcuts::{Letters, Shortcut};
 use eframe::egui::{TextureHandle, Vec2};
 use freeink_core::{
     hex_to_hsv, tr, tr_fmt, tr_message, Figure, HistorySnapshot, HistoryStack, Language, MaskPoint,
@@ -41,6 +42,7 @@ mod selection;
 mod settings;
 mod tabs;
 mod thumbs;
+mod trash;
 mod update;
 mod word;
 
@@ -163,6 +165,8 @@ pub struct NewNoteModalState {
     pub title: String,
     pub template: PageTemplate,
     pub landscape: bool,
+    /// Where the note goes.
+    pub folder: Option<String>,
 }
 
 pub struct RenameModalState {
@@ -186,6 +190,8 @@ pub struct FreeInkApp {
     pub folders: Vec<Folder>,
     /// The notes in the order that somebody gave them. Empty: the last changed one is first.
     pub note_order: Vec<String>,
+    /// Ids of notes that are always first. Like the order, only on this computer.
+    pub pinned: HashSet<String>,
     /// How the sidebar sorts the notes.
     pub list_order: Sorting,
     pub home: Home,
@@ -222,6 +228,9 @@ pub struct FreeInkApp {
     pub double_click: ButtonAction,
     /// The tool before that one.
     pub before_double: ActiveTool,
+    pub letters: Letters,
+    /// This shortcut gets the next letter that is pressed, in the settings.
+    pub new_letter: Option<Shortcut>,
     /// Where and when the last click was, while a second one can follow.
     pub last_click: Option<(egui::Pos2, f64)>,
     /// A click on the page is done, but a second one may still make something else of it.
@@ -295,6 +304,10 @@ pub struct FreeInkApp {
     /// The search field gets the keyboard as soon as it is there.
     pub to_search: bool,
     pub selection: HashSet<String>,
+    /// Command or Ctrl was down when the gesture began: the lasso adds to the selection.
+    pub adds: bool,
+    /// Notes that were clicked with Command or Ctrl in the sidebar, to move them together.
+    pub marked: HashSet<String>,
     pub live_stroke: Option<LiveStrokeBuffer>,
     pub live_tool: InkTool,
     pub live_erase_pts: Vec<MaskPoint>,
@@ -325,6 +338,8 @@ pub struct FreeInkApp {
     pub new_note_modal: NewNoteModalState,
     pub rename_modal: RenameModalState,
     pub password_modal: PasswordModal,
+    /// The window with the deleted notes, and what it shows.
+    pub trash: Option<Vec<freeink_io::Trashed>>,
     pub show_help: bool,
     /// The window with the settings, and what it shows of them.
     pub settings: Option<crate::ui::settings::Group>,
@@ -448,6 +463,7 @@ impl FreeInkApp {
             || self.rename_modal.open
             || !self.password_modal.files.is_empty()
             || self.export_modal.open
+            || self.trash.is_some()
             || self.show_help
             || self.settings.is_some()
             || self.show_shortcuts
@@ -542,6 +558,7 @@ impl FreeInkApp {
             notes,
             folders: Vec::new(),
             note_order: Vec::new(),
+            pinned: HashSet::new(),
             list_order: Sorting::by(Order::Own),
             home: Home::default(),
             opened: HashMap::new(),
@@ -565,6 +582,8 @@ impl FreeInkApp {
             middle_button: ButtonAction::Tool(ActiveTool::Hand),
             double_click: ButtonAction::Command(Command::Nothing),
             before_double: ActiveTool::Pen,
+            letters: Letters::default(),
+            new_letter: None,
             last_click: None,
             click_waits: false,
             held_tool: None,
@@ -611,6 +630,8 @@ impl FreeInkApp {
             search_query: String::new(),
             to_search: false,
             selection: HashSet::new(),
+            adds: false,
+            marked: HashSet::new(),
             live_stroke: None,
             live_tool: InkTool::Pen,
             live_erase_pts: Vec::new(),
@@ -654,6 +675,7 @@ impl FreeInkApp {
                 title: "Untitled note".into(),
                 template: PageTemplate::Ruled,
                 landscape: false,
+                folder: None,
             },
             password_modal: PasswordModal::default(),
             rename_modal: RenameModalState {
@@ -661,6 +683,7 @@ impl FreeInkApp {
                 naming: Naming::Nothing,
                 title: String::new(),
             },
+            trash: None,
             show_help: false,
             settings: None,
             show_shortcuts: false,

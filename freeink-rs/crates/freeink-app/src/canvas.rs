@@ -262,6 +262,7 @@ fn draw_canvas(app: &mut FreeInkApp, ctx: &egui::Context) -> bool {
                     let page = rect_of(app, app.current_page_idx).min;
                     app.ruler_side = app.side_at(pos, avail, page);
                     app.straight = ctx.input(|i| i.modifiers.shift);
+                    app.adds = ctx.input(|i| i.modifiers.command);
                     app.drawing = Some(sample.source);
                 }
                 if app.drawing != Some(sample.source) {

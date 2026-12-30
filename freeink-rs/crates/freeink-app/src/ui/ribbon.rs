@@ -1,3 +1,4 @@
+use crate::shortcuts::Shortcut;
 use crate::state::{ActiveTool, FreeInkApp};
 use crate::ui::ink::{ink_button, ink_controls};
 use crate::ui::tour::mark;
@@ -113,19 +114,20 @@ pub fn tools(app: &mut FreeInkApp, ui: &mut Ui, labels: bool, quick: bool) {
     let below = ui.painter().add(egui::Shape::Noop);
     let mut first = None;
     for (tool, name, shortcut) in [
-        (Some(Pen), "Pen", "P"),
-        (Some(Pencil), "Pencil", "K"),
-        (Some(Highlighter), "Highlighter", "H"),
-        (Some(eraser), "Eraser", "E"),
-        (Some(lasso), "Lasso", "L"),
-        (Some(Shape), "Shapes", "S"),
-        (Some(Text), "Text", "T"),
-        (Some(Hand), "Pan", "V"),
-        (None, "Ruler", "R"),
+        (Some(Pen), "Pen", Shortcut::Pen),
+        (Some(Pencil), "Pencil", Shortcut::Pencil),
+        (Some(Highlighter), "Highlighter", Shortcut::Highlighter),
+        (Some(eraser), "Eraser", Shortcut::Eraser),
+        (Some(lasso), "Lasso", Shortcut::Lasso),
+        (Some(Shape), "Shapes", Shortcut::Shapes),
+        (Some(Text), "Text", Shortcut::Text),
+        (Some(Hand), "Pan", Shortcut::Pan),
+        (None, "Ruler", Shortcut::Ruler),
     ] {
         if quick && matches!(tool, None | Some(Shape | Text | Hand)) {
             continue;
         }
+        let shortcut = app.letters.get(shortcut);
         let label = app.t(name);
         let width = if labels {
             let size = ui
@@ -161,7 +163,8 @@ pub fn tools(app: &mut FreeInkApp, ui: &mut Ui, labels: bool, quick: bool) {
                             ui.close_menu();
                         }
                     }
-                    note(ui, tr(lang, "Holding E also uses this eraser"));
+                    let text = "Holding {key} also uses this eraser";
+                    note(ui, app.tf(text, "key", shortcut));
                 })
                 .response
             }
@@ -198,7 +201,8 @@ pub fn tools(app: &mut FreeInkApp, ui: &mut Ui, labels: bool, quick: bool) {
                             ui.close_menu();
                         }
                     }
-                    note(ui, tr(lang, "Holding L also uses this selection"));
+                    let text = "Holding {key} also uses this selection";
+                    note(ui, app.tf(text, "key", shortcut));
                 })
                 .response
             }
