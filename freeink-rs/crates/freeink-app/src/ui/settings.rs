@@ -1,6 +1,7 @@
 //! The window with all settings: a list of groups on the left, and what is in one on the right.
 
 use crate::canvas::Cursor;
+use crate::graphics;
 use crate::state::{ActiveTool, FreeInkApp};
 use crate::ui::icons::{self, Icon};
 use crate::ui::{bold, choices, modals::dialog, motion, muted, secondary, update};
@@ -209,6 +210,20 @@ fn view(app: &mut FreeInkApp, ui: &mut Ui) {
     row(ui, Icon::Speed, name.clone(), about, |ui| {
         switch(ui, &mut app.show_hud, &name);
     });
+    // Only Windows can draw without a card.
+    let library = app.library_path().filter(|_| cfg!(windows));
+    if let Some(dir) = library.as_deref().and_then(|file| file.parent()) {
+        let name = app.t("Hardware acceleration");
+        let about = app.t("The graphics card draws the window. Turn this off if FreeInk flickers or looks wrong. Restart FreeInk to apply.");
+        row(ui, Icon::Screen, name.clone(), about, |ui| {
+            let was = graphics::uses_card(dir);
+            let mut on = was;
+            switch(ui, &mut on, &name);
+            if on != was && graphics::use_card(dir, on).is_err() {
+                app.show_toast(app.t("Save failed"), None, None);
+            }
+        });
+    }
 }
 
 fn writing(app: &mut FreeInkApp, ui: &mut Ui) {

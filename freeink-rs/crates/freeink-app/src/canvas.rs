@@ -503,6 +503,7 @@ fn draw_canvas(app: &mut FreeInkApp, ctx: &egui::Context) -> bool {
                     .fixed_pos(avail.left_top() + Vec2::new(14.0, 14.0))
                     .show(ctx, |ui| {
                         egui::Frame::popup(ui.style()).show(ui, |ui| {
+                            ui.monospace(&app.drawn_by);
                             ui.monospace(format!("Frame: {:5.2} ms", app.frame_ms));
                             ui.monospace(format!("Wet:   {:5} us", app.wet_draw_us));
                             ui.monospace(format!("Input: {:5.1} Hz", app.input_hz));

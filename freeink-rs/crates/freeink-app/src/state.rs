@@ -336,6 +336,8 @@ pub struct FreeInkApp {
     pub v_pressed: bool,
 
     pub show_hud: bool,
+    /// The graphics card, or the driver of Windows that needs none.
+    pub drawn_by: String,
     pub last_frame_at: Instant,
     pub frame_ms: f64,
     pub wet_draw_us: u128,
@@ -643,6 +645,7 @@ impl FreeInkApp {
             command_at: None,
             v_pressed: false,
             show_hud: false,
+            drawn_by: String::new(),
             last_frame_at: now,
             frame_ms: 0.0,
             wet_draw_us: 0,

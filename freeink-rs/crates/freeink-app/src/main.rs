@@ -7,6 +7,7 @@ mod canvas;
 mod cloud;
 #[cfg(all(windows, not(debug_assertions)))]
 mod file_type;
+mod graphics;
 mod instance;
 mod print;
 #[cfg(target_os = "macos")]
@@ -581,6 +582,7 @@ fn main() -> eframe::Result<()> {
         // Every frame that waits for the screen makes the ink trail the pen. The default is 2.
         wgpu_options: eframe::egui_wgpu::WgpuConfiguration {
             desired_maximum_frame_latency: Some(1),
+            wgpu_setup: graphics::setup(data_dir.as_deref().is_none_or(graphics::uses_card)),
             ..Default::default()
         },
         ..Default::default()
@@ -598,6 +600,9 @@ fn main() -> eframe::Result<()> {
                     .map(|i| i.listen(move || ctx.request_repaint()));
                 app.instance = instance;
                 app.starting = starting;
+                if let Some(shown) = &cc.wgpu_render_state {
+                    app.drawn_by = shown.adapter.get_info().name;
+                }
                 if let Some(updater::Start::CameBack(version)) = start {
                     app.tell_came_back(&version);
                 }
