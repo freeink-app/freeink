@@ -25,6 +25,7 @@ pub struct Settings {
     pixel_eraser: bool,
     square_lasso: bool,
     right_tool: ActiveTool,
+    middle_tool: ActiveTool,
     follow_text: bool,
     smoothing: SmoothingLevel,
     pressure: bool,
@@ -59,6 +60,7 @@ impl Default for Settings {
             pixel_eraser: false,
             square_lasso: false,
             right_tool: ActiveTool::PixelEraser,
+            middle_tool: ActiveTool::Hand,
             follow_text: true,
             smoothing: SmoothingLevel::Natural,
             pressure: true,
@@ -149,6 +151,7 @@ impl FreeInkApp {
             pixel_eraser: self.last_eraser == ActiveTool::PixelEraser,
             square_lasso: self.last_lasso == ActiveTool::SquareLasso,
             right_tool: self.right_tool,
+            middle_tool: self.middle_tool,
             follow_text: self.follow_text,
             smoothing: self.smoothing,
             pressure: self.pressure,
@@ -197,6 +200,7 @@ impl FreeInkApp {
             self.last_lasso = ActiveTool::SquareLasso;
         }
         self.right_tool = s.right_tool;
+        self.middle_tool = s.middle_tool;
         self.follow_text = s.follow_text;
         self.smoothing = s.smoothing;
         self.pressure = s.pressure;
@@ -336,6 +340,7 @@ mod tests {
         app.last_eraser = ActiveTool::PixelEraser;
         app.last_lasso = ActiveTool::SquareLasso;
         app.right_tool = ActiveTool::ObjectEraser;
+        app.middle_tool = ActiveTool::Lasso;
         app.save_settings();
         let app = FreeInkApp::with_store(app.store.map_err(IoError::Invalid), Vec::new());
         assert_eq!((app.lang, app.width), (Language::Vi, 7.0));
@@ -349,6 +354,7 @@ mod tests {
         assert!(app.home.is_list && app.list_order.by == Order::Name);
         let tools = (app.last_lasso, app.right_tool);
         assert_eq!(tools, (ActiveTool::SquareLasso, ActiveTool::ObjectEraser));
+        assert_eq!(app.middle_tool, ActiveTool::Lasso);
 
         // Unreadable settings fall back to the defaults.
         app.store

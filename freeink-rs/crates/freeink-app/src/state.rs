@@ -191,9 +191,11 @@ pub struct FreeInkApp {
     pub last_lasso: ActiveTool,
     /// What the right button does while it is held down.
     pub right_tool: ActiveTool,
+    /// The same for the middle button.
+    pub middle_tool: ActiveTool,
     /// A tool for as long as its key is held down.
     pub held_tool: Option<HeldTool>,
-    /// The tool of the right button or of the other end of the pen, in the gesture it began.
+    /// The tool of the right or middle button, or of the other end of the pen, in the gesture it began.
     pub own_tool: Option<ActiveTool>,
     /// The tool that is back after a lasso was held down. What that caught can be moved with it.
     pub back_from_lasso: Option<ActiveTool>,
@@ -527,6 +529,7 @@ impl FreeInkApp {
             last_eraser: ActiveTool::ObjectEraser,
             last_lasso: ActiveTool::Lasso,
             right_tool: ActiveTool::PixelEraser,
+            middle_tool: ActiveTool::Hand,
             held_tool: None,
             own_tool: None,
             back_from_lasso: None,

@@ -3,7 +3,7 @@
 use crate::state::{new_id, ActiveTool, Drag, FreeInkApp};
 use freeink_core::{line_ink, point_in_polygon, set_dashed, Figure, Item, MaskPoint};
 use freeink_ink::{InkTool, RawSample};
-use freeink_input::{InputSource, LiveStrokeBuffer, PenQueue, PointerEvent, PointerPhase};
+use freeink_input::{Button, InputSource, LiveStrokeBuffer, PenQueue, PointerEvent, PointerPhase};
 use std::sync::Arc;
 
 /// Pointer samples of this frame in window points, with times in ms spread over the frame.
@@ -29,17 +29,21 @@ pub(super) fn pointer_events(ctx: &egui::Context, pen: &PenQueue) -> Vec<Pointer
             .events
             .iter()
             .filter_map(|e| {
-                use egui::PointerButton::{Primary, Secondary};
-                let mut right = false;
+                use egui::PointerButton::{Middle, Primary, Secondary};
+                let mut which = Button::Main;
                 let (phase, pos) = match *e {
                     egui::Event::PointerMoved(pos) => (PointerPhase::Move, pos),
                     egui::Event::PointerButton {
                         pos,
-                        button: button @ (Primary | Secondary),
+                        button: button @ (Primary | Secondary | Middle),
                         pressed,
                         ..
                     } => {
-                        right = button == Secondary;
+                        which = match button {
+                            Secondary => Button::Right,
+                            Middle => Button::Middle,
+                            _ => Button::Main,
+                        };
                         let phase = match pressed {
                             true => PointerPhase::Down,
                             false => PointerPhase::Up,
@@ -64,7 +68,7 @@ pub(super) fn pointer_events(ctx: &egui::Context, pen: &PenQueue) -> Vec<Pointer
                     tilt_y: 0.0,
                     twist: 0.0,
                     eraser_tip: false,
-                    right_button: right,
+                    button: which,
                     time_ms: 0.0,
                 })
             })

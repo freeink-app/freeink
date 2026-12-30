@@ -2,7 +2,7 @@
 //! winit keeps handling the same messages for clicks; it has no tilt or eraser and reports
 //! one pressure for a whole batch of samples.
 
-use crate::{InputSource, PenQueue, PointerEvent, PointerPhase};
+use crate::{Button, InputSource, PenQueue, PointerEvent, PointerPhase};
 use std::sync::{Arc, Mutex};
 use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, POINT, RECT, WPARAM};
 use windows::Win32::Graphics::Gdi::ClientToScreen;
@@ -88,7 +88,10 @@ fn pen_event(info: &POINTER_PEN_INFO, origin: POINT, rects: Option<(RECT, RECT)>
         tilt_y: f64::from(info.tiltY),
         twist: f64::from(info.rotation),
         eraser_tip: info.penFlags & (PEN_FLAG_ERASER | PEN_FLAG_INVERTED) != 0,
-        right_button: info.penFlags & PEN_FLAG_BARREL != 0,
+        button: match info.penFlags & PEN_FLAG_BARREL {
+            0 => Button::Main,
+            _ => Button::Right,
+        },
         time_ms: 0.0, // the app stamps samples with its own frame clock
     }
 }
@@ -156,7 +159,7 @@ mod tests {
         let e = pen_event(&info, origin, Some((rect(19200, 10800), rect(1920, 1080))));
         assert!((e.x - 400.5).abs() < 1e-6 && (e.y - 250.2).abs() < 1e-6);
         assert_eq!((e.phase, e.pressure), (PointerPhase::Down, 0.5));
-        assert!(e.eraser_tip && e.right_button && e.tilt_x == -30.0);
+        assert!(e.eraser_tip && e.button == Button::Right && e.tilt_x == -30.0);
 
         // A tablet area that does not match the screen, or none at all: use the pixel.
         for rects in [

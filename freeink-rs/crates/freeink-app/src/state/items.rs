@@ -466,7 +466,7 @@ mod tests {
             tilt_y: 0.0,
             twist: 0.0,
             eraser_tip: false,
-            right_button: false,
+            button: freeink_input::Button::Main,
             time_ms: 0.0,
         };
         app.gesture_tool = ActiveTool::ObjectEraser;

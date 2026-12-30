@@ -2,7 +2,7 @@ use crate::state::{ActiveTool, FreeInkApp, PAGE_MARGIN};
 use crate::ui::tour::mark;
 use egui::{Color32, Pos2, Rect, Sense, Stroke, Vec2};
 use freeink_core::ResizeHandle;
-use freeink_input::{InputSource, PointerEvent, PointerPhase};
+use freeink_input::{Button, InputSource, PointerEvent, PointerPhase};
 use std::time::{Duration, Instant};
 
 mod cursor;
@@ -86,6 +86,9 @@ fn draw_canvas(app: &mut FreeInkApp, ctx: &egui::Context) -> bool {
                 app.turn_ruler(std::mem::take(&mut scroll).y);
             }
             let panning = (app.tool == ActiveTool::Hand || space) && app.drawing.is_none();
+            // A button may have the hand, too. The next press is free again for the tool.
+            let own_hand = app.own_tool == Some(ActiveTool::Hand);
+            let grabs = panning || own_hand && ctx.input(|i| i.pointer.any_down());
             let held = zoom != 1. || ctx.input(|i| i.pointer.any_down()) || app.drawing.is_some();
             let time = app.beat.even(ctx.input(|i| i.unstable_dt));
             app.move_page_turn(ctx, time, held || scroll != Vec2::ZERO);
@@ -105,7 +108,7 @@ fn draw_canvas(app: &mut FreeInkApp, ctx: &egui::Context) -> bool {
             let direct = held || (scroll != Vec2::ZERO && !notches);
             let step = app.glide(ctx, time, scroll, direct);
             app.pan += step;
-            if panning && resp.dragged() && fingers.is_none() {
+            if grabs && resp.dragged() && fingers.is_none() {
                 app.pan += resp.drag_delta();
             }
             let moved = before != (app.pan, app.zoom);
@@ -174,10 +177,11 @@ fn draw_canvas(app: &mut FreeInkApp, ctx: &egui::Context) -> bool {
                     let typing = app.text_edit.as_ref();
                     let in_text = typing.is_some_and(|t| t.rect.contains(pos));
                     let moving = panning || fingers.is_some();
-                    // The right button and the other end of the pen have tools of their own.
-                    let own = match sample.right_button {
-                        true => Some(app.right_tool),
-                        false => sample.eraser_tip.then_some(app.last_eraser),
+                    // Two buttons and the other end of the pen have tools of their own.
+                    let own = match sample.button {
+                        Button::Right => Some(app.right_tool),
+                        Button::Middle => Some(app.middle_tool),
+                        Button::Main => sample.eraser_tip.then_some(app.last_eraser),
                     };
                     app.own_tool = None;
                     let free = fingers.is_none() && !popup_open && on_canvas && !in_text;
@@ -196,6 +200,10 @@ fn draw_canvas(app: &mut FreeInkApp, ctx: &egui::Context) -> bool {
                         }
                     }
                     if (moving && own.is_none() && !caught) || popup_open || !on_canvas || in_text {
+                        continue;
+                    }
+                    if own == Some(ActiveTool::Hand) {
+                        app.own_tool = own; // it moves the page above, and nothing is drawn
                         continue;
                     }
                     if own.is_none() && !caught {
@@ -315,7 +323,7 @@ fn draw_canvas(app: &mut FreeInkApp, ctx: &egui::Context) -> bool {
                 });
                 ctx.set_cursor_icon(match app.tool {
                     _ if moves && !turns && !space => egui::CursorIcon::Move,
-                    _ if turns || panning => egui::CursorIcon::Grab,
+                    _ if turns || grabs => egui::CursorIcon::Grab,
                     ActiveTool::Text if hold.is_some() => {
                         use ResizeHandle::{Ne, Nw, Se, Sw, E, N, S, W};
                         match hold.as_ref().and_then(|(.., handle)| *handle) {

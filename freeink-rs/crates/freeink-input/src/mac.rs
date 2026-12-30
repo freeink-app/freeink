@@ -1,7 +1,7 @@
 //! Reads the pen of a tablet from the mouse events of macOS, which carry its pressure and tilt.
 //! winit keeps handling the same events, as those of a mouse.
 
-use crate::{InputSource, PenQueue, PointerEvent, PointerPhase};
+use crate::{Button, InputSource, PenQueue, PointerEvent, PointerPhase};
 use block2::RcBlock;
 use objc2_app_kit::{
     NSEvent, NSEventMask, NSEventSubtype, NSEventType, NSPointingDeviceType, NSView,
@@ -34,7 +34,10 @@ fn pen_event(event: &NSEvent, at: NSPoint, eraser_tip: bool) -> Option<PointerEv
         tilt_y: tilt.y * -90.0, // it counts upwards here
         twist: event.rotation().into(),
         eraser_tip,
-        right_button: event.r#type() == NSEventType::RightMouseDown,
+        button: match event.r#type() {
+            NSEventType::RightMouseDown => Button::Right,
+            _ => Button::Main,
+        },
         time_ms: 0.0, // the app stamps samples with its own frame clock
     })
 }

@@ -10,6 +10,7 @@
 
 ## Also in 1.40.0
 
+- **A tool for the middle mouse button.** Hold the wheel to move the page. Under **••• → Settings… → Pen and writing** you can give the middle and the right button an eraser, a lasso or the hand, each its own.
 - **Less space between pages.** The dark bar between two pages is less than half as wide, so scrolling is calmer to look at.
 - **A smaller app.** The Windows program is 7% smaller and just as fast.
 
@@ -37,6 +38,7 @@ Your computer may warn you the first time: [this is what to click](https://freei
 
 **Cũng có trong 1.40.0**
 
+- **Chuột giữa cũng có công cụ riêng.** Giữ con lăn để kéo trang. Trong **••• → Cài đặt… → Bút và nét viết**, bạn chọn riêng cho chuột giữa và chuột phải: tẩy, khoanh chọn hoặc di chuyển trang.
 - **Khoảng cách giữa các trang nhỏ hơn.** Dải tối giữa hai trang hẹp hơn một nửa, nên cuộn trang nhìn êm hơn.
 - **Ứng dụng nhẹ hơn.** Bản Windows nhỏ hơn 7% mà vẫn chạy nhanh như cũ.
 
