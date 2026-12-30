@@ -44,6 +44,7 @@ pub struct PageTurn {
 #[derive(Default)]
 pub struct Glide {
     way: Vec2,
+    velocity: Vec2,
     braking: bool,
     /// Where it left the page: anything else moved it when it is not there any more.
     pub pan: Vec2,
@@ -361,30 +362,43 @@ impl FreeInkApp {
     /// How far the page moves in this frame when the wheel turns by `scroll`. A notch of it is a
     /// large step, so the page glides there. While it is `held`, it moves at once and then stays.
     pub fn glide(&mut self, ctx: &egui::Context, scroll: Vec2, held: bool) -> Vec2 {
-        let previous = std::mem::take(&mut self.glide);
+        let mut previous = std::mem::take(&mut self.glide);
         if held || ctx.style().animation_time <= 0. {
             return scroll;
         }
-        let left = if previous.pan == self.pan {
-            previous.way
-        } else {
-            Vec2::ZERO
-        };
-        let way = left + scroll;
-        // A late frame must not spend almost all the remaining motion in one jump.
-        let time = ctx.input(|i| i.stable_dt).clamp(0., 1. / 30.);
-        let mut step = way * egui::emath::exponential_smooth_factor(0.9, 0.1, time);
-        // Brake for one frame on reversal. A stray opposite notch and its correction
-        // cancel before either moves the paper. A real turn keeps its full distance.
-        self.glide.braking = !previous.braking && left.y * way.y < 0.;
-        if self.glide.braking {
-            step.y = 0.;
-        } else if (way - step).length() < 0.5 {
+        if previous.pan != self.pan {
+            previous = Glide::default();
+        }
+        let way = previous.way + scroll;
+        if way == Vec2::ZERO {
             return way;
         }
-        self.glide.way = way - step;
+        // A late frame must not spend almost all the remaining motion in one jump.
+        let time = ctx.input(|i| i.stable_dt).clamp(0., 1. / 30.);
+        // A critically damped spring keeps its velocity across notches. From rest it
+        // covers 90% in about 100 ms. Limit the speed if the target gets closer.
+        const RATE: f32 = 40.;
+        let limit = way * RATE;
+        let velocity = previous
+            .velocity
+            .clamp(limit.min(Vec2::ZERO), limit.max(Vec2::ZERO));
+        let change = (limit - velocity) * time;
+        let decay = (-RATE * time).exp();
+        let mut left = (way + change) * decay;
+        let mut velocity = (velocity + change * RATE) * decay;
+        // Brake for one frame on reversal. A stray opposite notch and its correction
+        // cancel before either moves the paper. A real turn keeps its full distance.
+        self.glide.braking = !previous.braking && previous.way.y * way.y < 0.;
+        if self.glide.braking {
+            left.y = way.y;
+            velocity.y = 0.;
+        } else if left.length() < 0.5 {
+            return way;
+        }
+        self.glide.way = left;
+        self.glide.velocity = velocity;
         ctx.request_repaint();
-        step
+        way - left
     }
 
     /// Add a page with the same paper at the end of the note.

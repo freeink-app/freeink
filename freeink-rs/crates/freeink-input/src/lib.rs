@@ -64,26 +64,30 @@ fn pressure_from_speed(last: Option<&RawSample>, x: f64, y: f64, ms: f64) -> f64
 }
 
 /// Adds a short predicted sample for the wet ink, which never gets into the finished stroke.
-fn write_predicted_wet_points(points: &[RawSample], max_distance: f64, out: &mut Vec<RawSample>) {
-    if points.len() < 2 {
+fn write_predicted_wet_points(points: &[RawSample], ms: f64, out: &mut Vec<RawSample>) {
+    let [.., a, b] = points else {
+        return;
+    };
+    let (dx, dy) = (b.x - a.x, b.y - a.y);
+    let step = dx.hypot(dy);
+    if step < 0.25 || ms <= 0. || ms > 32. {
         return;
     }
-    let b = points[points.len() - 1];
-    let a = points[points.len() - 2];
-    let dx = b.x - a.x;
-    let dy = b.y - a.y;
-    let step = (dx * dx + dy * dy).sqrt();
-    if step < 0.25 || step > max_distance {
+    // A large jump needs a second sample in the same direction. Don't guess through corners.
+    if let [.., prev, _, _] = points {
+        let (px, py) = (a.x - prev.x, a.y - prev.y);
+        if px * dx + py * dy <= 0.8 * px.hypot(py) * step {
+            return;
+        }
+    } else if step > 24. {
         return;
     }
-    let scale = (max_distance / step).min(1.0);
+    // Look about half a 60 Hz frame ahead, bounded even for coalesced events.
+    let scale = (8. / ms).min(2.).min(16. / step);
     out.push(RawSample {
-        x: b.x + dx * 0.55 * scale,
-        y: b.y + dy * 0.55 * scale,
-        p: b.p,
-        tx: b.tx,
-        ty: b.ty,
-        twist: b.twist,
+        x: b.x + dx * scale,
+        y: b.y + dy * scale,
+        ..*b
     });
 }
 
@@ -154,6 +158,7 @@ impl LiveStrokeBuffer {
         // The speed of a mouse says nothing about a ruled line, and a highlighter has one width.
         let even = self.ruler && (ev.source != InputSource::Pen || !self.simulate_velocity);
         let use_pressure = self.use_pressure && !even;
+        let since = ev.time_ms - self.last_ms;
         let mut p = if !use_pressure {
             0.5
         } else if ev.source == InputSource::Pen {
@@ -167,7 +172,6 @@ impl LiveStrokeBuffer {
                 1.0,
             )
         } else if self.simulate_velocity {
-            let since = ev.time_ms - self.last_ms;
             pressure_from_speed(self.points.last(), ev.x, ev.y, since)
         } else {
             0.5
@@ -211,12 +215,12 @@ impl LiveStrokeBuffer {
                 twist,
             },
         );
-        if added {
-            self.last_ms = self.last_ms.max(ev.time_ms);
-        }
         self.predicted.clear();
-        if ev.phase == PointerPhase::Move && !self.ruler {
-            write_predicted_wet_points(&self.points, 24.0, &mut self.predicted);
+        if added {
+            if ev.phase == PointerPhase::Move && !self.ruler {
+                write_predicted_wet_points(&self.points, since, &mut self.predicted);
+            }
+            self.last_ms = self.last_ms.max(ev.time_ms);
         }
         added
     }

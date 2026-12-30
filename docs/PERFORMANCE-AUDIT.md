@@ -38,7 +38,8 @@ When a change breaks `native.rs`, put the new way behind `@since` and keep the o
 | [Pages that scroll into view](../freeink-rs/crates/freeink-app/src/state/pages.rs) | Prepare each page once per frame. Allow 4 ms in motion or 8 ms at rest. Check the shared deadline every 64 strokes, dropping to 32 with less than 2 ms left. The next frames add the rest. After zooming, the old picture stays until the new one is whole. An edit, a new line, or a page that did not move, is drawn at once. | A part of the new picture put into the old one of another size, which ends the app; a frame that waits for a whole page: 28 ms for 1,600 strokes, twice that for two pages |
 | [Notes in memory](../freeink-rs/crates/freeink-io/src/storage.rs) | A page is read while the next one comes from the disk, and its text is dropped at once. A point of ink takes 40 bytes and its list no spare room. | The text of a whole notebook in memory, or a larger `RawSample`: a full notebook of 200 pages has two million |
 | [Large files](../freeink-rs/crates/freeink-io/src/) | Ink for a PDF, and the pages of a `.freeink` file, are written and checked on all cores. Linked file checks and update checks read 64 KiB at a time. | A long export on one core, or keeping the ink of closed notes in memory after a backup |
-| [Mouse wheel](../freeink-rs/crates/freeink-app/src/state/pages.rs) | Limit the time step after a late frame to 1/30 s. When a notch would reverse an active glide, pause vertically for one frame so a correction can cancel it. Touchpad motion stays direct. | A jump after a slow frame, a brief step backwards, or lost wheel distance |
+| [Mouse wheel](../freeink-rs/crates/freeink-app/src/state/pages.rs) | Carry velocity across notches with a critically damped spring. Limit late frames to 1/30 s and pause one frame on vertical reversal. Round the scroll offset once for all sheets so their gaps stay still at fractional display scales. Touchpad motion stays direct. | A gap that changes width, a speed jump at each notch, a brief step backwards or lost wheel distance |
+| [Live ink](../freeink-rs/crates/freeink-render/src/surface.rs) | For a stroke covering more than 256 × 256 pixels in area, compare the previous and new ink in 64-pixel runs and upload the rectangle of changed runs. Keep the full stroke bounds for lift and cancellation. | Sending most of a page to the GPU every frame of a diagonal line, or leaving a predicted tip behind |
 | [Frames](../freeink-rs/crates/freeink-app/src/main.rs) | Only one frame waits for the screen. On a Mac this keeps 60 frames per second, and shows ink up to 16 ms sooner than two. | A longer queue, or a frame that takes longer than the screen needs |
 | [Order of a frame](../freeink-rs/vendor/egui-wgpu/README.md) | Wait for the screen first, then read the pen and draw. egui reads the pen first, so a copy of `egui-wgpu` with this change is in `vendor/`. On a Mac with 60 Hz, ink and scrolling get to the screen after 32 ms instead of 48 ms. | A new version of eframe that no longer uses the copy; a frame that was fetched but never shown, for which Direct3D waits a second |
 | [Zoom](../freeink-rs/crates/freeink-app/src/state/pages.rs) | Reuse a valid page texture during zoom. After 150 ms, redraw at the new display scale within the GPU texture limit. | Rebuilding every page for every wheel event, or leaving text blurry after zoom settles |
@@ -56,7 +57,8 @@ Run from `freeink-rs/`. The first command covers the workspace. The remaining co
 ```sh
 cargo test --workspace
 cargo test -p freeink-app long_notes_scroll_through_every_page
-cargo test -p freeink-app wheel_crosses_blank_pages
+cargo test -p freeink-app wheel_
+cargo test -p freeink-render a_long_stroke_updates_just_the_changed_ink
 cargo test -p freeink-app edits_are_saved_after_a_pause_and_undo_shares_items
 cargo test -p freeink-app linked_file_changes_are_remembered_after_restart
 cargo test -p freeink-app only_the_open_note_is_in_memory
