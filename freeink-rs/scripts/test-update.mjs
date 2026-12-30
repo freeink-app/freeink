@@ -289,6 +289,8 @@ async function setup([file,older]){
   const before=fs.statSync(program).ctimeMs;
   assert.equal(install(file),0,'installs over an open app');
   assert(!running()&&fs.statSync(program).ctimeMs!==before);
+  // The setting for a bad driver, from `graphics.rs`.
+  fs.writeFileSync(path.join(path.dirname(database),'no-hardware-acceleration'),'');
   await openLink('2-link-closed');assert(running());
   const uninstall=path.join(path.dirname(program),'unins000.exe');
   assert.equal(spawnSync(uninstall,['/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART']).status,0);

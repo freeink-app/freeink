@@ -442,6 +442,8 @@ pub fn tr(lang: Language, key: &str) -> String {
             "Tạo ghi chú mới, tìm kiếm và xem danh sách tại đây. Bấm Trang để xem hình nhỏ các trang đang mở. Nút ở trên cùng dùng để ẩn hoặc hiện thanh bên."
         }
         "Show drawing speed" => "Hiện tốc độ vẽ",
+        "Hardware acceleration" => "Tăng tốc phần cứng",
+        "The graphics card draws the window. Turn this off if FreeInk flickers or looks wrong. Restart FreeInk to apply." => "Card đồ họa vẽ cửa sổ. Tắt nếu FreeInk bị nháy hoặc hiện sai. Mở lại FreeInk để áp dụng.",
         "Quick tools button" => "Nút công cụ nhanh",
         "Quick tools" => "Công cụ nhanh",
         "Hide quick tools" => "Ẩn công cụ nhanh",
