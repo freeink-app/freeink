@@ -9,7 +9,7 @@ use freeink_ink::{InkTool, SmoothingLevel};
 use freeink_input::{InputSource, LiveStrokeBuffer, PalmRejector, PenQueue, PointerEvent};
 use freeink_io::{open_library, sanitize_file_name, IoError, NotebookStore, OpenedLibrary};
 use freeink_render::{ExportBackground, ExportImageFormat, RenderResources};
-use std::collections::{HashMap, HashSet};
+use std::collections::{HashMap, HashSet, VecDeque};
 use std::path::PathBuf;
 use std::sync::mpsc::Receiver;
 use std::sync::Arc;
@@ -339,7 +339,10 @@ pub struct FreeInkApp {
     /// The graphics card, or the driver of Windows that needs none.
     pub drawn_by: String,
     pub last_frame_at: Instant,
-    pub frame_ms: f64,
+    /// In ms between the last frames, while something moved.
+    pub frame_gaps: VecDeque<f64>,
+    /// What the app itself needed for the last frame.
+    pub work_ms: f32,
     pub wet_draw_us: u128,
     pub input_count_window: usize,
     pub input_hz: f64,
@@ -647,7 +650,8 @@ impl FreeInkApp {
             show_hud: false,
             drawn_by: String::new(),
             last_frame_at: now,
-            frame_ms: 0.0,
+            frame_gaps: VecDeque::new(),
+            work_ms: 0.0,
             wet_draw_us: 0,
             input_count_window: 0,
             input_hz: 0.0,

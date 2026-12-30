@@ -66,7 +66,8 @@ impl eframe::App for FreeInkApp {
         }
     }
 
-    fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+    fn update(&mut self, ctx: &egui::Context, frame: &mut eframe::Frame) {
+        self.work_ms = frame.info().cpu_usage.unwrap_or(0.) * 1e3;
         let run = catch_unwind(AssertUnwindSafe(|| self.frame(ctx)));
         if let Err(crash) = run {
             write_crash_log();
@@ -96,8 +97,17 @@ impl FreeInkApp {
     fn frame(&mut self, ctx: &egui::Context) {
         self.note_shown(ctx);
         let now = Instant::now();
-        self.frame_ms = now.duration_since(self.last_frame_at).as_secs_f64() * 1000.0;
+        let gap = now.duration_since(self.last_frame_at).as_secs_f64() * 1000.0;
         self.last_frame_at = now;
+        // Nothing is drawn while nothing moves: that is no slow frame.
+        if gap > 250. {
+            self.frame_gaps.clear();
+        } else {
+            self.frame_gaps.push_back(gap);
+            if self.frame_gaps.len() > 120 {
+                self.frame_gaps.pop_front();
+            }
+        }
         let win_dt = now.duration_since(self.input_window_start).as_secs_f64();
         if win_dt >= 0.5 {
             self.input_hz = self.input_count_window as f64 / win_dt;

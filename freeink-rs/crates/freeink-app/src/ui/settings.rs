@@ -205,7 +205,7 @@ fn view(app: &mut FreeInkApp, ui: &mut Ui) {
             app.toggle_full_screen(ui.ctx());
         }
     });
-    let name = app.t("Show drawing speed");
+    let name = app.t("Show advanced info");
     let about = app.t("Show performance stats to include when reporting lag");
     row(ui, Icon::Speed, name.clone(), about, |ui| {
         switch(ui, &mut app.show_hud, &name);

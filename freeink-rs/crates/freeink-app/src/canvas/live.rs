@@ -80,7 +80,14 @@ impl FreeInkApp {
             .show(ctx, |ui| {
                 egui::Frame::popup(ui.style()).show(ui, |ui| {
                     ui.monospace(&self.drawn_by);
-                    ui.monospace(format!("Frame: {:5.2} ms", self.frame_ms));
+                    let gaps = &self.frame_gaps;
+                    if !gaps.is_empty() {
+                        let mean = gaps.iter().sum::<f64>() / gaps.len() as f64;
+                        let most = gaps.iter().copied().fold(0., f64::max);
+                        ui.monospace(format!("FPS:   {:5.1}", 1000. / mean));
+                        ui.monospace(format!("Frame: {mean:5.2} ms, slowest {most:.2}"));
+                    }
+                    ui.monospace(format!("Work:  {:5.2} ms", self.work_ms));
                     ui.monospace(format!("Wet:   {:5} us", self.wet_draw_us));
                     ui.monospace(format!("Input: {:5.1} Hz", self.input_hz));
                     ui.monospace(format!("Pages: {:5}", self.views.len()));
