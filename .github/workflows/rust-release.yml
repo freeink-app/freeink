@@ -40,13 +40,16 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          # Three computers at once, because one after the other takes twice as long.
           - os: windows-latest
             label: windows-x64
-            bin: freeink-app.exe
+          - os: windows-latest
+            label: windows-tests
+          - os: windows-latest
+            label: windows-older
           # Set while .github/huys-mac.sh runs.
           - os: ${{ vars.RELEASE_MAC || 'macos-latest' }}
             label: macos-arm64
-            bin: freeink-app
     defaults:
       run:
         working-directory: freeink-rs
@@ -76,9 +79,10 @@ jobs:
             exit 1
           fi
       - name: Test workspace
+        if: matrix.label == 'windows-tests' || runner.os == 'macOS'
         run: cargo test --locked --workspace
       - name: Build an older app for the update test
-        if: runner.os == 'Windows'
+        if: matrix.label == 'windows-older'
         shell: bash
         env:
           FREEINK_TEST_UPDATE_API: http://127.0.0.1:8124
@@ -86,15 +90,16 @@ jobs:
           cargo build --locked --release -p freeink-app
           mkdir -p test-app && cp target/release/freeink-app.exe test-app/FreeInk-older.exe
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        if: runner.os == 'Windows'
+        if: matrix.label == 'windows-older'
         with:
           name: update-test-app
           path: freeink-rs/test-app/*
           retention-days: 7
       - name: Build release binary
+        if: matrix.label == 'windows-x64' || runner.os == 'macOS'
         run: cargo build --locked --release -p freeink-app
       - name: Package Windows standalone EXE
-        if: runner.os == 'Windows'
+        if: matrix.label == 'windows-x64'
         shell: pwsh
         env:
           VERSION: ${{ inputs.version }}
@@ -102,7 +107,7 @@ jobs:
           New-Item -ItemType Directory -Force -Path dist | Out-Null
           Copy-Item target/release/freeink-app.exe "dist/FreeInk-$env:VERSION-rust-windows-x64.exe" -Force
       - name: Package Windows installer
-        if: runner.os == 'Windows'
+        if: matrix.label == 'windows-x64'
         shell: pwsh
         env:
           VERSION: ${{ inputs.version }}
@@ -110,7 +115,7 @@ jobs:
           & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /Qp "/DVersion=$env:VERSION" "/DProgram=$PWD\target\release\freeink-app.exe" installer\windows.iss
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        if: runner.os == 'Windows'
+        if: matrix.label == 'windows-x64'
         with:
           name: release-windows-setup
           if-no-files-found: error
@@ -206,6 +211,7 @@ jobs:
           # hdiutil makes the disk too small by itself. Empty space takes none in the file.
           hdiutil create -volname FreeInk -srcfolder disk -size 200m -format ULMO "dist/FreeInk-${VERSION}-rust-macos-arm64.dmg"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: matrix.label == 'windows-x64' || runner.os == 'macOS'
         with:
           name: release-${{ matrix.label }}
           path: |

@@ -12,13 +12,13 @@ Use [Publish FreeInk Release](https://github.com/freeink-app/freeink/actions/wor
 
 ## Test and publish
 
-`main` takes only commits that have passed [Rust CI](../.github/workflows/rust-ci.yml) on Windows and Linux in a pull request. The Mac runs there, too, but a merge does not wait for it: a free one can take 20 minutes, and nothing is published before the Mac has passed in the workflow below. Look at its result after the merge. After the merge they run once more on `main`, if the app changed, and keep what they compiled for later runs. Only this run fills the cache, so a change of a crate, the compiler or a build profile makes one run slow. Profiles for the release belong in `freeink-rs/.cargo/config.toml`: the cache does not see them in `Cargo.toml`. If the version in `Cargo.toml` has no release yet, the workflow below starts at the same time. It tests on Windows and Mac again and then publishes. So **merging a new version publishes it**, and a merge with the old number publishes nothing.
+`main` takes only commits that have passed [Rust CI](../.github/workflows/rust-ci.yml) on Windows and Linux in a pull request. The Mac runs there, too, but a merge does not wait for it: a free one can take 20 minutes, and nothing is published before the Mac has passed in the workflow below. Look at its result after the merge. After the merge they run once more on `main`, if the app changed, and keep what they compiled for later runs. Only this run fills the cache, so a change of a crate, the compiler or a build profile makes one run slow. Profiles for libraries belong in `freeink-rs/.cargo/config.toml`: the cache does not see them in `Cargo.toml`. If the version in `Cargo.toml` has no release yet, the workflow below starts at the same time. It tests on Windows and Mac again and then publishes. So **merging a new version publishes it**, and a merge with the old number publishes nothing.
 
 Start the workflow by hand for a test, or if something in `legacy-electron` has changed. Do that before the merge, with **bridge** on.
 
 Open **Run workflow**, select the branch and enter the version without a leading `v`. Clear **Publish** for a test run. The form enables publishing by default.
 
-- Windows and macOS build and test the Rust workspace. The Mac job packages the app and the updater archive.
+- Windows and macOS build and test the Rust workspace. On Windows, three computers do that at once: the tests, the app, and an older app for the update test. The Mac job packages the app and the updater archive.
 - Three Windows jobs test native self-update, the native installer, for one user and for all users, and the [Microsoft Store](#microsoft-store) package. The runner has no question for an administrator: try that by hand after changing it.
 - The installer for old Electron users comes from the last release, unchanged. The app inside it then updates itself. After changing anything in [legacy-electron](../legacy-electron/), enable **bridge**: this rebuilds it and tests the released 1.0.1 with its own Update button.
 - Inspect the `update-test-pictures-*` artifacts if a job fails.

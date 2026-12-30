@@ -88,9 +88,6 @@ freeink-library = { git = "https://github.com/freeink-app/freeink-cloud", rev = 
 [profile.dev]
 debug = "line-tables-only"
 
-[profile.dev.package."*"]
-debug = false
-
 # Shows what the pen does one or two frames sooner: see its README.
 [patch.crates-io]
 egui-wgpu = { path = "vendor/egui-wgpu" }
