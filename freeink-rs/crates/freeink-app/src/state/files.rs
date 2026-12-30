@@ -8,7 +8,9 @@ use freeink_io::{
 use freeink_word::WordError;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
+use std::time::Instant;
 
+use super::notes::SLOW;
 use super::word::is_docx;
 use super::{doc_stem, new_id, now_ms, FreeInkApp, LinkedFile, OLD_LIBRARY};
 
@@ -131,6 +133,48 @@ impl FreeInkApp {
                 self.show_toast(message, Some(path.to_path_buf()), None);
             }
             Err(e) => self.show_toast(format!("Save failed: {e}"), None, None),
+        }
+    }
+
+    /// Whether the open note is a Word file whose changes go into it without `Ctrl + S`.
+    pub fn saves_itself(&self) -> bool {
+        self.word.is_some() && self.current_link().is_some_and(|l| is_docx(&l.path))
+    }
+
+    /// Puts the changes that the library has into the Word file, too. What another program did to
+    /// the file is never replaced here: that waits for `smart_save`.
+    pub fn autosave_word_file(&mut self) {
+        let link = self.current_link().filter(|l| l.dirty).cloned();
+        let Some(link) = link.filter(|_| self.saves_itself() && self.save_error.is_none()) else {
+            return;
+        };
+        let start = Instant::now();
+        let path = &link.path;
+        let locked = std::fs::metadata(path).is_ok_and(|m| m.permissions().readonly());
+        let result = if locked || link.seen.is_none() || fingerprint(path).ok() != link.seen {
+            let text = "{file} is protected, or was changed or moved elsewhere, so it is not saved automatically. {mod}+S saves your version";
+            let values = [("file", file_name(path)), ("mod", crate::ui::topbar::MOD)];
+            Err(tr_fmt(self.lang, text, &values))
+        } else {
+            let result = self.write_file(path);
+            result.map_err(|e| format!("{}: {e}", self.t("Save failed")))
+        };
+        if result.is_ok() {
+            let id = self.current_note().id.clone();
+            if let Some(link) = id.and_then(|id| self.linked_files.get_mut(&id)) {
+                link.dirty = false;
+                link.seen = fingerprint(path).ok();
+            }
+            self.remember_links();
+        }
+        let Some(word) = &mut self.word else {
+            return;
+        };
+        word.is_slow |= start.elapsed() > SLOW;
+        // Once is enough: it is tried again after each change.
+        let told = std::mem::replace(&mut word.told, result.is_err());
+        if let Some(message) = result.err().filter(|_| !told) {
+            self.show_toast(message, None, None);
         }
     }
 
@@ -424,7 +468,11 @@ impl FreeInkApp {
                     }
                     error => Err(IoError::Invalid(error.to_string())),
                 }) {
-                Ok(None) => self.show_toast(self.t("Word file opened as a note"), None, None),
+                Ok(None) => self.show_toast(
+                    self.t("Word file opened. Your changes are saved to it automatically"),
+                    None,
+                    None,
+                ),
                 Ok(Some((note, missing))) => {
                     self.add_note(note);
                     let without = "Word file opened without {count} images FreeInk could not read";

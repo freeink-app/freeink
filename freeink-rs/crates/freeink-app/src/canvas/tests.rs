@@ -102,6 +102,25 @@ fn long_notes_scroll_through_every_page() {
     frame(&mut app, vec![press(true)]);
     frame(&mut app, vec![press(false)]);
     assert_eq!(app.pan.y, stopped);
+    // The middle button drags the page, and only while it is held. No tool draws meanwhile.
+    let blank = |app: &FreeInkApp| app.current_note().pages.iter().all(|p| p.items.is_empty());
+    frame(&mut app, vec![press(true)]);
+    for way in [10., 25., 40.] {
+        let to = over_page + Vec2::new(0., way);
+        frame(&mut app, vec![Event::PointerMoved(to)]);
+    }
+    let way = app.pan.y - stopped;
+    assert!((way - 40.).abs() < 0.1, "{way}");
+    let up = Event::PointerButton {
+        pos: over_page + Vec2::new(0., 40.),
+        button: PointerButton::Middle,
+        pressed: false,
+        modifiers: Default::default(),
+    };
+    frame(&mut app, vec![up]);
+    let stopped = app.pan.y;
+    frame(&mut app, vec![Event::PointerMoved(over_page)]);
+    assert!(app.pan.y == stopped && blank(&app));
     frame(&mut app, notch());
     app.go_to_page(9);
     (0..3).for_each(|_| frame(&mut app, vec![]));
@@ -372,7 +391,7 @@ fn pen_pressure_eraser_and_palm() {
                 tilt_y: -10.,
                 twist: 0.,
                 eraser_tip,
-                right_button: false,
+                button: Button::Main,
                 time_ms: 0.,
             });
             let phase = match phase {
@@ -578,7 +597,7 @@ fn two_fingers_move_and_zoom_the_page_and_a_palm_does_not() {
         tilt_y: 0.,
         twist: 0.,
         eraser_tip: false,
-        right_button: false,
+        button: Button::Main,
         time_ms: 0.,
     };
     frame(&mut app, 0.016, both(Start, (800., 500.), (900., 500.)));
@@ -1053,8 +1072,11 @@ fn held_keys_the_right_button_and_the_ruler() {
         frame(app, 0.02, start);
         for &pos in &way[1..] {
             frame(app, 0.02, vec![Event::PointerMoved(pos)]);
-            let right = which == PointerButton::Secondary;
-            let own = (right || with.get().is_some()).then_some(app.right_tool);
+            let own = match which {
+                PointerButton::Middle => Some(app.middle_tool),
+                PointerButton::Secondary => Some(app.right_tool),
+                _ => with.get().and(Some(app.right_tool)),
+            };
             assert_eq!(app.passing_tool(), own, "its name is shown");
             assert_eq!(app.hand_at(&ctx), Some(pos), "beside the pointer");
         }
@@ -1104,6 +1126,14 @@ fn held_keys_the_right_button_and_the_ruler() {
     app.tool = ActiveTool::Pen;
     app.right_tool = ActiveTool::ObjectEraser;
     drag(&mut app, right, &[(0., -240.), (0., -150.), (0., -100.)]);
+    assert_eq!((count(&app), app.tool), (0, ActiveTool::Pen));
+
+    // The middle button has a tool of its own.
+    app.undo();
+    app.middle_tool = ActiveTool::ObjectEraser;
+    app.right_tool = ActiveTool::Lasso;
+    let way = [(0., -240.), (0., -150.), (0., -100.)];
+    drag(&mut app, PointerButton::Middle, &way);
     assert_eq!((count(&app), app.tool), (0, ActiveTool::Pen));
 
     // A line that starts at a side of the ruler follows it, others are free.

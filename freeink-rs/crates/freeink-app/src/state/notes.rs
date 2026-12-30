@@ -12,7 +12,7 @@ use super::{new_id, now_ms, FreeInkApp, PageView, WordDoc};
 /// The note that is about to be shown for the first time.
 const OPENING: &str = "opening_note_id";
 /// Somebody who writes on notices a longer save.
-const SLOW: Duration = Duration::from_millis(50);
+pub(super) const SLOW: Duration = Duration::from_millis(50);
 
 impl FreeInkApp {
     pub fn snapshot(&self) -> HistorySnapshot {
@@ -134,6 +134,7 @@ impl FreeInkApp {
         let wait = due.saturating_duration_since(Instant::now());
         if wait.is_zero() || !ctx.input(|i| i.focused) {
             self.save_pending();
+            self.autosave_word_file();
         } else {
             ctx.request_repaint_after(wait);
         }
@@ -166,19 +167,7 @@ impl FreeInkApp {
         let start = Instant::now();
         let writes_word = self.word.as_ref().is_some_and(|w| w.dirty);
         let mut error = self.keep_word().err().map(|e| e.to_string());
-        // In a fixed order: what stays the same is not written again.
-        let links = self.linked_files.iter();
-        let changed: BTreeSet<_> = links.filter(|(_, l)| l.dirty).map(|(id, _)| id).collect();
-        if let (Ok(st), Ok(json)) = (&self.store, serde_json::to_string(&changed)) {
-            let _ = st.set_meta("changed_links", &json);
-        }
-        let links = self.linked_files.iter();
-        let versions: BTreeMap<_, _> = links
-            .filter_map(|(id, l)| Some((id, l.seen.as_ref()?)))
-            .collect();
-        if let (Ok(st), Ok(json)) = (&self.store, serde_json::to_string(&versions)) {
-            let _ = st.set_meta("linked_versions", &json);
-        }
+        self.remember_links();
         // The text box stays open. Undo still takes the whole text as one step when it closes.
         let typed = self.text_edit.as_ref().map(|text| {
             let mut note = self.current_note().clone();
@@ -215,6 +204,23 @@ impl FreeInkApp {
         self.save_error = error;
     }
 
+    /// Which linked files miss changes, and what was in them last.
+    pub(super) fn remember_links(&self) {
+        // In a fixed order: what stays the same is not written again.
+        let links = self.linked_files.iter();
+        let changed: BTreeSet<_> = links.filter(|(_, l)| l.dirty).map(|(id, _)| id).collect();
+        if let (Ok(st), Ok(json)) = (&self.store, serde_json::to_string(&changed)) {
+            let _ = st.set_meta("changed_links", &json);
+        }
+        let links = self.linked_files.iter();
+        let versions: BTreeMap<_, _> = links
+            .filter_map(|(id, l)| Some((id, l.seen.as_ref()?)))
+            .collect();
+        if let (Ok(st), Ok(json)) = (&self.store, serde_json::to_string(&versions)) {
+            let _ = st.set_meta("linked_versions", &json);
+        }
+    }
+
     /// Finish typing and save while the current indices still point at the edited note.
     /// Call before adding, removing or switching notes.
     pub(super) fn finish_edits(&mut self) {
@@ -223,6 +229,7 @@ impl FreeInkApp {
         }
         self.commit_text_edit();
         self.save_pending();
+        self.autosave_word_file();
         self.finish_writing();
     }
 

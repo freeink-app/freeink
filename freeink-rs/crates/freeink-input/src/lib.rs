@@ -28,6 +28,14 @@ pub enum PointerPhase {
     Cancel,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Button {
+    /// The left one, or the tip of the pen.
+    Main,
+    Right,
+    Middle,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct PointerEvent {
     pub pointer_id: u32,
@@ -40,8 +48,8 @@ pub struct PointerEvent {
     pub tilt_y: f64,
     pub twist: f64,
     pub eraser_tip: bool,
-    /// Of the mouse, or the button of the pen that stands for it.
-    pub right_button: bool,
+    /// Of the mouse, or the button of the pen that stands for it. Only `Down` tells it.
+    pub button: Button,
     pub time_ms: f64,
 }
 
@@ -117,8 +125,11 @@ impl PalmRejector {
                 true
             }
             InputSource::Touch => self.accepts_touch(ev.time_ms),
-            // Some tablet drivers send mouse clicks along with the pen.
-            InputSource::Mouse => ev.time_ms - self.last_pen_ms >= self.grace_ms,
+            // Some tablet drivers send mouse clicks along with the pen. The middle button is none of
+            // those: drivers use it for a button on the pen.
+            InputSource::Mouse => {
+                ev.button == Button::Middle || ev.time_ms - self.last_pen_ms >= self.grace_ms
+            }
         }
     }
 
@@ -309,7 +320,7 @@ mod tests {
                 tilt_y: 0.0,
                 twist: 0.0,
                 eraser_tip: false,
-                right_button: false,
+                button: Button::Main,
                 time_ms: i as f64 * 5.0,
             });
         }
@@ -392,7 +403,7 @@ mod tests {
             tilt_y: 0.0,
             twist: 0.0,
             eraser_tip: false,
-            right_button: false,
+            button: Button::Main,
             time_ms: 100.0,
         };
         let touch = PointerEvent {
@@ -428,6 +439,10 @@ mod tests {
             !pr.should_accept(&mouse(130.0)),
             "click repeated by the driver"
         );
+        assert!(pr.should_accept(&PointerEvent {
+            button: Button::Middle,
+            ..mouse(130.0)
+        }));
         assert!(pr.should_accept(&mouse(500.0)));
         assert!(pr.should_accept(&late_touch));
         // A hovering pen keeps the palm out, but not for ever after it leaves.
@@ -460,7 +475,7 @@ mod tests {
             tilt_y: 20.0,
             twist: 3600.0, // from an odd driver
             eraser_tip: false,
-            right_button: false,
+            button: Button::Main,
             time_ms: 10.0,
         });
         buf.push(&PointerEvent {
@@ -474,7 +489,7 @@ mod tests {
             tilt_y: 0.0,
             twist: 0.0,
             eraser_tip: false,
-            right_button: false,
+            button: Button::Main,
             time_ms: 20.0,
         });
         let saved = buf.finalize();
@@ -511,7 +526,7 @@ mod tests {
                 tilt_y: 0.0,
                 twist: 0.0,
                 eraser_tip: false,
-                right_button: false,
+                button: Button::Main,
                 time_ms: s * 8.3,
             });
             let now = outline(&buf.wet_points(), &StrokeStyle::default()).points;
@@ -542,7 +557,7 @@ mod tests {
                     tilt_y: 10.0,
                     twist: 0.0,
                     eraser_tip: false,
-                    right_button: false,
+                    button: Button::Main,
                     time_ms: i as f64 * 8.0,
                 });
             }
@@ -568,7 +583,7 @@ mod tests {
             tilt_y: 0.0,
             twist: 0.0,
             eraser_tip: false,
-            right_button: false,
+            button: Button::Main,
             time_ms: 0.0,
         });
         buf.push(&PointerEvent {
@@ -582,7 +597,7 @@ mod tests {
             tilt_y: 0.0,
             twist: 0.0,
             eraser_tip: false,
-            right_button: false,
+            button: Button::Main,
             time_ms: 8.0,
         });
         assert!(buf.points[1].p < buf.points[0].p);

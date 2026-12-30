@@ -228,7 +228,7 @@ mod tests {
                 tilt_y: 0.0,
                 twist: 0.0,
                 eraser_tip: false,
-                right_button: false,
+                button: freeink_input::Button::Main,
                 time_ms: i as f64 * 8.0,
             });
         }

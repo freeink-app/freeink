@@ -6,7 +6,7 @@ use crate::state::{ActiveTool, FreeInkApp};
 use crate::ui::icons::{self, Icon};
 use crate::ui::{bold, choices, modals::dialog, motion, muted, secondary, update};
 use egui::{vec2, Align, Color32, FontId, Layout, RichText, Sense, Stroke, Ui};
-use freeink_core::Language;
+use freeink_core::{tr, Language};
 use freeink_ink::SmoothingLevel;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -250,16 +250,26 @@ fn writing(app: &mut FreeInkApp, ui: &mut Ui) {
         choices(ui, &mut app.cursor, kinds);
     }
     gap(ui);
-    heading(
-        ui,
-        Icon::Mouse,
-        app.t("While holding the right button"),
-        None,
-    );
-    use ActiveTool::{Lasso, ObjectEraser, PixelEraser, SquareLasso};
-    for kinds in [[PixelEraser, ObjectEraser], [Lasso, SquareLasso]] {
-        let kinds = kinds.map(|kind| (kind, app.t(kind.name())));
-        choices(ui, &mut app.right_tool, kinds);
+    heading(ui, Icon::Mouse, app.t("While holding a mouse button"), None);
+    use ActiveTool::{Hand, Lasso, ObjectEraser, PixelEraser, SquareLasso};
+    let lang = app.lang;
+    for (name, tool) in [
+        ("Right button", &mut app.right_tool),
+        ("Middle button (wheel)", &mut app.middle_tool),
+    ] {
+        ui.horizontal(|ui| {
+            ui.label(tr(lang, name));
+            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                egui::ComboBox::from_id_salt(name)
+                    .width(170.)
+                    .selected_text(tr(lang, tool.name()))
+                    .show_ui(ui, |ui| {
+                        for kind in [PixelEraser, ObjectEraser, Lasso, SquareLasso, Hand] {
+                            ui.selectable_value(tool, kind, tr(lang, kind.name()));
+                        }
+                    });
+            });
+        });
     }
 }
 
@@ -290,7 +300,6 @@ fn notes(app: &mut FreeInkApp, ui: &mut Ui) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use freeink_core::tr;
 
     #[test]
     fn settings_fit_a_small_window_in_both_languages() {

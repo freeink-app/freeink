@@ -82,6 +82,7 @@ impl eframe::App for FreeInkApp {
         // Saving marks the open note even if nothing changed there, so look before.
         let unsent = self.cloud.has_unsent() || self.cloud.is_on() && !self.unsaved.is_empty();
         self.persist_current_note();
+        self.autosave_word_file();
         self.finish_printing();
         if unsent {
             self.finish_cloud();
