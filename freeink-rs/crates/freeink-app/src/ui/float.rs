@@ -2,7 +2,7 @@
 //! closes the tools somebody writes with. The toolbar stays as it is.
 
 use crate::state::{ActiveTool, FreeInkApp};
-use crate::ui::{motion, ribbon, sign_button, topbar};
+use crate::ui::{ink, motion, ribbon, sign_button, topbar};
 use egui::{pos2, vec2, Align2, Area, Color32, Frame, Id, Order, Pos2, Rect, Sense, Stroke, Vec2};
 use freeink_core::parse_rgba8;
 use serde::{Deserialize, Serialize};
@@ -147,7 +147,7 @@ fn round_button(app: &FreeInkApp, ui: &egui::Ui, rect: Rect, hovered: bool) {
     if inks {
         let [r, g, b, _] = parse_rgba8(&app.color);
         let radius = 3. + (app.width as f32 / 8.).min(3.);
-        let edge = Stroke::new(1_f32, ribbon::ink_edge(visuals));
+        let edge = Stroke::new(1_f32, ink::ink_edge(visuals));
         let dot = pos2(center.x + 11., center.y + 12.);
         p.circle(dot, radius, Color32::from_rgb(r, g, b), edge);
     }
@@ -166,10 +166,10 @@ fn quick_tools(app: &mut FreeInkApp, ui: &mut egui::Ui) {
     }
     ui.horizontal(|ui| {
         ui.spacing_mut().interact_size.y = 34.;
-        if let Some(hex) = ribbon::palette(app, ui, &app.color) {
+        if let Some(hex) = ink::palette(app, ui, &app.color) {
             app.pick_color(hex);
         }
-        ribbon::dash_button(app, ui);
+        ink::dash_button(app, ui);
         if sign_button(ui, false, true, app.t("Thinner")) {
             app.resize_tool(-1.);
         }

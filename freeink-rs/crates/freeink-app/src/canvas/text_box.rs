@@ -176,7 +176,7 @@ impl FreeInkApp {
     /// The keys that make room on a PDF, before the text box gets them.
     pub(super) fn room_keys(&mut self, ui: &egui::Ui) {
         let caret = |t: &TextEditSession| t.room.is_some() && t.text.is_empty();
-        if !self.text_edit.as_ref().is_some_and(caret) || !crate::typing(ui.ctx()) {
+        if !self.text_edit.as_ref().is_some_and(caret) || !crate::shortcuts::typing(ui.ctx()) {
             return;
         }
         let mut pressed = Vec::new();
@@ -299,7 +299,7 @@ impl FreeInkApp {
 
         // Buttons give the keyboard back to the text. Other fields and dialogs keep it.
         let behind_dialog = !ui.memory(|m| m.allows_interaction(ui.layer_id()));
-        if !behind_dialog && !crate::typing(ui.ctx()) {
+        if !behind_dialog && !crate::shortcuts::typing(ui.ctx()) {
             field.request_focus();
         }
 

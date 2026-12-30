@@ -14,6 +14,7 @@ pub mod help;
 pub mod history;
 pub mod home;
 pub mod icons;
+pub mod ink;
 pub mod modals;
 pub mod motion;
 pub mod overview;

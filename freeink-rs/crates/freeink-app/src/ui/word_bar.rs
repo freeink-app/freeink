@@ -1,7 +1,7 @@
 //! Formatting the text of a Word file, in the ribbon while the text tool is used.
 
 use crate::state::FreeInkApp;
-use crate::ui::{divider, draw_lines, ribbon::palette};
+use crate::ui::{divider, draw_lines, ink::palette};
 use egui::{vec2, Button, Color32, RichText, Stroke, Ui};
 use freeink_word::Change;
 
