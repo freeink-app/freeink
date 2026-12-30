@@ -1,6 +1,11 @@
-# FreeInk 1.37.0
+# FreeInk 1.38.0
 
 [Tiếng Việt](#tiếng-việt) · [All versions](https://freeink.huythedev.com/changelog.html) · [How to update](https://freeink.huythedev.com/upgrade.html)
+
+## New in 1.38: keys for the window
+
+- **Ctrl + W also closes FreeInk** once no tab is open. As before, it closes one tab after the other first and then shows all notes; press it there once more. On a Mac it is Command + W.
+- **Command + M minimizes the window** on a Mac. On Windows, Windows key + Down does that.
 
 ## New in 1.37: turn off hardware acceleration
 
@@ -135,17 +140,22 @@ Good to know: FreeInk 1.10.0 and older show texts in the usual font. Highlights 
 
 | Your setup | What to do |
 | --- | --- |
-| New on Windows 10/11 x64 | Install `FreeInk-1.37.0-setup.exe`. |
-| Windows, without installing | Open `FreeInk-1.37.0-rust-windows-x64.exe` directly. |
+| New on Windows 10/11 x64 | Install `FreeInk-1.38.0-setup.exe`. |
+| Windows, without installing | Open `FreeInk-1.38.0-rust-windows-x64.exe` directly. |
 | FreeInk 1.0.1 or older on Windows | Choose **Updates → Download update → Restart to update** in the old app to copy your notes. |
-| FreeInk 1.0.1 or older from an MSI | [Back up your notes](https://freeink.huythedev.com/upgrade.html#manual), install `FreeInk-1.37.0-setup.exe` and open your backup. |
-| Apple silicon Mac | Open `FreeInk-1.37.0-rust-macos-arm64.dmg` and drag FreeInk to Applications. Notes from 1.0.1 or older: [back them up](https://freeink.huythedev.com/upgrade.html#manual) first. |
+| FreeInk 1.0.1 or older from an MSI | [Back up your notes](https://freeink.huythedev.com/upgrade.html#manual), install `FreeInk-1.38.0-setup.exe` and open your backup. |
+| Apple silicon Mac | Open `FreeInk-1.38.0-rust-macos-arm64.dmg` and drag FreeInk to Applications. Notes from 1.0.1 or older: [back them up](https://freeink.huythedev.com/upgrade.html#manual) first. |
 | Intel Mac | Use the [1.0.1 universal build](https://github.com/freeink-app/freeink/releases/tag/v1.0.1). |
 | Native 1.0.2 or newer | Check **••• → Updates** or wait for the automatic update. |
 
 Your computer may warn you the first time: [this is what to click](https://freeink.huythedev.com/guide.html#install). FreeInk cannot open PDFs over 300 MB. PDF text export does not support emoji.
 
 ## Tiếng Việt
+
+**Mới trong 1.38: phím tắt cho cửa sổ**
+
+- **Ctrl + W đóng luôn FreeInk** khi không còn thẻ nào mở. Như trước, phím này đóng từng thẻ rồi về trang có tất cả ghi chú; bấm thêm lần nữa ở đó là đóng. Trên Mac là Command + W.
+- **Command + M thu nhỏ cửa sổ** trên Mac. Trên Windows thì dùng phím Windows + mũi tên xuống.
 
 **Mới trong 1.37: tắt được tăng tốc phần cứng**
 

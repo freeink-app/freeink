@@ -126,6 +126,7 @@ impl FreeInkApp {
         if full && !dialog_open && self.drawing.is_none() {
             self.toggle_full_screen(ctx);
         }
+        self.window_keys(ctx, dialog_open);
         self.release_tool(ctx);
         if !dialog_open && self.drawing.is_none() {
             // A copy: opening a file dialog here must not hold on to egui's input.
@@ -190,6 +191,24 @@ impl FreeInkApp {
         self.back_up_daily(ctx);
         if !ctx.input(|i| i.pointer.any_down()) {
             self.save_settings();
+        }
+    }
+
+    /// Ctrl+W closes the window once no tab is left, but not while the key that closed the last
+    /// one is still down. A Mac app has to minimize itself, Windows does it for every window.
+    fn window_keys(&self, ctx: &egui::Context, dialog_open: bool) {
+        let (close, minimize) = ctx.input(|i| {
+            let close = |event: &egui::Event| {
+                matches!(event, egui::Event::Key { key: egui::Key::W, pressed: true, repeat: false, modifiers, .. } if modifiers.command)
+            };
+            let minimize = i.modifiers.mac_cmd && i.key_pressed(egui::Key::M);
+            (i.events.iter().any(close), minimize)
+        });
+        if close && self.is_home() && !dialog_open {
+            ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+        }
+        if minimize {
+            ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(true));
         }
     }
 
@@ -656,6 +675,44 @@ mod tests {
         assert!(crash.is_err());
         let saved = app.store.as_ref().unwrap().list().unwrap().notes;
         assert!(saved.iter().any(|(note, _)| note.title == "changed"));
+    }
+
+    #[test]
+    fn keys_close_and_minimize_the_window() {
+        let mut app = app();
+        app.create_note("second".into(), PageTemplate::Blank);
+        let ctx = egui::Context::default();
+        ui::configure(&ctx, &app.resources);
+        let mut press = |key, pressed, modifiers| {
+            let event = Event::Key {
+                key,
+                physical_key: None,
+                pressed,
+                repeat: false,
+                modifiers,
+            };
+            let input = egui::RawInput {
+                events: vec![event],
+                modifiers,
+                ..Default::default()
+            };
+            let mut out = ctx.run(input, |ctx| app.frame(ctx));
+            let window = out.viewport_output.remove(&egui::ViewportId::ROOT).unwrap();
+            let asked = |command| window.commands.contains(&command);
+            let close = asked(egui::ViewportCommand::Close);
+            let minimize = asked(egui::ViewportCommand::Minimized(true));
+            (app.tabs.len(), close, minimize)
+        };
+        let ctrl = Modifiers::COMMAND;
+        assert_eq!(press(Key::M, true, ctrl), (2, false, false));
+        let cmd = Modifiers::MAC_CMD | ctrl;
+        assert_eq!(press(Key::M, true, cmd), (2, false, true));
+        assert_eq!(press(Key::W, true, ctrl), (1, false, false));
+        // The key repeats while it is down.
+        assert_eq!(press(Key::W, true, ctrl), (0, false, false));
+        assert_eq!(press(Key::W, true, ctrl), (0, false, false));
+        press(Key::W, false, ctrl);
+        assert_eq!(press(Key::W, true, ctrl), (0, true, false));
     }
 
     #[test]
