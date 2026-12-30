@@ -1,6 +1,6 @@
 #!/bin/bash
-# Lends this Mac to one job of the release workflow, when GitHub has none. How to use it:
-# "When GitHub has no Mac" in docs/GITHUB-RELEASES.md.
+# Lends this Mac to the next release, because one of GitHub often keeps it waiting. How to use it:
+# "A Mac of our own" in docs/GITHUB-RELEASES.md.
 set -euo pipefail
 repo=freeink-app/freeink
 account=freeink-build
@@ -12,6 +12,10 @@ ls -led ~ | grep -q "user:$account deny" || chmod +a "user:$account deny list,se
 read -r version digest < <(gh api repos/actions/runner/releases/latest --jq \
   '(.tag_name | ltrimstr("v")) as $v | .assets[] | select(.name == "actions-runner-osx-arm64-\($v).tar.gz") | "\($v) \(.digest | ltrimstr("sha256:"))"')
 token=$(gh api -X POST "repos/$repo/actions/runners/registration-token" --jq .token)
+
+# A release that starts from now on takes this Mac.
+trap 'gh variable delete RELEASE_MAC -R "$repo"' EXIT
+gh variable set RELEASE_MAC -R "$repo" --body huys-mac
 
 cd /
 # Nothing of this terminal goes along. Every job has a new folder, which macOS empties at a restart.
@@ -25,7 +29,7 @@ caffeinate -i sudo -u "$account" env -i USER="$account" LANG=en_US.UTF-8 PATH=/u
     echo "$2  runner.tar.gz" | shasum -a 256 -c -
     tar xzf runner.tar.gz
     read -r token
-    ./config.sh --unattended --ephemeral --no-default-labels --labels own-mac --name own-mac --replace \
+    ./config.sh --unattended --ephemeral --no-default-labels --labels huys-mac --name huys-mac --replace \
       --url "https://github.com/$3" --token "$token"
     ./run.sh
   ' _ "$version" "$digest" "$repo" <<< "$token"

@@ -79,8 +79,9 @@ Start-Sleep 6
 })
 Picture '1-app'
 
-# The window shows the dark page on a white paper, so less of the screen is dark.
-$page = Dark
+# The window shows the dark page on a white paper, so less of the screen is dark. Counted twice,
+# because a window that Windows opens right now can be dark, too.
+$page = Until 'the app stays in front' { Front; $dark = Dark; Front; if ((Dark) -eq $dark) { $dark } }
 function Open { [void](Until 'the print window shows a preview' { Press '^p' 4; $dark = Dark; $dark -ge 60 -and $dark -le $page * 0.8 }) }
 function Close($key) { [void](Until "$key closes the print window" { Press $key 1; (Dark) -ge $page * 0.9 }) }
 Open; Picture '2-print-window'

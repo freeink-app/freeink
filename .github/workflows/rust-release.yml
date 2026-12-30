@@ -22,11 +22,6 @@ on:
         description: 'Also rebuild and test the installer for old Electron users (after changing them)'
         type: boolean
         default: false
-      mac:
-        description: 'The Mac that builds (own-mac: only while .github/own-mac.sh runs there)'
-        type: choice
-        options: [macos-latest, own-mac]
-        default: macos-latest
 
 permissions:
   contents: read
@@ -48,7 +43,8 @@ jobs:
           - os: windows-latest
             label: windows-x64
             bin: freeink-app.exe
-          - os: ${{ inputs.mac }}
+          # Set while .github/huys-mac.sh runs.
+          - os: ${{ vars.RELEASE_MAC || 'macos-latest' }}
             label: macos-arm64
             bin: freeink-app
     defaults:
