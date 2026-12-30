@@ -31,7 +31,7 @@ GitHub often has no free Mac: a release then waits 5 minutes or more, and fails 
 
 1. Once: add a standard user named `freeink-build` in **System Settings → Users & Groups**.
 2. Before you start the release or merge it, run `.github/huys-mac.sh` in a terminal, with the account of the owner in `gh`, and enter the password of the computer. Wait for “Listening for Jobs”.
-3. Merge, or start the workflow by hand. The script ends after the Mac job. Each job gets a new folder in `/private/tmp`, which macOS empties at a restart.
+3. Merge, or start the workflow by hand. The script ends after the Mac job. Each job gets a new folder in `/private/tmp`, which macOS empties at a restart. Only compiled libraries stay, up to 10 GB in `/Users/freeink-build/freeink-build`: without them the Mac takes 10 minutes, more than twice as long as Windows.
 
 While the script runs, the variable `RELEASE_MAC` of the repository names this Mac. If the computer went off meanwhile, remove it with `gh variable delete RELEASE_MAC`, or the next release waits for it.
 

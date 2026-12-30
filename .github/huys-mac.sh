@@ -19,9 +19,15 @@ gh variable set RELEASE_MAC -R "$repo" --body huys-mac
 
 cd /
 # Nothing of this terminal goes along. Every job has a new folder, which macOS empties at a restart.
+# Only compiled libraries stay for the next one: the cache of GitHub does not fit another folder.
 caffeinate -i sudo -u "$account" env -i USER="$account" LANG=en_US.UTF-8 PATH=/usr/bin:/bin:/usr/sbin:/sbin \
   bash -c '
     set -euo pipefail
+    kept=/Users/$USER/freeink-build
+    export CARGO_HOME=$kept/cargo CARGO_TARGET_DIR=$kept/target
+    mkdir -p "$kept"
+    # shortcut: it only grows, so it starts anew at 10 GB.
+    if (( $(du -sm "$kept" | cut -f1) > 10000 )); then rm -rf "$kept"; fi
     export HOME=$(mktemp -d /private/tmp/freeink-job.XXXXXX)
     mkdir "$HOME/runner"
     cd "$HOME/runner"

@@ -129,7 +129,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p dist/FreeInk.app/Contents/MacOS dist/FreeInk.app/Contents/Resources
-          cp target/release/freeink-app dist/FreeInk.app/Contents/MacOS/FreeInk
+          cp "${CARGO_TARGET_DIR:-target}/release/freeink-app" dist/FreeInk.app/Contents/MacOS/FreeInk
           chmod +x dist/FreeInk.app/Contents/MacOS/FreeInk
           cp ../assets/app.icns dist/FreeInk.app/Contents/Resources/app.icns
           cat > dist/FreeInk.app/Contents/Info.plist <<PLIST
