@@ -54,7 +54,14 @@ pub fn tr(lang: Language, key: &str) -> String {
         "Dashed line" => "Nét đứt",
         "Free lasso" => "Khoanh tự do",
         "Square lasso" => "Khoanh vuông",
-        "Mouse and pen" => "Nút chuột và bút",
+        "Keys and buttons" => "Phím tắt và nút",
+        "Change keys…" => "Đổi phím…",
+        "Letters for tools" => "Phím chữ cho công cụ",
+        "Click a letter, then press another one. If a tool already has it, the two swap." => {
+            "Bấm vào một chữ rồi nhấn phím mới. Nếu công cụ khác đang dùng phím đó, hai bên đổi cho nhau."
+        }
+        "Press a letter…" => "Nhấn một chữ…",
+        "Use the original letters" => "Dùng lại phím ban đầu",
         "While holding a mouse button" => "Khi giữ nút chuột",
         "Double-click on the page" => "Nhấp đúp vào trang",
         "Many pens do this with a button. The tool stays until you double-click again." => {
@@ -64,8 +71,8 @@ pub fn tr(lang: Language, key: &str) -> String {
         "Right button" => "Chuột phải",
         "Middle button (wheel)" => "Chuột giữa (con lăn)",
         "Hold key to use temporarily" => "Chỉ dùng khi đang giữ phím",
-        "Holding E also uses this eraser" => "Giữ phím E cũng dùng kiểu tẩy này",
-        "Holding L also uses this selection" => "Giữ phím L cũng dùng kiểu chọn này",
+        "Holding {key} also uses this eraser" => "Giữ phím {key} cũng dùng kiểu tẩy này",
+        "Holding {key} also uses this selection" => "Giữ phím {key} cũng dùng kiểu chọn này",
         "New folder" => "Thư mục mới",
         "New folder…" => "Thư mục mới…",
         "Folder name" => "Tên thư mục",

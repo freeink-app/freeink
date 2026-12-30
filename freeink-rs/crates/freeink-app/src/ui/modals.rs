@@ -428,6 +428,7 @@ fn draw_shortcuts(app: &mut FreeInkApp, ctx: &egui::Context) {
                                 // Cmd + Tab belongs to the Mac itself.
                                 let k = match k.contains("Tab") {
                                     true => k.to_string(),
+                                    false if *group == "Tools" => app.letters.put_into(k),
                                     false => k.replace("Ctrl", crate::ui::topbar::MOD),
                                 };
                                 ui.colored_label(muted(ui), k);
@@ -441,6 +442,10 @@ fn draw_shortcuts(app: &mut FreeInkApp, ctx: &egui::Context) {
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 if ui.add(secondary(app.t("Close"))).clicked() {
                     app.show_shortcuts = false;
+                }
+                if ui.add(secondary(app.t("Change keys…"))).clicked() {
+                    app.show_shortcuts = false;
+                    app.settings = Some(crate::ui::settings::Group::Buttons);
                 }
             });
         });

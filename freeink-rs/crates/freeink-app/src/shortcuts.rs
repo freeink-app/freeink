@@ -9,6 +9,102 @@ const COLOR_KEYS: [egui::Key; 8] = {
     [Num1, Num2, Num3, Num4, Num5, Num6, Num7, Num8]
 };
 
+/// What a letter does on the page. The user can give it another one.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Shortcut {
+    Pen,
+    Pencil,
+    Highlighter,
+    Eraser,
+    Lasso,
+    Shapes,
+    Text,
+    Pan,
+    Ruler,
+    Dashes,
+    Overview,
+}
+
+/// With their names for `tr`, in the order of `Letters`.
+pub const SHORTCUTS: [(Shortcut, &str); 11] = [
+    (Shortcut::Pen, "Pen"),
+    (Shortcut::Pencil, "Pencil"),
+    (Shortcut::Highlighter, "Highlighter"),
+    (Shortcut::Eraser, "Eraser"),
+    (Shortcut::Lasso, "Lasso"),
+    (Shortcut::Shapes, "Shapes"),
+    (Shortcut::Text, "Text"),
+    (Shortcut::Pan, "Pan"),
+    (Shortcut::Ruler, "Ruler"),
+    (Shortcut::Dashes, "Dashed line"),
+    (Shortcut::Overview, "Show all pages"),
+];
+
+/// The letter of each shortcut, all different.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Letters([char; SHORTCUTS.len()]);
+
+impl Default for Letters {
+    fn default() -> Self {
+        Self(['P', 'K', 'H', 'E', 'L', 'S', 'T', 'V', 'R', 'D', 'G'])
+    }
+}
+
+impl Letters {
+    pub fn get(&self, shortcut: Shortcut) -> char {
+        self.0[shortcut as usize]
+    }
+
+    /// One that has this letter already takes the old one instead.
+    pub fn set(&mut self, shortcut: Shortcut, letter: char) {
+        match self.0.iter().position(|&other| other == letter) {
+            Some(other) => self.0.swap(shortcut as usize, other),
+            None => self.0[shortcut as usize] = letter,
+        }
+    }
+
+    /// From the settings. What is no letter there is left out.
+    pub fn read(text: &str) -> Self {
+        let mut letters = Self::default();
+        for ((shortcut, _), letter) in SHORTCUTS.iter().zip(text.chars()) {
+            if letter.is_ascii_uppercase() {
+                letters.set(*shortcut, letter);
+            }
+        }
+        letters
+    }
+
+    pub fn write(&self) -> String {
+        self.0.iter().collect()
+    }
+
+    /// A text of the help, such as "Hold E / L / V", with these letters.
+    pub fn put_into(&self, text: &str) -> String {
+        let own = |word: &str| {
+            let key = word.trim_end_matches([' ', '+']);
+            let was = Self::default().0.map(String::from);
+            match was.iter().position(|was| was == key) {
+                Some(i) => format!("{}{}", self.0[i], &word[key.len()..]),
+                None => word.into(),
+            }
+        };
+        text.split_inclusive([' ', '+']).map(own).collect()
+    }
+}
+
+/// The letter that is pressed in this frame, alone.
+pub fn pressed_letter(i: &egui::InputState) -> Option<char> {
+    let free = !i.modifiers.command && !i.modifiers.ctrl && !i.modifiers.alt;
+    let mut keys = i.events.iter().filter_map(|event| match event {
+        egui::Event::Key {
+            key, pressed: true, ..
+        } => Some(key.name()),
+        _ => None,
+    });
+    let letter = keys.find(|k| k.len() == 1 && k.as_bytes()[0].is_ascii_uppercase());
+    letter.and_then(|k| k.chars().next()).filter(|_| free)
+}
+
 /// Whether the keyboard writes into a text field. A focused button does not count.
 pub(crate) fn typing(ctx: &egui::Context) -> bool {
     let focused = ctx.memory(|m| m.focused());
@@ -112,6 +208,12 @@ impl FreeInkApp {
                 _ => false,
             })
         };
+        let letters = self.letters;
+        let key = |shortcut| {
+            let name = letters.get(shortcut).to_string();
+            egui::Key::from_name(&name).expect("a letter")
+        };
+        let pressed = |shortcut| i.key_pressed(key(shortcut));
         if i.modifiers.command && i.key_pressed(egui::Key::Z) {
             if i.modifiers.shift {
                 self.redo()
@@ -142,8 +244,7 @@ impl FreeInkApp {
             self.turn_to_page(last_page);
         } else if i.key_pressed(egui::Key::Delete) || i.key_pressed(egui::Key::Backspace) {
             self.delete_selection();
-        } else if i.key_pressed(egui::Key::P) || i.key_pressed(egui::Key::B) {
-            // The buttons of a drawing tablet send the keys of Photoshop: B, and the brackets.
+        } else if pressed(Shortcut::Pen) {
             self.tool = ActiveTool::Pen;
         } else if i.key_pressed(egui::Key::OpenBracket) {
             self.resize_tool(-1.0);
@@ -151,29 +252,32 @@ impl FreeInkApp {
             self.resize_tool(1.0);
         } else if let Some(color) = COLOR_KEYS.iter().position(|key| i.key_pressed(*key)) {
             self.pick_color(PALETTE[color]);
-        } else if i.key_pressed(egui::Key::K) {
+        } else if pressed(Shortcut::Pencil) {
             self.tool = ActiveTool::Pencil;
-        } else if i.key_pressed(egui::Key::H) {
+        } else if pressed(Shortcut::Highlighter) {
             self.tool = ActiveTool::Highlighter;
-        } else if first_press(egui::Key::E) {
+        } else if first_press(key(Shortcut::Eraser)) {
             if i.modifiers.shift {
                 self.last_eraser = ActiveTool::PixelEraser;
             }
-            self.hold_tool(i, egui::Key::E, self.last_eraser);
-        } else if first_press(egui::Key::L) {
-            self.hold_tool(i, egui::Key::L, self.last_lasso);
-        } else if i.key_pressed(egui::Key::S) {
+            self.hold_tool(i, key(Shortcut::Eraser), self.last_eraser);
+        } else if first_press(key(Shortcut::Lasso)) {
+            self.hold_tool(i, key(Shortcut::Lasso), self.last_lasso);
+        } else if pressed(Shortcut::Shapes) {
             self.tool = ActiveTool::Shape;
-        } else if i.key_pressed(egui::Key::T) {
+        } else if pressed(Shortcut::Text) {
             self.tool = ActiveTool::Text;
-        } else if first_press(egui::Key::V) {
-            self.hold_tool(i, egui::Key::V, ActiveTool::Hand);
-        } else if i.key_pressed(egui::Key::R) {
+        } else if first_press(key(Shortcut::Pan)) {
+            self.hold_tool(i, key(Shortcut::Pan), ActiveTool::Hand);
+        } else if pressed(Shortcut::Ruler) {
             self.ruler = !self.ruler;
-        } else if i.key_pressed(egui::Key::D) {
+        } else if pressed(Shortcut::Dashes) {
             self.toggle_dashes();
-        } else if i.key_pressed(egui::Key::G) {
+        } else if pressed(Shortcut::Overview) {
             self.toggle_overview();
+        } else if i.key_pressed(egui::Key::B) {
+            // The buttons of a drawing tablet send the keys of Photoshop: B, and the brackets.
+            self.tool = ActiveTool::Pen;
         } else if i.key_pressed(egui::Key::Escape) {
             if self.text_edit.is_some() {
                 self.finish_text();
@@ -375,6 +479,19 @@ mod tests {
         assert!(app.ruler);
         press(&mut app, Key::R, none);
         assert!(!app.ruler);
+
+        // Keys of the user. The two shortcuts change places, and a held key works as before.
+        app.letters.set(Shortcut::Eraser, 'K');
+        press(&mut app, Key::K, none);
+        assert_eq!(app.tool, ActiveTool::ObjectEraser);
+        press(&mut app, Key::E, none);
+        assert_eq!(app.tool, ActiveTool::Pencil);
+        let help = app.letters.put_into("Hold E / L / Shift+E / Page");
+        assert_eq!(help, "Hold K / L / Shift+K / Page");
+        assert_eq!(Letters::read(&app.letters.write()), app.letters);
+        // Two of the same, no letter and too few do no harm.
+        assert_eq!(Letters::read("XX?").write(), "KXHELSTVRDG");
+        app.letters = Letters::default();
 
         // The keys that the buttons of a tablet send.
         press(&mut app, Key::B, none);

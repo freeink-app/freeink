@@ -1,5 +1,6 @@
 //! What the app knows. Each file in `state/` holds one part of what it does.
 
+use crate::shortcuts::{Letters, Shortcut};
 use eframe::egui::{TextureHandle, Vec2};
 use freeink_core::{
     hex_to_hsv, tr, tr_fmt, tr_message, Figure, HistorySnapshot, HistoryStack, Language, MaskPoint,
@@ -222,6 +223,9 @@ pub struct FreeInkApp {
     pub double_click: ButtonAction,
     /// The tool before that one.
     pub before_double: ActiveTool,
+    pub letters: Letters,
+    /// This shortcut gets the next letter that is pressed, in the settings.
+    pub new_letter: Option<Shortcut>,
     /// Where and when the last click was, while a second one can follow.
     pub last_click: Option<(egui::Pos2, f64)>,
     /// A click on the page is done, but a second one may still make something else of it.
@@ -565,6 +569,8 @@ impl FreeInkApp {
             middle_button: ButtonAction::Tool(ActiveTool::Hand),
             double_click: ButtonAction::Command(Command::Nothing),
             before_double: ActiveTool::Pen,
+            letters: Letters::default(),
+            new_letter: None,
             last_click: None,
             click_waits: false,
             held_tool: None,
