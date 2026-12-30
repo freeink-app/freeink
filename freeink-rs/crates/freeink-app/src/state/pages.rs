@@ -110,7 +110,8 @@ impl PageView {
 /// Space above the first page and below the last one, in screen points.
 pub const PAGE_MARGIN: f32 = 22.0;
 
-const PAGE_GAP: f32 = 24.0;
+/// Wide enough to tell two pages apart. A wider dark bar is what the eye sees jump while scrolling.
+const PAGE_GAP: f32 = 10.0;
 
 /// Scrolling this far past the last page adds one: three steps of a mouse wheel.
 const PULL_FOR_PAGE: f32 = 120.0;

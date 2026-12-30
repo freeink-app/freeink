@@ -12,7 +12,7 @@ Write by hand, annotate PDFs and print your notes. FreeInk is a free, open-sourc
 
 - **Write and sketch.** Use a pressure-sensitive pen, highlight along the words of a PDF or move a diagram with the lasso.
 - **Work on a PDF.** Add ink, press Enter below a question to make room for your answer, and export a copy that keeps the original text and vector graphics.
-- **Edit Word files.** Open a `.docx` as a note, type and write by hand in it, and save it back. Word can edit the ink.
+- **Edit Word files.** Open a `.docx` as a note, type and write by hand in it, and the file is saved for you. Word can edit the ink.
 - **Sort your pages.** See all of them at once or beside the page you write on, then move, copy or delete them. There are 12 kinds of paper, upright or landscape.
 - **Open several notes.** Each has a tab, so the exercises and your answers are one click apart.
 - **Print with a preview.** Notes, PDFs and Word files: choose the pages, the paper and the printer.

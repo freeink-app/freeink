@@ -162,11 +162,12 @@ fn title(app: &mut FreeInkApp, ui: &mut egui::Ui, room: f32) {
 
 fn status(app: &mut FreeInkApp, ui: &mut egui::Ui, wide: bool) {
     let file = app.current_link().map(|l| (&l.path, l.dirty));
+    let soon = app.saves_itself() && app.save_due.is_some();
     let (status, color) = if app.save_error.is_some() || app.store.is_err() {
         ("Save failed", ui.visuals().error_fg_color)
-    } else if file.is_some_and(|(_, dirty)| dirty) {
+    } else if file.is_some_and(|(_, dirty)| dirty && !soon) {
         ("Unsaved", ui.visuals().warn_fg_color)
-    } else if !app.unsaved.is_empty() {
+    } else if soon || !app.unsaved.is_empty() {
         ("Saving…", muted(ui))
     } else {
         ("Saved", crate::ui::saved(ui))

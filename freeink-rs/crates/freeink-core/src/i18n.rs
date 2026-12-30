@@ -568,7 +568,12 @@ pub fn tr(lang: Language, key: &str) -> String {
         "Save as a Word file, then export from Word" => {
             "Hãy lưu thành tệp Word rồi xuất trong Microsoft Word"
         }
-        "Word file opened as a note" => "Đã mở tệp Word thành ghi chú",
+        "Word file opened. Your changes are saved to it automatically" => {
+            "Đã mở tệp Word. Thay đổi của bạn được tự lưu vào tệp này"
+        }
+        "{file} is protected, or was changed or moved elsewhere, so it is not saved automatically. {mod}+S saves your version" => {
+            "{file} bị khóa ghi, hoặc đã được sửa hay chuyển đi nơi khác, nên không tự lưu được. Nhấn {mod}+S để lưu bản của bạn"
+        }
         "{file} was changed elsewhere, so this is its content now" => {
             "{file} đã được sửa ở nơi khác nên nội dung mới đã được tải lại"
         }

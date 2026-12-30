@@ -32,6 +32,8 @@ pub struct WordDoc {
     pub dirty: bool,
     /// The last save took so long that it can be noticed.
     pub is_slow: bool,
+    /// The user knows that the file on the disk could not be saved without them.
+    pub(super) told: bool,
     pub session: Session,
     /// The pages, for the tools: the ink of those in view as items. It is never drawn from here,
     /// the ink is a part of the document. Its id is that of the note in the library.
@@ -101,6 +103,7 @@ impl FreeInkApp {
         let mut word = WordDoc {
             dirty: false,
             is_slow: false,
+            told: false,
             session,
             note,
             known: Vec::new(),
@@ -354,7 +357,6 @@ mod tests {
     fn a_word_file_is_a_note_that_saves_itself() {
         let (folder, start) = library();
         let path = old_file();
-        let before = std::fs::read(&path).unwrap();
         let mut app = start();
         let notes = app.notes.len();
         app.import_path(&path);
@@ -394,11 +396,6 @@ mod tests {
             ("2 new old", notes + 1)
         );
         assert_eq!(app.library_note().title, "homework");
-        assert_eq!(
-            std::fs::read(&path).unwrap(),
-            before,
-            "only saving changes it"
-        );
         assert!(app.current_link().unwrap().dirty);
         app.smart_save();
         assert!(!app.current_link().unwrap().dirty);
@@ -425,6 +422,83 @@ mod tests {
         drop(app); // Windows deletes no open library
         std::fs::remove_file(&path).unwrap();
         std::fs::remove_dir_all(&folder).unwrap();
+    }
+
+    #[test]
+    fn changes_go_into_the_word_file_by_themselves_but_never_over_others() {
+        let (folder, start) = library();
+        let (path, theirs) = (
+            old_file(),
+            word_file("<w:p><w:r><w:t>theirs</w:t></w:r></w:p>"),
+        );
+        let file = || std::fs::read(&path).ok();
+        let first = file();
+        let ctx = egui::Context::default();
+        let wait = |app: &mut FreeInkApp| {
+            app.save_due = Some(Instant::now());
+            app.autosave(&ctx);
+        };
+        let in_file = || {
+            let mut app = app();
+            app.import_path(&path);
+            text(&app)
+        };
+        let mut app = start();
+        app.import_path(&path);
+        assert!(app.switch_note(1) && app.switch_note(0));
+        assert_eq!(file(), first, "only looked at");
+
+        // After a pause, and when the note is left.
+        typed(&mut app, "a ");
+        assert!(app.saves_itself() && file() == first);
+        wait(&mut app);
+        assert_eq!(in_file(), "a old");
+        assert!(!app.current_link().unwrap().dirty);
+        typed(&mut app, "b ");
+        app.switch_note(1);
+        assert_eq!(in_file(), "b a old");
+        drop(app);
+        let mut app = start();
+        app.switch_note(0);
+        assert!(!app.current_link().unwrap().dirty, "also after a restart");
+
+        // Another program changed it, took it away or protected it: said once, and nothing is lost.
+        let said = |app: &mut FreeInkApp| app.toast.take().map(|t| t.message);
+        std::fs::copy(&theirs, &path).unwrap();
+        said(&mut app);
+        typed(&mut app, "c ");
+        wait(&mut app);
+        assert_eq!(in_file(), "theirs");
+        assert!(said(&mut app).unwrap().contains("not saved automatically"));
+        typed(&mut app, "d ");
+        wait(&mut app);
+        assert!(said(&mut app).is_none() && app.current_link().unwrap().dirty);
+        app.smart_save();
+        assert_eq!(in_file(), "d c b a old");
+        assert!(app.notes.iter().any(|n| n.title.contains("other version")));
+        std::fs::remove_file(&path).unwrap();
+        typed(&mut app, "e ");
+        wait(&mut app);
+        assert!(file().is_none() && app.current_link().unwrap().dirty);
+        app.smart_save();
+        let protect = |on| {
+            let mut rights = std::fs::metadata(&path).unwrap().permissions();
+            rights.set_readonly(on);
+            std::fs::set_permissions(&path, rights).unwrap();
+        };
+        protect(true);
+        typed(&mut app, "f ");
+        wait(&mut app);
+        assert_eq!(in_file(), "e d c b a old");
+        #[allow(clippy::permissions_set_readonly_false)] // a file of this test
+        protect(false);
+        wait(&mut app);
+        assert_eq!(in_file(), "f e d c b a old");
+        for file in [path, theirs] {
+            std::fs::remove_file(file).unwrap();
+        }
+        drop(app);
+        std::fs::remove_dir_all(folder).unwrap();
     }
 
     #[test]

@@ -354,12 +354,15 @@ fn draw_canvas(app: &mut FreeInkApp, ctx: &egui::Context) -> bool {
                 spread: 1,
                 color: Color32::from_black_alpha(30),
             };
+            // Before all pages, or that of a page would lie on the one above it.
+            for idx in first..=last {
+                painter.add(shadow.as_shape(rect_of(app, idx), 2.));
+            }
             for idx in first..=last {
                 if idx != current {
                     drawn |= app.prepare_page(ctx, idx, by, moving);
                 }
                 let rect = rect_of(app, idx);
-                painter.add(shadow.as_shape(rect, 2.));
                 let view = &app.views[&idx];
                 if let Some(tex) = &view.texture {
                     let exact = tex.size_vec2() / pixels;
