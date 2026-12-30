@@ -54,7 +54,13 @@ pub fn tr(lang: Language, key: &str) -> String {
         "Dashed line" => "Nét đứt",
         "Free lasso" => "Khoanh tự do",
         "Square lasso" => "Khoanh vuông",
+        "Mouse and pen" => "Nút chuột và bút",
         "While holding a mouse button" => "Khi giữ nút chuột",
+        "Double-click on the page" => "Nhấp đúp vào trang",
+        "Many pens do this with a button. The tool stays until you double-click again." => {
+            "Nhiều bút làm việc này bằng nút trên thân. Công cụ được giữ tới khi bạn nhấp đúp lần nữa."
+        }
+        "Double-click" => "Nhấp đúp",
         "Right button" => "Chuột phải",
         "Middle button (wheel)" => "Chuột giữa (con lăn)",
         "Hold key to use temporarily" => "Chỉ dùng khi đang giữ phím",

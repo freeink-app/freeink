@@ -2,7 +2,7 @@
 
 use crate::canvas::Cursor;
 use crate::graphics;
-use crate::state::{ActiveTool, FreeInkApp};
+use crate::state::{ActiveTool, ButtonAction, Command, FreeInkApp};
 use crate::ui::icons::{self, Icon};
 use crate::ui::{bold, choices, modals::dialog, motion, muted, secondary, update};
 use egui::{vec2, Align, Color32, FontId, Layout, RichText, Sense, Stroke, Ui};
@@ -14,13 +14,15 @@ pub enum Group {
     General,
     View,
     Writing,
+    Buttons,
     Notes,
 }
 
-const GROUPS: [(Group, Icon, &str); 4] = [
+const GROUPS: [(Group, Icon, &str); 5] = [
     (Group::General, Icon::Sliders, "General"),
     (Group::View, Icon::Screen, "Screen"),
     (Group::Writing, Icon::Pencil, "Pen and writing"),
+    (Group::Buttons, Icon::Mouse, "Mouse and pen"),
     (Group::Notes, Icon::Cloud, "Backup and cloud"),
 ];
 
@@ -44,6 +46,7 @@ pub fn draw_settings(app: &mut FreeInkApp, ctx: &egui::Context) {
                     Group::General => general(app, ui),
                     Group::View => view(app, ui),
                     Group::Writing => writing(app, ui),
+                    Group::Buttons => buttons(app, ui),
                     Group::Notes => notes(app, ui),
                 });
             });
@@ -249,28 +252,47 @@ fn writing(app: &mut FreeInkApp, ui: &mut Ui) {
         let kinds = kinds.map(|(kind, name)| (kind, app.t(name)));
         choices(ui, &mut app.cursor, kinds);
     }
-    gap(ui);
+}
+
+fn buttons(app: &mut FreeInkApp, ui: &mut Ui) {
     heading(ui, Icon::Mouse, app.t("While holding a mouse button"), None);
+    action(ui, app.lang, "Right button", &mut app.right_button);
+    action(
+        ui,
+        app.lang,
+        "Middle button (wheel)",
+        &mut app.middle_button,
+    );
+    gap(ui);
+    let about = "Many pens do this with a button. The tool stays until you double-click again.";
+    heading(
+        ui,
+        Icon::Pencil,
+        app.t("Double-click on the page"),
+        Some(app.t(about)),
+    );
+    action(ui, app.lang, "Double-click", &mut app.double_click);
+}
+
+/// What a button does, to choose from a list.
+fn action(ui: &mut Ui, lang: Language, name: &str, chosen: &mut ButtonAction) {
     use ActiveTool::{Hand, Lasso, ObjectEraser, PixelEraser, SquareLasso};
-    let lang = app.lang;
-    for (name, tool) in [
-        ("Right button", &mut app.right_tool),
-        ("Middle button (wheel)", &mut app.middle_tool),
-    ] {
-        ui.horizontal(|ui| {
-            ui.label(tr(lang, name));
-            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                egui::ComboBox::from_id_salt(name)
-                    .width(170.)
-                    .selected_text(tr(lang, tool.name()))
-                    .show_ui(ui, |ui| {
-                        for kind in [PixelEraser, ObjectEraser, Lasso, SquareLasso, Hand] {
-                            ui.selectable_value(tool, kind, tr(lang, kind.name()));
-                        }
-                    });
-            });
+    let tools = [PixelEraser, ObjectEraser, Lasso, SquareLasso, Hand].map(ButtonAction::Tool);
+    let commands = [Command::Undo, Command::Redo, Command::Nothing].map(ButtonAction::Command);
+    ui.horizontal(|ui| {
+        ui.label(tr(lang, name));
+        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+            egui::ComboBox::from_id_salt(name)
+                .width(170.)
+                .height(330.)
+                .selected_text(tr(lang, chosen.name()))
+                .show_ui(ui, |ui| {
+                    for kind in tools.into_iter().chain(commands) {
+                        ui.selectable_value(chosen, kind, tr(lang, kind.name()));
+                    }
+                });
         });
-    }
+    });
 }
 
 fn notes(app: &mut FreeInkApp, ui: &mut Ui) {
