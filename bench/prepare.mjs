@@ -38,6 +38,10 @@ function native(work,version){
   const driven=text.includes(its)?text.replace(its,hook+drive):text.replace(app,app+hook+drive+'    }\n\n');
   if(!text.includes('mod live;'))fs.writeFileSync(main,driven.replace('\nmod state;','\nmod live;\nmod state;'));
   fs.copyFileSync(here+'live.rs',crate+'/src/live.rs');
+  // All versions share one target folder. This crate always has the same number there, so Cargo would
+  // take the one of another version.
+  const vendored=folder+'/freeink-rs/vendor/egui-wgpu/src/lib.rs';
+  if(fs.existsSync(vendored))fs.utimesSync(vendored,new Date(),new Date());
   const env={CARGO_TARGET_DIR:work+'/target'},common=['--release','-p','freeink-app','--message-format','json'];
   fs.copyFileSync(build(crate,['test','--no-run',...common],env),folder+'/measure');
   fs.copyFileSync(build(crate,['build',...common],env),folder+'/live');
