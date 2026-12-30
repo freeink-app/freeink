@@ -23,9 +23,9 @@ on:
         type: boolean
         default: false
       mac:
-        description: 'The Mac that builds (own-mac: only while .github/own-mac.sh runs there)'
+        description: 'The Mac that builds (huys-mac: only while .github/huys-mac.sh runs there)'
         type: choice
-        options: [macos-latest, own-mac]
+        options: [macos-latest, huys-mac]
         default: macos-latest
 
 permissions:

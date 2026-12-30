@@ -25,7 +25,7 @@ caffeinate -i sudo -u "$account" env -i USER="$account" LANG=en_US.UTF-8 PATH=/u
     echo "$2  runner.tar.gz" | shasum -a 256 -c -
     tar xzf runner.tar.gz
     read -r token
-    ./config.sh --unattended --ephemeral --no-default-labels --labels own-mac --name own-mac --replace \
+    ./config.sh --unattended --ephemeral --no-default-labels --labels huys-mac --name huys-mac --replace \
       --url "https://github.com/$3" --token "$token"
     ./run.sh
   ' _ "$version" "$digest" "$repo" <<< "$token"
