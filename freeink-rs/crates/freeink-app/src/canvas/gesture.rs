@@ -1,10 +1,16 @@
 //! What the pen, the mouse and fingers do to the page.
 
-use crate::state::{new_id, ActiveTool, Drag, FreeInkApp};
+use crate::state::{new_id, ActiveTool, ButtonAction, Command, Drag, FreeInkApp};
+use egui::Pos2;
 use freeink_core::{line_ink, point_in_polygon, set_dashed, Figure, Item, MaskPoint};
 use freeink_ink::{InkTool, RawSample};
 use freeink_input::{Button, InputSource, LiveStrokeBuffer, PenQueue, PointerEvent, PointerPhase};
 use std::sync::Arc;
+
+/// A pen button that stands for a double click does not move between the two. Dots that somebody
+/// writes are further apart, in points.
+pub(super) const STILL: f32 = 3.;
+pub(super) const DOUBLE_CLICK_MS: f64 = 300.;
 
 /// Pointer samples of this frame in window points, with times in ms spread over the frame.
 /// Pen samples come from the platform hook. egui repeats them as touches, which the palm
@@ -195,6 +201,7 @@ impl FreeInkApp {
     /// Drop the gesture in progress, such as what a palm drew before the pen arrived.
     pub fn discard_gesture(&mut self) {
         self.drawing = None;
+        self.click_waits = false;
         if let Some(before) = self.before_erasing.take() {
             self.restore_snapshot(before);
         }
@@ -206,6 +213,47 @@ impl FreeInkApp {
         self.drop_ruler();
         self.drag = None;
         self.rebuild_page();
+    }
+
+    /// Whether this press is the second of a double click that does something. In a text that
+    /// belongs to the words.
+    pub(super) fn is_second_click(&mut self, press: &PointerEvent, pos: Pos2) -> bool {
+        let off = self.double_click == ButtonAction::Command(Command::Nothing);
+        let plain = press.button == Button::Main && !press.eraser_tip;
+        if off || !plain || press.source == InputSource::Touch || self.tool == ActiveTool::Text {
+            self.last_click = None;
+            return false;
+        }
+        let first = self.last_click.replace((pos, press.time_ms));
+        let second = first.is_some_and(|(at, ms)| {
+            at.distance(pos) <= STILL && press.time_ms - ms <= DOUBLE_CLICK_MS
+        });
+        if second {
+            self.last_click = None;
+        }
+        second
+    }
+
+    /// Undo or redo. Returns the tool, if it is one.
+    pub(super) fn run_button(&mut self, action: ButtonAction) -> Option<ActiveTool> {
+        match action {
+            ButtonAction::Tool(tool) => return Some(tool),
+            ButtonAction::Command(Command::Undo) => self.undo(),
+            ButtonAction::Command(Command::Redo) => self.redo(),
+            ButtonAction::Command(Command::Nothing) => {}
+        }
+        None
+    }
+
+    /// Takes the tool of the double click, or the one before if it is there already.
+    pub(super) fn run_double_click(&mut self) {
+        if let Some(tool) = self.run_button(self.double_click) {
+            if self.tool == tool {
+                self.tool = self.before_double;
+            } else {
+                self.before_double = std::mem::replace(&mut self.tool, tool);
+            }
+        }
     }
 
     /// Whether new lines are dashed. Ink of a Word file cannot be.
@@ -237,6 +285,7 @@ impl FreeInkApp {
     /// The pointer was lifted: turn the live gesture into page content.
     pub(crate) fn finish_gesture(&mut self, ctx: &egui::Context) {
         self.drawing = None;
+        self.click_waits = false;
         self.drop_ruler();
         if let Some(before) = self.before_erasing.take() {
             match self.word {

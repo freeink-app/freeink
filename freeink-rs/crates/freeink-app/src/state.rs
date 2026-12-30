@@ -95,6 +95,32 @@ impl ActiveTool {
     }
 }
 
+/// What a button of the mouse or the pen can do besides taking a tool.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub enum Command {
+    Nothing,
+    Undo,
+    Redo,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(untagged)] // up to 1.40 the settings had only the name of a tool
+pub enum ButtonAction {
+    Tool(ActiveTool),
+    Command(Command),
+}
+
+impl ButtonAction {
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Tool(tool) => tool.name(),
+            Self::Command(Command::Nothing) => "None",
+            Self::Command(Command::Undo) => "Undo",
+            Self::Command(Command::Redo) => "Redo",
+        }
+    }
+}
+
 /// The tool of a key that is down, and the one to go back to.
 #[derive(Debug, Clone, Copy)]
 pub struct HeldTool {
@@ -189,10 +215,17 @@ pub struct FreeInkApp {
     pub tool: ActiveTool,
     pub last_eraser: ActiveTool,
     pub last_lasso: ActiveTool,
-    /// What the right button does while it is held down.
-    pub right_tool: ActiveTool,
-    /// The same for the middle button.
-    pub middle_tool: ActiveTool,
+    /// What the right button does. A tool is there while the button is held down.
+    pub right_button: ButtonAction,
+    pub middle_button: ButtonAction,
+    /// What two quick clicks do, which many pens have on a button. A tool stays until the next two.
+    pub double_click: ButtonAction,
+    /// The tool before that one.
+    pub before_double: ActiveTool,
+    /// Where and when the last click was, while a second one can follow.
+    pub last_click: Option<(egui::Pos2, f64)>,
+    /// A click on the page is done, but a second one may still make something else of it.
+    pub click_waits: bool,
     /// A tool for as long as its key is held down.
     pub held_tool: Option<HeldTool>,
     /// The tool of the right or middle button, or of the other end of the pen, in the gesture it began.
@@ -528,8 +561,12 @@ impl FreeInkApp {
             tool: ActiveTool::Pen,
             last_eraser: ActiveTool::ObjectEraser,
             last_lasso: ActiveTool::Lasso,
-            right_tool: ActiveTool::PixelEraser,
-            middle_tool: ActiveTool::Hand,
+            right_button: ButtonAction::Tool(ActiveTool::PixelEraser),
+            middle_button: ButtonAction::Tool(ActiveTool::Hand),
+            double_click: ButtonAction::Command(Command::Nothing),
+            before_double: ActiveTool::Pen,
+            last_click: None,
+            click_waits: false,
             held_tool: None,
             own_tool: None,
             back_from_lasso: None,

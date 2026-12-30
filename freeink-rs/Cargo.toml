@@ -12,7 +12,7 @@ members = [
 exclude = ["vendor"]
 
 [workspace.package]
-version = "1.40.0"
+version = "1.41.0"
 edition = "2021"
 license = "MIT"
 
@@ -90,10 +90,6 @@ debug = "line-tables-only"
 
 [profile.dev.package."*"]
 debug = false
-
-# Libraries take longer to compile once, but the same code is not in the program several times.
-[profile.release.package."*"]
-codegen-units = 1
 
 # Shows what the pen does one or two frames sooner: see its README.
 [patch.crates-io]

@@ -1062,6 +1062,10 @@ fn held_keys_the_right_button_and_the_ruler() {
     frame(&mut app, 0.02, vec![key(Key::L, false)]);
     assert_eq!(app.tool, ActiveTool::Pen);
 
+    let tool_of = |action| match action {
+        ButtonAction::Tool(tool) => Some(tool),
+        ButtonAction::Command(_) => None,
+    };
     // A key that is down only during the drag.
     let with = std::cell::Cell::new(None);
     let mut drag = |app: &mut FreeInkApp, which, way: &[(f32, f32)]| {
@@ -1073,9 +1077,9 @@ fn held_keys_the_right_button_and_the_ruler() {
         for &pos in &way[1..] {
             frame(app, 0.02, vec![Event::PointerMoved(pos)]);
             let own = match which {
-                PointerButton::Middle => Some(app.middle_tool),
-                PointerButton::Secondary => Some(app.right_tool),
-                _ => with.get().and(Some(app.right_tool)),
+                PointerButton::Middle => tool_of(app.middle_button),
+                PointerButton::Secondary => tool_of(app.right_button),
+                _ => with.get().and(tool_of(app.right_button)),
             };
             assert_eq!(app.passing_tool(), own, "its name is shown");
             assert_eq!(app.hand_at(&ctx), Some(pos), "beside the pointer");
@@ -1096,7 +1100,7 @@ fn held_keys_the_right_button_and_the_ruler() {
 
     // A lasso goes away with the right button or its key, too. What it caught can be moved with any
     // tool, until that is used beside it.
-    app.right_tool = ActiveTool::SquareLasso;
+    app.right_button = ButtonAction::Tool(ActiveTool::SquareLasso);
     app.last_lasso = ActiveTool::SquareLasso;
     let around = [(-150., -240.), (0., -230.), (150., -110.)];
     let top = |app: &FreeInkApp| app.bounds(&app.current_page().items[0]).y;
@@ -1124,14 +1128,14 @@ fn held_keys_the_right_button_and_the_ruler() {
     app.undo();
     // An eraser goes away with the button.
     app.tool = ActiveTool::Pen;
-    app.right_tool = ActiveTool::ObjectEraser;
+    app.right_button = ButtonAction::Tool(ActiveTool::ObjectEraser);
     drag(&mut app, right, &[(0., -240.), (0., -150.), (0., -100.)]);
     assert_eq!((count(&app), app.tool), (0, ActiveTool::Pen));
 
     // The middle button has a tool of its own.
     app.undo();
-    app.middle_tool = ActiveTool::ObjectEraser;
-    app.right_tool = ActiveTool::Lasso;
+    app.middle_button = ButtonAction::Tool(ActiveTool::ObjectEraser);
+    app.right_button = ButtonAction::Tool(ActiveTool::Lasso);
     let way = [(0., -240.), (0., -150.), (0., -100.)];
     drag(&mut app, PointerButton::Middle, &way);
     assert_eq!((count(&app), app.tool), (0, ActiveTool::Pen));
@@ -1279,6 +1283,101 @@ fn wheel_crosses_blank_pages_without_backtracking_or_uploading_more_paper() {
         frame(&mut app, 0., tick);
     }
     assert!((app.pan.y + 5560.).abs() < 0.1);
+}
+
+/// Many pens have a button that sends two clicks of the left mouse button.
+#[test]
+fn a_double_click_and_the_buttons_run_what_was_chosen() {
+    use crate::state::Command;
+    use egui::{vec2, Event, PointerButton, RawInput, Rect};
+    let mut app = app();
+    app.add_note(Note::new("n".into(), "n", PageTemplate::Blank, 1));
+    let ctx = egui::Context::default();
+    crate::ui::configure(&ctx, &app.resources);
+    let mut time = 0.;
+    let mut frame = |app: &mut FreeInkApp, seconds: f64, events| {
+        time += seconds;
+        let input = RawInput {
+            screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(1420., 920.))),
+            time: Some(time),
+            events,
+            ..Default::default()
+        };
+        let _ = ctx.run(input, |ctx| app.frame(ctx));
+        time * 1000.
+    };
+    let at = Pos2::new(840., 500.);
+    let mut click = |app: &mut FreeInkApp, button, pos, wait| {
+        let press = |pressed| Event::PointerButton {
+            pos,
+            button,
+            pressed,
+            modifiers: Default::default(),
+        };
+        frame(app, wait, vec![Event::PointerMoved(pos), press(true)]);
+        frame(app, 0.02, vec![press(false)])
+    };
+    let count = |app: &FreeInkApp| app.current_page().items.len();
+    let left = PointerButton::Primary;
+    (0..2).for_each(|_| _ = click(&mut app, left, at, 1.));
+    assert_eq!(
+        (count(&app), app.click_waits),
+        (2, false),
+        "nothing waits before it is chosen"
+    );
+
+    app.double_click = ButtonAction::Tool(ActiveTool::ObjectEraser);
+    for tool in [ActiveTool::ObjectEraser, ActiveTool::Pen] {
+        click(&mut app, left, at, 1.);
+        click(&mut app, left, at, 0.05);
+        assert_eq!(
+            (app.tool, count(&app)),
+            (tool, 2),
+            "no dot, and nothing erased"
+        );
+    }
+    // Two dots of a hand stay dots: slow ones, and those beside each other.
+    click(&mut app, left, at + vec2(50., 0.), 1.);
+    assert!(app.click_waits);
+    click(&mut app, left, at + vec2(50., 0.), 0.5);
+    click(&mut app, left, at + vec2(56., 0.), 0.05);
+    click(&mut app, PointerButton::Middle, at, 1.);
+    assert_eq!((app.tool, count(&app)), (ActiveTool::Pen, 5));
+
+    // The first click is not even in the history.
+    app.undo();
+    app.double_click = ButtonAction::Command(Command::Redo);
+    click(&mut app, left, at, 1.);
+    click(&mut app, left, at, 0.05);
+    assert_eq!(count(&app), 5);
+    app.middle_button = ButtonAction::Command(Command::Undo);
+    app.right_button = ButtonAction::Command(Command::Nothing);
+    click(&mut app, PointerButton::Middle, at, 1.);
+    let now = click(&mut app, PointerButton::Secondary, at, 1.);
+    assert_eq!((count(&app), app.drawing), (4, None));
+
+    // The clicks of its button are not taken for those that drivers send with the tip of the pen.
+    let last = app.last_sample.unwrap();
+    let pen = |phase, ms| PointerEvent {
+        source: InputSource::Pen,
+        phase,
+        time_ms: now + ms,
+        button: Button::Main,
+        ..last
+    };
+    let (up, hover) = (pen(PointerPhase::Up, 0.), pen(PointerPhase::Hover, 990.));
+    app.palm.should_accept(&up);
+    app.palm.should_accept(&hover);
+    click(&mut app, left, at, 1.);
+    click(&mut app, left, at, 0.05);
+    assert_eq!((count(&app), app.drawing), (5, None));
+
+    // A dot of the pen does not wait for ever if something else moves meanwhile.
+    let dot = [pen(PointerPhase::Down, 9e3), pen(PointerPhase::Up, 9e3)];
+    app.pen_queue.lock().unwrap().extend(dot);
+    let away = Event::PointerMoved(at + vec2(90., 0.));
+    frame(&mut app, 1., vec![away]);
+    assert_eq!((count(&app), app.drawing), (6, None));
 }
 
 #[test]

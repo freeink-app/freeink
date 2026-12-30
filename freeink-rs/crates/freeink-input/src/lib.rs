@@ -105,6 +105,8 @@ fn write_predicted_wet_points(points: &[RawSample], ms: f64, out: &mut Vec<RawSa
 pub struct PalmRejector {
     pen_down: bool,
     last_pen_ms: f64,
+    /// When it was on the tablet, not only near it.
+    last_contact_ms: f64,
     grace_ms: f64,
 }
 
@@ -113,6 +115,7 @@ impl PalmRejector {
         Self {
             pen_down: false,
             last_pen_ms: f64::NEG_INFINITY,
+            last_contact_ms: f64::NEG_INFINITY,
             grace_ms,
         }
     }
@@ -122,6 +125,9 @@ impl PalmRejector {
             InputSource::Pen => {
                 self.last_pen_ms = ev.time_ms;
                 self.pen_down = matches!(ev.phase, PointerPhase::Down | PointerPhase::Move);
+                if self.pen_down || ev.phase == PointerPhase::Up {
+                    self.last_contact_ms = ev.time_ms;
+                }
                 true
             }
             InputSource::Touch => self.accepts_touch(ev.time_ms),
@@ -131,6 +137,12 @@ impl PalmRejector {
                 ev.button == Button::Middle || ev.time_ms - self.last_pen_ms >= self.grace_ms
             }
         }
+    }
+
+    /// Whether a click that was not accepted comes from a button of the pen, which is in the air,
+    /// and does not repeat its tip.
+    pub fn is_pen_button(&self, ev: &PointerEvent) -> bool {
+        ev.source == InputSource::Mouse && ev.time_ms - self.last_contact_ms >= self.grace_ms
     }
 
     /// Whether a touch that began then is a finger. A pen that came later makes it a palm.
@@ -445,12 +457,14 @@ mod tests {
         }));
         assert!(pr.should_accept(&mouse(500.0)));
         assert!(pr.should_accept(&late_touch));
+        assert!(!pr.is_pen_button(&mouse(130.0)));
         // A hovering pen keeps the palm out, but not for ever after it leaves.
         assert!(pr.should_accept(&PointerEvent {
             phase: PointerPhase::Hover,
             time_ms: 600.0,
             ..pen_down
         }));
+        assert!(!pr.should_accept(&mouse(610.0)) && pr.is_pen_button(&mouse(610.0)));
         assert!(!pr.should_accept(&PointerEvent {
             time_ms: 700.0,
             ..touch

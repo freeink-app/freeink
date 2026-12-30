@@ -1,4 +1,4 @@
-use crate::state::{ActiveTool, FreeInkApp, PAGE_MARGIN};
+use crate::state::{ActiveTool, ButtonAction, FreeInkApp, PAGE_MARGIN};
 use crate::ui::tour::mark;
 use egui::{Color32, Pos2, Rect, Sense, Stroke, Vec2};
 use freeink_core::ResizeHandle;
@@ -15,7 +15,7 @@ mod text_box;
 mod word_text;
 
 pub use cursor::Cursor;
-use gesture::pointer_events;
+use gesture::{pointer_events, DOUBLE_CLICK_MS, STILL};
 pub use marking::Marking;
 pub use ruler::{Ruler, Side};
 use selection::SELECTED;
@@ -158,8 +158,16 @@ fn draw_canvas(app: &mut FreeInkApp, ctx: &egui::Context) -> bool {
                     let from = |at: f64, start: f32| (at - f64::from(start)) / f64::from(app.zoom);
                     (from(sample.x, page.x), from(sample.y, page.y))
                 };
+                app.last_click = (app.last_click).filter(|(at, _)| at.distance(pos) <= STILL);
                 if sample.phase == PointerPhase::Down {
-                    if !accepted {
+                    if !accepted && !app.palm.is_pen_button(&sample) {
+                        continue;
+                    }
+                    let second = app.is_second_click(&sample, pos);
+                    if second && app.click_waits {
+                        app.discard_gesture(); // the first click was no dot
+                    }
+                    if !accepted && !second {
                         continue;
                     }
                     app.last_sample = Some(sample);
@@ -179,12 +187,32 @@ fn draw_canvas(app: &mut FreeInkApp, ctx: &egui::Context) -> bool {
                     let moving = panning || fingers.is_some();
                     // Two buttons and the other end of the pen have tools of their own.
                     let own = match sample.button {
-                        Button::Right => Some(app.right_tool),
-                        Button::Middle => Some(app.middle_tool),
-                        Button::Main => sample.eraser_tip.then_some(app.last_eraser),
+                        Button::Right => Some(app.right_button),
+                        Button::Middle => Some(app.middle_button),
+                        Button::Main => {
+                            (sample.eraser_tip).then_some(ButtonAction::Tool(app.last_eraser))
+                        }
                     };
                     app.own_tool = None;
                     let free = fingers.is_none() && !popup_open && on_canvas && !in_text;
+                    if second {
+                        if free {
+                            app.run_double_click();
+                            ctx.request_repaint(); // the toolbar still shows the tool before
+                        }
+                        continue;
+                    }
+                    let own = match own {
+                        Some(action @ ButtonAction::Command(_)) => {
+                            if free {
+                                app.run_button(action);
+                                ctx.request_repaint();
+                            }
+                            continue;
+                        }
+                        Some(ButtonAction::Tool(tool)) => Some(tool),
+                        None => None,
+                    };
                     if free && app.on_ruler(pos, avail) {
                         app.hold_ruler(pos, avail);
                         app.drawing = Some(sample.source);
@@ -239,6 +267,12 @@ fn draw_canvas(app: &mut FreeInkApp, ctx: &egui::Context) -> bool {
                 if app.drawing != Some(sample.source) {
                     continue;
                 }
+                if app.click_waits {
+                    if app.last_click.is_none() {
+                        app.finish_gesture(ctx); // it went on, so that was a dot
+                    }
+                    continue;
+                }
                 if sample.phase == PointerPhase::Cancel {
                     app.discard_gesture();
                     continue;
@@ -268,7 +302,20 @@ fn draw_canvas(app: &mut FreeInkApp, ctx: &egui::Context) -> bool {
                 }
                 sampled = true;
                 if sample.phase == PointerPhase::Up {
-                    app.finish_gesture(ctx);
+                    app.click_waits = app.last_click.is_some();
+                    if !app.click_waits {
+                        app.finish_gesture(ctx);
+                    }
+                }
+            }
+            if app.click_waits {
+                let now = ctx.input(|i| i.time) * 1000.;
+                let left = app.last_click.map(|(_, at)| at + DOUBLE_CLICK_MS - now);
+                match left.filter(|&left| left > 0.) {
+                    Some(left) => {
+                        ctx.request_repaint_after(Duration::from_secs_f64(left / 1000.));
+                    }
+                    None => app.finish_gesture(ctx),
                 }
             }
             // Keep three screens of pages, centered on the next frame. Shift the window

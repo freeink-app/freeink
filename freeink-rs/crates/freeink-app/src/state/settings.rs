@@ -8,7 +8,7 @@ use std::ops::RangeInclusive;
 
 use crate::ui::float::FloatTools;
 
-use super::{ActiveTool, Folder, FreeInkApp, Home, Order, Sorting, PALETTE};
+use super::{ActiveTool, ButtonAction, Command, Folder, FreeInkApp, Home, Order, Sorting, PALETTE};
 
 /// Choices remembered between runs.
 #[derive(Clone, PartialEq, Serialize, Deserialize)]
@@ -24,8 +24,11 @@ pub struct Settings {
     eraser_width: f64,
     pixel_eraser: bool,
     square_lasso: bool,
-    right_tool: ActiveTool,
-    middle_tool: ActiveTool,
+    #[serde(rename = "right_tool")]
+    right_button: ButtonAction,
+    #[serde(rename = "middle_tool")]
+    middle_button: ButtonAction,
+    double_click: ButtonAction,
     follow_text: bool,
     smoothing: SmoothingLevel,
     pressure: bool,
@@ -59,8 +62,9 @@ impl Default for Settings {
             eraser_width: 20.0,
             pixel_eraser: false,
             square_lasso: false,
-            right_tool: ActiveTool::PixelEraser,
-            middle_tool: ActiveTool::Hand,
+            right_button: ButtonAction::Tool(ActiveTool::PixelEraser),
+            middle_button: ButtonAction::Tool(ActiveTool::Hand),
+            double_click: ButtonAction::Command(Command::Nothing),
             follow_text: true,
             smoothing: SmoothingLevel::Natural,
             pressure: true,
@@ -150,8 +154,9 @@ impl FreeInkApp {
             eraser_width: self.eraser_width,
             pixel_eraser: self.last_eraser == ActiveTool::PixelEraser,
             square_lasso: self.last_lasso == ActiveTool::SquareLasso,
-            right_tool: self.right_tool,
-            middle_tool: self.middle_tool,
+            right_button: self.right_button,
+            middle_button: self.middle_button,
+            double_click: self.double_click,
             follow_text: self.follow_text,
             smoothing: self.smoothing,
             pressure: self.pressure,
@@ -199,8 +204,9 @@ impl FreeInkApp {
         if s.square_lasso {
             self.last_lasso = ActiveTool::SquareLasso;
         }
-        self.right_tool = s.right_tool;
-        self.middle_tool = s.middle_tool;
+        self.right_button = s.right_button;
+        self.middle_button = s.middle_button;
+        self.double_click = s.double_click;
         self.follow_text = s.follow_text;
         self.smoothing = s.smoothing;
         self.pressure = s.pressure;
@@ -339,8 +345,9 @@ mod tests {
         (app.home.is_list, app.list_order) = (true, Sorting::by(Order::Name));
         app.last_eraser = ActiveTool::PixelEraser;
         app.last_lasso = ActiveTool::SquareLasso;
-        app.right_tool = ActiveTool::ObjectEraser;
-        app.middle_tool = ActiveTool::Lasso;
+        app.right_button = ButtonAction::Tool(ActiveTool::ObjectEraser);
+        app.middle_button = ButtonAction::Command(Command::Undo);
+        app.double_click = ButtonAction::Tool(ActiveTool::Lasso);
         app.save_settings();
         let app = FreeInkApp::with_store(app.store.map_err(IoError::Invalid), Vec::new());
         assert_eq!((app.lang, app.width), (Language::Vi, 7.0));
@@ -352,9 +359,20 @@ mod tests {
         assert_eq!(app.new_note_modal.template, PageTemplate::School);
         assert_eq!((app.sidebar_pages, app.cursor), (true, Cursor::Dot));
         assert!(app.home.is_list && app.list_order.by == Order::Name);
-        let tools = (app.last_lasso, app.right_tool);
-        assert_eq!(tools, (ActiveTool::SquareLasso, ActiveTool::ObjectEraser));
-        assert_eq!(app.middle_tool, ActiveTool::Lasso);
+        assert_eq!(app.last_lasso, ActiveTool::SquareLasso);
+        let buttons = (app.right_button, app.middle_button, app.double_click);
+        let expected = (
+            ButtonAction::Tool(ActiveTool::ObjectEraser),
+            ButtonAction::Command(Command::Undo),
+            ButtonAction::Tool(ActiveTool::Lasso),
+        );
+        assert_eq!(buttons, expected);
+        // As 1.40 wrote them.
+        let old: Settings = serde_json::from_str(r#"{"right_tool":"SquareLasso"}"#).unwrap();
+        assert_eq!(
+            old.right_button,
+            ButtonAction::Tool(ActiveTool::SquareLasso)
+        );
 
         // Unreadable settings fall back to the defaults.
         app.store
