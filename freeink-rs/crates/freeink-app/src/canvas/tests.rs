@@ -222,6 +222,39 @@ fn dots_slow_strokes_and_fast_taps_are_all_drawn() {
     let slow = strokes(&app).remove(0);
     assert!((slow.last().unwrap().0 - slow[0].0 - 4.0 / app.zoom as f64).abs() < 0.01);
 
+    // A fast line leads the last sample briefly. Stopping or turning removes the guess.
+    frame(&mut app, vec![button(a, true)]);
+    let fast = a + Vec2::new(80., 0.);
+    frame(
+        &mut app,
+        vec![
+            Event::PointerMoved(a + Vec2::new(40., 0.)),
+            Event::PointerMoved(fast),
+        ],
+    );
+    let buf = app.live_stroke.as_ref().unwrap();
+    let tip = buf.points.last().unwrap().x;
+    assert_eq!(buf.wet_points().last().unwrap().x, tip + 16.);
+    for _ in 0..2 {
+        frame(&mut app, vec![]);
+    }
+    assert_eq!(
+        app.live_stroke
+            .as_ref()
+            .unwrap()
+            .wet_points()
+            .last()
+            .unwrap()
+            .x,
+        tip
+    );
+    let turn = fast + Vec2::new(0., 40.);
+    frame(&mut app, vec![Event::PointerMoved(turn)]);
+    assert!(app.live_stroke.as_ref().unwrap().predicted.is_empty());
+    frame(&mut app, vec![button(turn, false)]);
+    assert!(strokes(&app)[1].iter().all(|&(x, _)| x <= tip + 0.01));
+    app.undo();
+
     // A dot, a tap within one frame, and a lift plus new press within one frame.
     frame(&mut app, vec![button(a, true)]);
     frame(&mut app, vec![button(a, false)]);
@@ -908,6 +941,7 @@ fn held_keys_the_right_button_and_the_ruler() {
     };
     (0..3).for_each(|_| frame(&mut app, 0.02, vec![]));
 
+    let middle = Pos2::new(840., 500.);
     // A key that is held gives its tool only for that time, a short press for good.
     for (k, tool) in [
         (Key::E, ActiveTool::ObjectEraser),
@@ -923,16 +957,92 @@ fn held_keys_the_right_button_and_the_ruler() {
             assert_eq!(app.tool, after, "{k:?} for {seconds}");
             assert_eq!(app.passing_tool(), None);
         }
+        // Even a whole click between frames counts as using the held key.
+        for split in 1..=5 {
+            app.tool = ActiveTool::Pencil;
+            let mut events = vec![
+                key(k, true),
+                Event::PointerMoved(middle),
+                button(middle, PointerButton::Primary, true),
+                button(middle, PointerButton::Primary, false),
+                key(k, false),
+            ];
+            let rest = events.split_off(split);
+            frame(&mut app, 0.02, events);
+            frame(&mut app, 0.02, rest);
+            assert_eq!(app.tool, ActiveTool::Pencil, "{k:?} split at {split}");
+            assert_eq!(app.passing_tool(), None);
+        }
+        // The last auto-repeat can arrive in the same frame as the release.
+        frame(&mut app, 0.02, vec![key(k, true)]);
+        frame(&mut app, 0.5, vec![key(k, true), key(k, false)]);
+        assert_eq!(app.tool, ActiveTool::Pencil);
+        // A tap that ends before the click still chooses the tool.
+        frame(
+            &mut app,
+            0.02,
+            vec![
+                key(k, true),
+                key(k, false),
+                button(middle, PointerButton::Primary, true),
+                button(middle, PointerButton::Primary, false),
+            ],
+        );
+        assert_eq!((app.tool, app.passing_tool()), (tool, None));
     }
-    // With another key before the first is let go, the tool before both is back.
+    // Key-up during a stroke waits for the lift, then the pen is ready immediately.
     app.tool = ActiveTool::Pen;
+    frame(
+        &mut app,
+        0.02,
+        vec![
+            key(Key::E, true),
+            button(middle, PointerButton::Primary, true),
+        ],
+    );
+    frame(&mut app, 0.02, vec![key(Key::E, false)]);
+    assert_eq!(app.tool, ActiveTool::ObjectEraser);
+    frame(
+        &mut app,
+        0.02,
+        vec![button(middle, PointerButton::Primary, false)],
+    );
+    assert_eq!((app.tool, app.passing_tool()), (ActiveTool::Pen, None));
+
+    // A key that went down during a stroke and stays down gives its tool after the lift.
+    let click = |down| button(middle, PointerButton::Primary, down);
+    frame(&mut app, 0.02, vec![click(true)]);
     frame(&mut app, 0.02, vec![key(Key::E, true)]);
-    frame(&mut app, 0.5, vec![key(Key::L, true)]);
+    frame(&mut app, 0.02, vec![click(false)]);
+    frame(&mut app, 0.5, vec![key(Key::E, true)]);
+    assert_eq!(app.tool, ActiveTool::ObjectEraser);
+    frame(&mut app, 0.5, vec![key(Key::E, false)]);
+    assert_eq!(app.tool, ActiveTool::Pen);
+
+    // A tablet can send the whole tap through the native queue before key-up.
+    let pen = PointerEvent {
+        source: InputSource::Pen,
+        phase: PointerPhase::Down,
+        ..app.last_sample.unwrap()
+    };
+    app.pen_queue.lock().unwrap().extend([
+        pen,
+        PointerEvent {
+            phase: PointerPhase::Up,
+            ..pen
+        },
+    ]);
+    frame(&mut app, 0.02, vec![key(Key::E, true), key(Key::E, false)]);
+    assert_eq!((app.tool, app.passing_tool()), (ActiveTool::Pen, None));
+
+    // With another key before the first is let go, the tool before both is back.
+    frame(&mut app, 0.02, vec![key(Key::E, true)]);
+    frame(&mut app, 0.5, vec![key(Key::E, true), key(Key::L, true)]);
+    assert_eq!(app.tool, ActiveTool::Lasso);
     frame(&mut app, 0.5, vec![key(Key::E, false)]);
     frame(&mut app, 0.02, vec![key(Key::L, false)]);
     assert_eq!(app.tool, ActiveTool::Pen);
 
-    let middle = Pos2::new(840., 500.);
     // A key that is down only during the drag.
     let with = std::cell::Cell::new(None);
     let mut drag = |app: &mut FreeInkApp, which, way: &[(f32, f32)]| {
@@ -1139,4 +1249,66 @@ fn wheel_crosses_blank_pages_without_backtracking_or_uploading_more_paper() {
         frame(&mut app, 0., tick);
     }
     assert!((app.pan.y + 5560.).abs() < 0.1);
+}
+
+#[test]
+fn wheel_moves_both_edges_of_the_page_gap_together() {
+    use egui::{pos2, vec2, Event, MouseWheelUnit, RawInput, Shape, ViewportId};
+    // Both combinations put the next sheet half a pixel away from a whole pixel.
+    for (pixels, zoom, hz) in [(1.25, 0.85, 60), (1.5, 0.875, 120)] {
+        let mut app = app();
+        let mut note = Note::new("n".into(), "gap", PageTemplate::Ruled, 1);
+        note.pages.push(Page::new(PageTemplate::Ruled));
+        app.add_note(note);
+        app.zoom = zoom;
+        app.pan.y = -320.;
+        let ctx = egui::Context::default();
+        crate::ui::configure(&ctx, &app.resources);
+        let mut last = 0.;
+        let mut gap = None;
+        // One notch every 50 ms, moving 40 points each time.
+        let interval = hz / 20;
+        let average = 40. * pixels / interval as f32;
+        for frame in 0..12 * interval {
+            let mut input = RawInput {
+                screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(1100., 800.))),
+                events: vec![Event::PointerMoved(pos2(550., 400.))],
+                predicted_dt: 1. / hz as f32,
+                ..Default::default()
+            };
+            input
+                .viewports
+                .get_mut(&ViewportId::ROOT)
+                .unwrap()
+                .native_pixels_per_point = Some(pixels);
+            if frame % interval == 1 {
+                input.events.push(Event::MouseWheel {
+                    unit: MouseWheelUnit::Line,
+                    delta: vec2(0., -1.),
+                    modifiers: Default::default(),
+                });
+            }
+            let output = ctx.run(input, |ctx| {
+                draw_canvas(&mut app, ctx);
+            });
+            let paper = app.views[&0].texture.as_ref().unwrap().id();
+            let mut pages = output.shapes.iter().filter_map(|s| match &s.shape {
+                Shape::Mesh(mesh) if mesh.texture_id == paper => Some(mesh.calc_bounds()),
+                _ => None,
+            });
+            let bottom = pages.next().unwrap().bottom();
+            let top = pages.next().unwrap().top();
+            let width = ((top - bottom) * pixels).round();
+            assert_eq!(width, *gap.get_or_insert(width), "{hz} Hz frame {frame}");
+            let y = (top * pixels).round();
+            if frame > 4 * interval {
+                let step: f32 = last - y;
+                assert!(
+                    (step - average).abs() <= average * 0.25,
+                    "{hz} Hz frame {frame} moved {step} px"
+                );
+            }
+            last = y;
+        }
+    }
 }

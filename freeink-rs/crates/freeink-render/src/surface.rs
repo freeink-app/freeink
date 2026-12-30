@@ -24,6 +24,8 @@ pub struct DirtyRect {
     pub h: u32,
 }
 
+const BLOCK_PIXELS: usize = 64;
+
 impl DirtyRect {
     pub fn union(self, other: Self) -> Self {
         let x0 = self.x.min(other.x);
@@ -36,6 +38,29 @@ impl DirtyRect {
             w: x1 - x0,
             h: y1 - y0,
         }
+    }
+
+    fn rows(self, stride: u32) -> impl Iterator<Item = std::ops::Range<usize>> {
+        (self.y..self.y + self.h).map(move |y| {
+            let start = (y as usize * stride as usize + self.x as usize) * 4;
+            start..start + self.w as usize * 4
+        })
+    }
+
+    fn blocks(self, stride: u32) -> impl Iterator<Item = (DirtyRect, std::ops::Range<usize>)> {
+        self.rows(stride).enumerate().flat_map(move |(i, row)| {
+            (0..self.w).step_by(BLOCK_PIXELS).map(move |x| {
+                let w = (self.w - x).min(BLOCK_PIXELS as u32);
+                let rect = Self {
+                    x: self.x + x,
+                    y: self.y + i as u32,
+                    w,
+                    h: 1,
+                };
+                let start = row.start + x as usize * 4;
+                (rect, start..start + w as usize * 4)
+            })
+        })
     }
 
     fn meets(self, other: Self) -> bool {
@@ -407,23 +432,15 @@ impl WetDrySurface {
             resources,
             rows,
         );
-        let stride = w as usize * 4;
-        for y in part.y..part.y + part.h {
-            let start = y as usize * stride + part.x as usize * 4;
-            let row = start..start + part.w as usize * 4;
+        for row in part.rows(w) {
             self.dry.data_mut()[row.clone()].copy_from_slice(&fresh.data()[row]);
         }
         true
     }
 
     fn clear_rect_bytes(pixmap: &mut Pixmap, rect: DirtyRect) {
-        let stride = pixmap.width() as usize * 4;
-        let data = pixmap.data_mut();
-        let row_start = rect.x as usize * 4;
-        let row_bytes = rect.w as usize * 4;
-        for y in rect.y..(rect.y + rect.h) {
-            let offset = y as usize * stride + row_start;
-            data[offset..offset + row_bytes].fill(0);
+        for row in rect.rows(pixmap.width()) {
+            pixmap.data_mut()[row].fill(0);
         }
     }
 
@@ -481,28 +498,59 @@ impl WetDrySurface {
         color_hex: &str,
         template: PageTemplate,
     ) -> Option<DirtyRect> {
-        let prev = self.clear_wet();
-        let next = if points.is_empty() {
-            None
-        } else {
-            self.wet_blend = stroke_blend(style.tool, template);
-            let (w, h) = (self.dry.width(), self.dry.height());
-            let wet = self
-                .wet
-                .get_or_insert_with(|| Pixmap::new(w, h).expect("allocate wet pixmap"));
-            // Drawn plainly here: the blend with the paper happens in `composite_rgba_patch`.
-            draw_stroke_on_pixmap(
-                wet,
-                points,
-                style,
-                color_hex,
-                PageTemplate::Dark,
-                self.scale,
-            );
-            stroke_rect(points, style.width, style.tool, self.scale, (w, h))
-        };
+        if points.is_empty() {
+            return self.clear_wet();
+        }
+        let size = (self.dry.width(), self.dry.height());
+        let next = stroke_rect(points, style.width, style.tool, self.scale, size);
+        let dirty = union(self.last_wet_dirty, next)?;
+        let blend = stroke_blend(style.tool, template);
+        let wet = self
+            .wet
+            .get_or_insert_with(|| Pixmap::new(size.0, size.1).expect("allocate wet pixmap"));
+
+        // Remember only blocks with ink. For small strokes it costs less to upload the whole box.
+        let mut before = Vec::new();
+        let blank = [0; BLOCK_PIXELS * 4];
+        if self.last_wet_dirty.is_some() && self.wet_blend == blend && dirty.w * dirty.h > 256 * 256
+        {
+            for (_, range) in dirty.blocks(size.0) {
+                let part = &mut wet.data_mut()[range.clone()];
+                if part != &blank[..part.len()] {
+                    let mut block = blank;
+                    block[..part.len()].copy_from_slice(part);
+                    before.push((range.start, block));
+                    part.fill(0);
+                }
+            }
+        } else if let Some(prev) = self.last_wet_dirty {
+            Self::clear_rect_bytes(wet, prev);
+        }
+        // Blend with the paper only in `composite_rgba_patch`.
+        draw_stroke_on_pixmap(
+            wet,
+            points,
+            style,
+            color_hex,
+            PageTemplate::Dark,
+            self.scale,
+        );
+        self.wet_blend = blend;
         self.last_wet_dirty = next;
-        union(prev, next)
+        if before.is_empty() {
+            return Some(dirty);
+        }
+        let mut before = before.iter().peekable();
+        let mut changed = None;
+        for (rect, range) in dirty.blocks(size.0) {
+            let old = before.next_if(|(start, _)| *start == range.start);
+            let old = old.map_or(&blank, |(_, block)| block);
+            let new = &wet.data()[range];
+            if new != &old[..new.len()] {
+                changed = union(changed, Some(rect));
+            }
+        }
+        changed
     }
 
     /// The stroke is done: draw it with the finished items.
