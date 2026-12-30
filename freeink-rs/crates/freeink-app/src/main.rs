@@ -125,11 +125,11 @@ impl FreeInkApp {
         if full && !dialog_open && self.drawing.is_none() {
             self.toggle_full_screen(ctx);
         }
-        self.release_tool(ctx);
         if !dialog_open && self.drawing.is_none() {
             // A copy: opening a file dialog here must not hold on to egui's input.
             self.shortcuts(&ctx.input(|i| i.clone()), wants_kb);
         }
+        self.release_tool(ctx, true);
 
         let dialog_open = dialog_open || self.is_home(); // neither has a page to paste on or print
         let no_page = dialog_open || self.overview.is_some();
@@ -179,6 +179,7 @@ impl FreeInkApp {
         }
 
         self.draw_workspace(ctx);
+        self.release_tool(ctx, false);
         // Something above the page may have asked for another pointer.
         let mut own = std::mem::take(&mut self.cursor_shapes);
         if ctx.output(|o| o.cursor_icon) != system_cursor::MARK {
@@ -257,6 +258,18 @@ impl FreeInkApp {
         if typing {
             return;
         }
+        // Auto-repeat of a held tool must not start a new hold or mask another key.
+        let first_press = |wanted| {
+            i.events.iter().any(|event| match event {
+                egui::Event::Key {
+                    key,
+                    pressed: true,
+                    repeat: false,
+                    ..
+                } => *key == wanted,
+                _ => false,
+            })
+        };
         if i.modifiers.command && i.key_pressed(egui::Key::Z) {
             if i.modifiers.shift {
                 self.redo()
@@ -300,18 +313,18 @@ impl FreeInkApp {
             self.tool = ActiveTool::Pencil;
         } else if i.key_pressed(egui::Key::H) {
             self.tool = ActiveTool::Highlighter;
-        } else if i.key_pressed(egui::Key::E) {
+        } else if first_press(egui::Key::E) {
             if i.modifiers.shift {
                 self.last_eraser = ActiveTool::PixelEraser;
             }
             self.hold_tool(i, egui::Key::E, self.last_eraser);
-        } else if i.key_pressed(egui::Key::L) {
+        } else if first_press(egui::Key::L) {
             self.hold_tool(i, egui::Key::L, self.last_lasso);
         } else if i.key_pressed(egui::Key::S) {
             self.tool = ActiveTool::Shape;
         } else if i.key_pressed(egui::Key::T) {
             self.tool = ActiveTool::Text;
-        } else if i.key_pressed(egui::Key::V) {
+        } else if first_press(egui::Key::V) {
             self.hold_tool(i, egui::Key::V, ActiveTool::Hand);
         } else if i.key_pressed(egui::Key::R) {
             self.ruler = !self.ruler;
@@ -331,37 +344,58 @@ impl FreeInkApp {
 
     /// Takes a tool. If its key stays down, that is only until it is let go.
     fn hold_tool(&mut self, i: &egui::InputState, key: egui::Key, tool: ActiveTool) {
-        // The key repeats while it is down.
-        if self.held_tool.is_none_or(|held| held.key != key) {
-            self.held_tool = Some(HeldTool {
-                key,
-                tool,
-                // Another key may still be down.
-                before: self.held_tool.map_or(self.tool, |held| held.before),
-                since: i.time,
-                used: false,
-            });
-        }
+        self.held_tool = Some(HeldTool {
+            key,
+            tool,
+            // Another key may still be down.
+            before: self.held_tool.map_or(self.tool, |held| held.before),
+            since: i.time,
+            used: false,
+        });
         self.tool = tool;
     }
 
     /// Goes back to the tool before when a key was held down and is let go, but not in a line.
-    fn release_tool(&mut self, ctx: &egui::Context) {
+    fn release_tool(&mut self, ctx: &egui::Context, before_canvas: bool) {
         const TAP: f64 = 0.3;
-        let Some(held) = &mut self.held_tool else {
+        let Some(held) = self.held_tool else {
             return;
         };
         if self.drawing.is_some() {
-            held.used |= self.gesture_tool == held.tool;
             return;
         }
-        let held = *held;
-        let (down, time) = ctx.input(|i| (i.key_down(held.key), i.time));
-        if down {
+        let (down, time, focused) = ctx.input(|i| (i.key_down(held.key), i.time, i.focused));
+        if down && focused {
             return;
+        }
+        // A press before key-up still belongs to this hold. Let the canvas use it first.
+        if before_canvas && focused {
+            let press_first = ctx.input(|i| {
+                let press = i
+                    .events
+                    .iter()
+                    .position(|e| matches!(e, egui::Event::PointerButton { pressed: true, .. }))?;
+                let released = i.events[..press].iter().any(|e| {
+                    matches!(e, egui::Event::Key { key, pressed: false, .. } if *key == held.key)
+                });
+                Some(!released)
+            });
+            // A tablet can deliver the contact through the native pen queue alone.
+            if press_first.unwrap_or_else(|| {
+                self.pen_queue.lock().is_ok_and(|queue| {
+                    queue
+                        .iter()
+                        .any(|e| e.phase == freeink_input::PointerPhase::Down)
+                })
+            }) {
+                return;
+            }
         }
         self.held_tool = None;
-        if (held.used || time - held.since > TAP) && self.tool == held.tool {
+        if !before_canvas {
+            ctx.request_repaint(); // the toolbar and cursor still show the borrowed tool
+        }
+        if (held.used || !focused || time - held.since > TAP) && self.tool == held.tool {
             self.tool = held.before;
             self.back_from_lasso = held.tool.is_lasso().then_some(held.before);
         }

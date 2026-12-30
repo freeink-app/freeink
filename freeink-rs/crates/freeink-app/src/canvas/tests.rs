@@ -906,6 +906,7 @@ fn held_keys_the_right_button_and_the_ruler() {
     };
     (0..3).for_each(|_| frame(&mut app, 0.02, vec![]));
 
+    let middle = Pos2::new(840., 500.);
     // A key that is held gives its tool only for that time, a short press for good.
     for (k, tool) in [
         (Key::E, ActiveTool::ObjectEraser),
@@ -921,16 +922,82 @@ fn held_keys_the_right_button_and_the_ruler() {
             assert_eq!(app.tool, after, "{k:?} for {seconds}");
             assert_eq!(app.passing_tool(), None);
         }
+        // Even a whole click between frames counts as using the held key.
+        for split in 1..=5 {
+            app.tool = ActiveTool::Pencil;
+            let mut events = vec![
+                key(k, true),
+                Event::PointerMoved(middle),
+                button(middle, PointerButton::Primary, true),
+                button(middle, PointerButton::Primary, false),
+                key(k, false),
+            ];
+            let rest = events.split_off(split);
+            frame(&mut app, 0.02, events);
+            frame(&mut app, 0.02, rest);
+            assert_eq!(app.tool, ActiveTool::Pencil, "{k:?} split at {split}");
+            assert_eq!(app.passing_tool(), None);
+        }
+        // The last auto-repeat can arrive in the same frame as the release.
+        frame(&mut app, 0.02, vec![key(k, true)]);
+        frame(&mut app, 0.5, vec![key(k, true), key(k, false)]);
+        assert_eq!(app.tool, ActiveTool::Pencil);
+        // A tap that ends before the click still chooses the tool.
+        frame(
+            &mut app,
+            0.02,
+            vec![
+                key(k, true),
+                key(k, false),
+                button(middle, PointerButton::Primary, true),
+                button(middle, PointerButton::Primary, false),
+            ],
+        );
+        assert_eq!((app.tool, app.passing_tool()), (tool, None));
     }
-    // With another key before the first is let go, the tool before both is back.
+    // Key-up during a stroke waits for the lift, then the pen is ready immediately.
     app.tool = ActiveTool::Pen;
+    frame(
+        &mut app,
+        0.02,
+        vec![
+            key(Key::E, true),
+            button(middle, PointerButton::Primary, true),
+        ],
+    );
+    frame(&mut app, 0.02, vec![key(Key::E, false)]);
+    assert_eq!(app.tool, ActiveTool::ObjectEraser);
+    frame(
+        &mut app,
+        0.02,
+        vec![button(middle, PointerButton::Primary, false)],
+    );
+    assert_eq!((app.tool, app.passing_tool()), (ActiveTool::Pen, None));
+
+    // A tablet can send the whole tap through the native queue before key-up.
+    let pen = PointerEvent {
+        source: InputSource::Pen,
+        phase: PointerPhase::Down,
+        ..app.last_sample.unwrap()
+    };
+    app.pen_queue.lock().unwrap().extend([
+        pen,
+        PointerEvent {
+            phase: PointerPhase::Up,
+            ..pen
+        },
+    ]);
+    frame(&mut app, 0.02, vec![key(Key::E, true), key(Key::E, false)]);
+    assert_eq!((app.tool, app.passing_tool()), (ActiveTool::Pen, None));
+
+    // With another key before the first is let go, the tool before both is back.
     frame(&mut app, 0.02, vec![key(Key::E, true)]);
-    frame(&mut app, 0.5, vec![key(Key::L, true)]);
+    frame(&mut app, 0.5, vec![key(Key::E, true), key(Key::L, true)]);
+    assert_eq!(app.tool, ActiveTool::Lasso);
     frame(&mut app, 0.5, vec![key(Key::E, false)]);
     frame(&mut app, 0.02, vec![key(Key::L, false)]);
     assert_eq!(app.tool, ActiveTool::Pen);
 
-    let middle = Pos2::new(840., 500.);
     // A key that is down only during the drag.
     let with = std::cell::Cell::new(None);
     let mut drag = |app: &mut FreeInkApp, which, way: &[(f32, f32)]| {

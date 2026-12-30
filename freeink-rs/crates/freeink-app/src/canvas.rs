@@ -187,6 +187,12 @@ fn draw_canvas(app: &mut FreeInkApp, ctx: &egui::Context) -> bool {
                     }
                     let plain = own.is_none() && !space && fingers.is_none();
                     let caught = plain && app.moves_caught(on_page(app));
+                    // A quick click may also end this frame. Pan never starts a drawing.
+                    if free && plain && !caught {
+                        if let Some(held) = &mut app.held_tool {
+                            held.used |= held.tool == app.tool;
+                        }
+                    }
                     if (moving && own.is_none() && !caught) || popup_open || !on_canvas || in_text {
                         continue;
                     }
