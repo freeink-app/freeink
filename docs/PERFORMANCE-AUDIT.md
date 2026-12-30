@@ -9,7 +9,7 @@ The [Performance page](https://freeink.huythedev.com/performance.html) compares 
 To measure a release, on a Mac with Apple silicon, Rust, Node 22 and the GitHub CLI:
 
 ```sh
-node bench/run.mjs <work folder> <checkout of gh-pages>/performance.json 1.39.0
+node bench/run.mjs <work folder> <checkout of gh-pages>/performance.json 1.39.1
 ```
 
 It takes the versions from their tags and leaves this checkout and your own notes alone. One version needs about 5 minutes and 3 GB in the work folder. Compare only results from the same computer. The first version takes longer, because it also gets 1.0.1, whose PDF reader checks the exported text.
@@ -49,6 +49,7 @@ When a change breaks `native.rs`, put the new way behind `@since` and keep the o
 | [Small things to remember](../freeink-rs/crates/freeink-io/src/storage.rs) | Which note is open, and the tabs, are written with `remember`, which does not wait for the disk. Lists are saved in a fixed order, so that SQLite sees that nothing changed. | Opening a note waits for the disk three times, 13 ms on a fast one |
 | [Word files](../freeink-rs/crates/freeink-word/src/view.rs) | Pictures are texts in the data of the engine. Look for letters only in texts that have some beyond ASCII. | Reading many MB of picture data letter by letter: 40 ms for a photo of 8 MB |
 | [PDF](../freeink-rs/crates/freeink-io/src/pdf_import.rs) | Retain source pages for export and store PDF data separately from note JSON. | A rotated page exporting with misplaced ink, duplicate source data or flattened text |
+| [Release build](../freeink-rs/Cargo.toml) | The settings of Cargo. | Link-time optimization: `fat` makes the Windows program 8% smaller, `thin` not at all, and building it takes 20 minutes longer. Packers such as UPX: the program unpacks itself at each start, and virus scanners distrust it |
 | [Printing](../freeink-rs/crates/freeink-app/src/print.rs) | A worker sends the pages, and another one asks the printers. A disconnected worker clears the active job. A Word file is laid out for the printer in a worker, too. | An interrupted Windows job permanently disabling Print |
 
 ## Automated checks
