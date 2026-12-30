@@ -1,0 +1,37 @@
+# Every day: is there a new release of FreeInk Cloud? Then `update-cloud.sh` opens a pull request
+# that merges itself when CI passed. freeink-web calls this workflow for itself.
+name: Update FreeInk Cloud
+on:
+  schedule:
+    - cron: '23 3 * * *'
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      ci:
+        description: The workflow with the required checks
+        type: string
+        required: true
+
+permissions:
+  contents: write
+  pull-requests: write
+  actions: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      # GitHub starts no checks for a pull request that a workflow opened, so the script does.
+      CI_WORKFLOW: ${{ inputs.ci || 'rust-ci.yml' }}
+      GIT_AUTHOR_NAME: github-actions[bot]
+      GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+      GIT_COMMITTER_NAME: github-actions[bot]
+      GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          repository: freeink-app/freeink
+          persist-credentials: false
+      - run: gh auth setup-git && ./update-cloud.sh "${GITHUB_REPOSITORY#*/}"

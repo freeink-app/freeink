@@ -128,7 +128,7 @@ The crates `freeink-sync` (encryption, merging) and `freeink-library` (what chan
 - Before an account can be deleted, the newest notes come from the server. Then it goes there first, and here only the notes stay.
 - Nothing waits for the server, except the end of the app: at most 10 seconds for the last changes.
 
-The tests with two computers need the server. Without it they do nothing. `rust-ci.yml` installs the one of the commit in `Cargo.toml`, on Linux and Windows. That commit must be on `main` of freeink-cloud. After a release of FreeInk Cloud, run `./update-cloud.sh`: it opens a pull request with the new commit here and in freeink-web.
+The tests with two computers need the server. Without it they do nothing. `rust-ci.yml` installs the one of the commit in `Cargo.toml`, on Linux and Windows. That commit must be on `main` of freeink-cloud. After a release of FreeInk Cloud, `update-cloud.yml` opens a pull request with the new commit within a day, here and in freeink-web, and it merges itself when CI passed. `./update-cloud.sh` does the same at once. The next release of the app brings it to people.
 
 ```sh
 cargo build --manifest-path <freeink-cloud>/Cargo.toml
