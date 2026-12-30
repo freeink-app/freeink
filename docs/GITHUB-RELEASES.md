@@ -24,6 +24,16 @@ Open **Run workflow**, select the branch and enter the version without a leading
 - Inspect the `update-test-pictures-*` artifacts if a job fails.
 - The final job checks all seven files and verifies the path and SHA-512 in `latest.yml`. With **Publish** enabled, it creates a draft at the workflow commit, then publishes it as **Latest**.
 
+## When GitHub has no Mac
+
+A release waits for a free Mac, and GitHub gives up after 15 minutes. Nothing is published then: run the failed jobs again. If that does not help, the owner can lend an Apple silicon Mac with Xcode for one job:
+
+1. Once: add a standard user named `freeink-build` in **System Settings → Users & Groups**.
+2. Run `.github/own-mac.sh` in a terminal, with the account of the owner in `gh`, and enter the password of the computer. Wait for “Listening for Jobs”.
+3. Open **Run workflow**, choose **own-mac** and the version. The script ends after the Mac job. Each job gets a new folder in `/private/tmp`, which macOS empties at a restart.
+
+[GitHub advises against](https://docs.github.com/en/actions/reference/security/secure-use) lending a computer to a public repository, because a pull request could bring its own job. So it is lent for one job only, that job runs as a user who sees no files of the owner, and nobody may approve a pull request of a stranger meanwhile. Never leave the script running, and never use `own-mac` in another workflow.
+
 ## Required files
 
 Replace `V` with the version number, without `v`. `B` is the version whose release last had **bridge** enabled.
