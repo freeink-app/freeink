@@ -126,14 +126,15 @@ fn draw_canvas(app: &mut FreeInkApp, ctx: &egui::Context) -> bool {
                 avail.center().x + app.pan.x,
                 avail.top() + PAGE_MARGIN + app.pan.y,
             );
-            // Whole screen pixels keep the page texture sharp.
+            // Snap the scroll once so adjacent sheets always move by the same pixels.
             let pixels = ctx.pixels_per_point();
-            let snap = |v: f32| (v * pixels).round() / pixels;
+            let top = (origin.y * pixels).round();
             let rect_of = |app: &FreeInkApp, idx: usize| {
                 let (width, height) = app.page_size(idx);
                 let size = Vec2::new(width as f32, height as f32) * app.zoom;
-                let left = snap(origin.x - size.x * 0.5);
-                Rect::from_min_size(Pos2::new(left, snap(origin.y + app.page_top(idx))), size)
+                let left = ((origin.x - size.x * 0.5) * pixels).round();
+                let y = top + (app.page_top(idx) * pixels).round();
+                Rect::from_min_size(Pos2::new(left, y) / pixels, size)
             };
 
             // Pointer handling. A press that closes a menu or dialog must not draw.
@@ -186,6 +187,12 @@ fn draw_canvas(app: &mut FreeInkApp, ctx: &egui::Context) -> bool {
                     }
                     let plain = own.is_none() && !space && fingers.is_none();
                     let caught = plain && app.moves_caught(on_page(app));
+                    // A quick click may also end this frame. Pan never starts a drawing.
+                    if free && plain && !caught {
+                        if let Some(held) = &mut app.held_tool {
+                            held.used |= held.tool == app.tool;
+                        }
+                    }
                     if (moving && own.is_none() && !caught) || popup_open || !on_canvas || in_text {
                         continue;
                     }
@@ -279,6 +286,16 @@ fn draw_canvas(app: &mut FreeInkApp, ctx: &egui::Context) -> bool {
                     app.page_time
                 };
             let mut drawn = app.prepare_page(ctx, current, by, moving);
+            // If the hand stops without lifting, take the predicted tip back.
+            if let Some(buf) = app.live_stroke.as_mut().filter(|b| !b.predicted.is_empty()) {
+                let now = ctx.input(|i| i.time) * 1000.;
+                if app.last_sample.is_some_and(|e| now - e.time_ms >= 20.) {
+                    buf.predicted.clear();
+                    sampled = true;
+                } else {
+                    ctx.request_repaint_after(Duration::from_millis(20));
+                }
+            }
             if let Some(buf) = app.live_stroke.as_ref().filter(|_| sampled) {
                 let w_start = Instant::now();
                 let pts = buf.wet_points();

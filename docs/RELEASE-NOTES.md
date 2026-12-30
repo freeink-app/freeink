@@ -1,6 +1,12 @@
-# FreeInk 1.38.0
+# FreeInk 1.38.1
 
 [Tiếng Việt](#tiếng-việt) · [All versions](https://freeink.huythedev.com/changelog.html) · [How to update](https://freeink.huythedev.com/upgrade.html)
+
+## Fixed in 1.38.1: steadier scrolling, closer ink, and quick E, L and V
+
+- **The gap between two pages keeps its width while you scroll,** also when Windows shows everything at 125% or 150%. Several notches of the mouse wheel in a row now give one even movement.
+- **Ink stays closer to the pen in fast strokes.** While you write, FreeInk draws a tiny bit ahead and takes it back when you stop. The finished stroke has only what you wrote. Long strokes also give the graphics card less to do.
+- **Hold E, L or V, do something quickly and let go:** the tool you had before is back, even after a very short click. Pressing the key alone still chooses the tool for good.
 
 ## New in 1.38: keys for the window
 
@@ -140,17 +146,23 @@ Good to know: FreeInk 1.10.0 and older show texts in the usual font. Highlights 
 
 | Your setup | What to do |
 | --- | --- |
-| New on Windows 10/11 x64 | Install `FreeInk-1.38.0-setup.exe`. |
-| Windows, without installing | Open `FreeInk-1.38.0-rust-windows-x64.exe` directly. |
+| New on Windows 10/11 x64 | Install `FreeInk-1.38.1-setup.exe`. |
+| Windows, without installing | Open `FreeInk-1.38.1-rust-windows-x64.exe` directly. |
 | FreeInk 1.0.1 or older on Windows | Choose **Updates → Download update → Restart to update** in the old app to copy your notes. |
-| FreeInk 1.0.1 or older from an MSI | [Back up your notes](https://freeink.huythedev.com/upgrade.html#manual), install `FreeInk-1.38.0-setup.exe` and open your backup. |
-| Apple silicon Mac | Open `FreeInk-1.38.0-rust-macos-arm64.dmg` and drag FreeInk to Applications. Notes from 1.0.1 or older: [back them up](https://freeink.huythedev.com/upgrade.html#manual) first. |
+| FreeInk 1.0.1 or older from an MSI | [Back up your notes](https://freeink.huythedev.com/upgrade.html#manual), install `FreeInk-1.38.1-setup.exe` and open your backup. |
+| Apple silicon Mac | Open `FreeInk-1.38.1-rust-macos-arm64.dmg` and drag FreeInk to Applications. Notes from 1.0.1 or older: [back them up](https://freeink.huythedev.com/upgrade.html#manual) first. |
 | Intel Mac | Use the [1.0.1 universal build](https://github.com/freeink-app/freeink/releases/tag/v1.0.1). |
 | Native 1.0.2 or newer | Check **••• → Updates** or wait for the automatic update. |
 
 Your computer may warn you the first time: [this is what to click](https://freeink.huythedev.com/guide.html#install). FreeInk cannot open PDFs over 300 MB. PDF text export does not support emoji.
 
 ## Tiếng Việt
+
+**Đã sửa trong 1.38.1: cuộn đều hơn, nét sát bút hơn, và bấm nhanh E, L, V**
+
+- **Khoảng cách giữa hai trang giữ nguyên khi cuộn,** kể cả khi Windows phóng to màn hình 125% hay 150%. Lăn chuột nhiều nấc liên tiếp thì trang chạy đều một mạch.
+- **Nét sát bút hơn khi viết nhanh.** Lúc đang viết, FreeInk vẽ trước một chút xíu và thu lại khi bạn dừng. Nét hoàn chỉnh chỉ gồm những gì bạn đã viết. Nét dài cũng đỡ tốn sức card đồ họa hơn.
+- **Giữ E, L hoặc V, làm nhanh một thao tác rồi thả:** công cụ trước đó quay lại, dù chỉ là một cú chạm rất ngắn. Chỉ bấm phím thì vẫn chọn hẳn công cụ đó.
 
 **Mới trong 1.38: phím tắt cho cửa sổ**
 

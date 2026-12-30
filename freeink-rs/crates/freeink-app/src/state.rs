@@ -102,7 +102,7 @@ pub struct HeldTool {
     pub tool: ActiveTool,
     pub before: ActiveTool,
     pub since: f64,
-    /// Something was drawn with it.
+    /// The user pressed on the canvas with this tool, including a pan.
     pub used: bool,
 }
 

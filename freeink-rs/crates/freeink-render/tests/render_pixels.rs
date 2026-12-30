@@ -118,6 +118,41 @@ fn wet_dry_surface_tracks_tight_dirty_rect_and_clears_on_commit() {
 }
 
 #[test]
+fn a_long_stroke_updates_just_the_changed_ink() {
+    let mut surface = WetDrySurface::new(1.);
+    surface.dry.fill(tiny_skia::Color::WHITE);
+    let mut screen = surface.composite_rgba_patch(surface.full_rect(), |p| p);
+    let points: Vec<_> = (0..=60)
+        .map(|i| {
+            let x = 40. + i as f64 * 11.;
+            RawSample::new(x, x + 16. * (x / 40.).sin(), 0.55)
+        })
+        .collect();
+    // A moving tip, a corrected prediction, a turn back, and cancellation.
+    for n in [57, 61, 60, 43, 0] {
+        let part = surface
+            .paint_wet(
+                &points[..n],
+                StrokeStyle::default(),
+                "#123456",
+                PageTemplate::Blank,
+            )
+            .unwrap();
+        if n == 61 {
+            assert!(part.w * part.h < 100_000, "{part:?}");
+        }
+        let patch = surface.composite_rgba_patch(part, |p| p);
+        for (i, row) in patch.chunks_exact(part.w as usize).enumerate() {
+            let start = (part.y as usize + i) * surface.dry.width() as usize + part.x as usize;
+            screen[start..start + row.len()].copy_from_slice(row);
+        }
+        let full = surface.composite_rgba_patch(surface.full_rect(), |p| p);
+        assert!(screen == full, "stale pixels after {n} samples");
+    }
+    assert!(screen.iter().all(|p| *p == [255; 4]));
+}
+
+#[test]
 fn ink_looks_the_same_before_and_after_the_pen_lifts() {
     let stroke = |tool, color: &str, y| Item::Stroke {
         id: None,
