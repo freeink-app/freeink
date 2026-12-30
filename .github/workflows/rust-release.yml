@@ -5,6 +5,9 @@ run-name: ${{ inputs.publish && 'Release' || 'Test' }} FreeInk v${{ inputs.versi
 # published. Old Electron installations update to an installer that carries this app and moves their
 # notes. It rarely changes, so it comes from the last release unless "bridge" is on: the app it
 # carries then updates itself.
+#
+# Start it on the branch of a release together with its pull request: it builds while Rust CI tests,
+# and publishes once the same files are on main.
 
 on:
   workflow_dispatch:
@@ -40,11 +43,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # Three computers at once, because one after the other takes twice as long.
+          # Two computers at once. The tests of the workspace ran in Rust CI, or this were not on main.
           - os: windows-latest
             label: windows-x64
-          - os: windows-latest
-            label: windows-tests
           - os: windows-latest
             label: windows-older
           # Set while .github/huys-mac.sh runs.
@@ -79,7 +80,7 @@ jobs:
             exit 1
           fi
       - name: Test workspace
-        if: matrix.label == 'windows-tests' || runner.os == 'macOS'
+        if: runner.os == 'macOS' # nothing on main waits for a Mac
         run: cargo test --locked --workspace
       - name: Build an older app for the update test
         if: matrix.label == 'windows-older'
@@ -128,7 +129,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p dist/FreeInk.app/Contents/MacOS dist/FreeInk.app/Contents/Resources
-          cp target/release/freeink-app dist/FreeInk.app/Contents/MacOS/FreeInk
+          cp "${CARGO_TARGET_DIR:-target}/release/freeink-app" dist/FreeInk.app/Contents/MacOS/FreeInk
           chmod +x dist/FreeInk.app/Contents/MacOS/FreeInk
           cp ../assets/app.icns dist/FreeInk.app/Contents/Resources/app.icns
           cat > dist/FreeInk.app/Contents/Info.plist <<PLIST
@@ -343,6 +344,16 @@ jobs:
           grep -qx "sha512: $(openssl dgst -sha512 -binary "FreeInk-$OLD-x64.exe" | base64 -w0)" yml
           rm yml
           ls -l
+      # Rust CI has passed on Windows and Linux then: main takes nothing else.
+      - name: Wait until main has the same files
+        if: inputs.publish && github.ref != 'refs/heads/main'
+        timeout-minutes: 45
+        run: |
+          mine=$(git rev-parse 'HEAD^{tree}')
+          until git fetch -q --depth 1 origin main && [ "$(git rev-parse 'FETCH_HEAD^{tree}')" = "$mine" ]; do
+            sleep 15
+          done
+          echo "TARGET=$(git rev-parse FETCH_HEAD)" >> "$GITHUB_ENV"
       - name: Publish
         if: inputs.publish
         env:
@@ -355,7 +366,7 @@ jobs:
             echo "::error::$TAG is already published. Use a new version."; exit 1
           fi
           cd artifacts
-          gh release create "$TAG" ./* --draft --target "$GITHUB_SHA" --title "FreeInk $TAG" --notes-file ../docs/RELEASE-NOTES.md
+          gh release create "$TAG" ./* --draft --target "${TARGET:-$GITHUB_SHA}" --title "FreeInk $TAG" --notes-file ../docs/RELEASE-NOTES.md
           gh release edit "$TAG" --draft=false --latest
       - name: Show how much the app has grown
         if: inputs.publish

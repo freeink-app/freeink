@@ -9,16 +9,17 @@ Use [Publish FreeInk Release](https://github.com/freeink-app/freeink/actions/wor
 3. Update [RELEASE-NOTES.md](RELEASE-NOTES.md) in English and Vietnamese. Write only what is new since the last published version, with update instructions, file names and known limitations, and remove what the file says about older versions: they are in the [changelog](https://freeink.huythedev.com/changelog.html). This file becomes the GitHub release body.
 4. Merge the monthly pull request of Dependabot for the crates if its checks passed. Run `cargo audit` in `freeink-rs` and look at every library with a known hole. The actions in the [workflows](../.github/workflows/) are pinned to a commit, so that nobody else can change them. Move them to newer ones from time to time.
 5. Run the [developer checks](DEVELOPING.md#build-and-test) and review [signing status](CODE-SIGNING.md). Commit the release changes to a branch and open a pull request to `main`.
+6. Start the release at the same time: `gh workflow run rust-release.yml --ref <branch>`. It builds and tests while the checks of the pull request run, then waits up to 45 minutes until `main` has exactly the same files, and publishes. After another commit on the branch, or if `main` got something else meanwhile, cancel it, bring the branch up to date and start it again.
 
 ## Test and publish
 
-`main` takes only commits that have passed [Rust CI](../.github/workflows/rust-ci.yml) on Windows and Linux in a pull request. The Mac runs there, too, but a merge does not wait for it: a free one can take 20 minutes, and nothing is published before the Mac has passed in the workflow below. Look at its result after the merge. After the merge they run once more on `main`, if the app changed, and keep what they compiled for later runs. Only this run fills the cache, so a change of a crate, the compiler or a build profile makes one run slow. Profiles for libraries belong in `freeink-rs/.cargo/config.toml`: the cache does not see them in `Cargo.toml`. If the version in `Cargo.toml` has no release yet, the workflow below starts at the same time. It tests on Windows and Mac again and then publishes. So **merging a new version publishes it**, and a merge with the old number publishes nothing.
+`main` takes only commits that have passed [Rust CI](../.github/workflows/rust-ci.yml) on Windows and Linux in a pull request. The Mac runs there, too, but a merge does not wait for it: a free one can take 20 minutes, and nothing is published before the Mac has passed in the workflow below. Look at its result after the merge. After the merge they run once more on `main`, if the app changed, and keep what they compiled for later runs. Only this run fills the cache, so a change of a crate, the compiler or a build profile makes one run slow. Profiles for libraries belong in `freeink-rs/.cargo/config.toml`: the cache does not see them in `Cargo.toml`. If the version in `Cargo.toml` has no release yet, the workflow below starts at the same time. It does not if the release was started beside the pull request, which is about 10 minutes faster. So **merging a new version publishes it**, and a merge with the old number publishes nothing.
 
 Start the workflow by hand for a test, or if something in `legacy-electron` has changed. Do that before the merge, with **bridge** on.
 
 Open **Run workflow**, select the branch and enter the version without a leading `v`. Clear **Publish** for a test run. The form enables publishing by default.
 
-- Windows and macOS build and test the Rust workspace. On Windows, three computers do that at once: the tests, the app, and an older app for the update test. The Mac job packages the app and the updater archive.
+- Two Windows computers build the app and an older one for the update test. The tests of the workspace do not run there again: they passed in the pull request. The Mac tests and builds, and its job packages the app and the updater archive.
 - Three Windows jobs test native self-update, the native installer, for one user and for all users, and the [Microsoft Store](#microsoft-store) package. The runner has no question for an administrator: try that by hand after changing it.
 - The installer for old Electron users comes from the last release, unchanged. The app inside it then updates itself. After changing anything in [legacy-electron](../legacy-electron/), enable **bridge**: this rebuilds it and tests the released 1.0.1 with its own Update button.
 - Inspect the `update-test-pictures-*` artifacts if a job fails.
@@ -29,8 +30,8 @@ Open **Run workflow**, select the branch and enter the version without a leading
 GitHub often has no free Mac: a release then waits 5 minutes or more, and fails after 15. Nothing is published in that case, so run the failed jobs again. To avoid it, the owner can lend an Apple silicon Mac with Xcode to the next release:
 
 1. Once: add a standard user named `freeink-build` in **System Settings → Users & Groups**.
-2. Before the merge that publishes, run `.github/huys-mac.sh` in a terminal, with the account of the owner in `gh`, and enter the password of the computer. Wait for “Listening for Jobs”.
-3. Merge, or start the workflow by hand. The script ends after the Mac job. Each job gets a new folder in `/private/tmp`, which macOS empties at a restart.
+2. Before you start the release or merge it, run `.github/huys-mac.sh` in a terminal, with the account of the owner in `gh`, and enter the password of the computer. Wait for “Listening for Jobs”.
+3. Merge, or start the workflow by hand. The script ends after the Mac job. Each job gets a new folder in `/private/tmp`, which macOS empties at a restart. Only compiled libraries stay, up to 10 GB in `/Users/freeink-build/freeink-build`: without them the Mac takes 10 minutes, more than twice as long as Windows.
 
 While the script runs, the variable `RELEASE_MAC` of the repository names this Mac. If the computer went off meanwhile, remove it with `gh variable delete RELEASE_MAC`, or the next release waits for it.
 
