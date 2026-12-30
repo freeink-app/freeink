@@ -245,6 +245,7 @@ pub struct FreeInkApp {
     layout: std::cell::OnceCell<pages::PageLayout>,
     pub page_turn: Option<PageTurn>,
     pub glide: pages::Glide,
+    pub beat: crate::ui::motion::Beat,
     /// All pages at once instead of the page area.
     pub overview: Option<overview::Overview>,
     /// How far the reader scrolled on after the last page.
@@ -560,6 +561,7 @@ impl FreeInkApp {
             layout: Default::default(),
             page_turn: None,
             glide: Default::default(),
+            beat: Default::default(),
             overview: None,
             pulled: 0.,
             pan: Vec2::ZERO,

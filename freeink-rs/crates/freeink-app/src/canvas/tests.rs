@@ -1252,10 +1252,15 @@ fn wheel_crosses_blank_pages_without_backtracking_or_uploading_more_paper() {
 }
 
 #[test]
-fn wheel_moves_both_edges_of_the_page_gap_together() {
+fn wheel_moves_the_page_evenly_and_both_edges_of_the_gap_together() {
     use egui::{pos2, vec2, Event, MouseWheelUnit, RawInput, Shape, ViewportId};
-    // Both combinations put the next sheet half a pixel away from a whole pixel.
-    for (pixels, zoom, hz) in [(1.25, 0.85, 60), (1.5, 0.875, 120)] {
+    // The first two put the next sheet half a pixel away from a whole pixel. Their wheel turns every
+    // 50 ms, and that of the last one every 117 ms.
+    for (pixels, zoom, hz, interval, most) in [
+        (1.25, 0.85, 60, 3, 0.25),
+        (1.5, 0.875, 120, 6, 0.25),
+        (2., 1., 120, 14, 0.5),
+    ] {
         let mut app = app();
         let mut note = Note::new("n".into(), "gap", PageTemplate::Ruled, 1);
         note.pages.push(Page::new(PageTemplate::Ruled));
@@ -1266,14 +1271,16 @@ fn wheel_moves_both_edges_of_the_page_gap_together() {
         crate::ui::configure(&ctx, &app.resources);
         let mut last = 0.;
         let mut gap = None;
-        // One notch every 50 ms, moving 40 points each time.
-        let interval = hz / 20;
+        // Each notch moves it 40 points.
         let average = 40. * pixels / interval as f32;
-        for frame in 0..12 * interval {
+        // The page is there for half a second before.
+        let first = hz / 2;
+        for frame in 0..first + 12 * interval {
             let mut input = RawInput {
                 screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(1100., 800.))),
                 events: vec![Event::PointerMoved(pos2(550., 400.))],
-                predicted_dt: 1. / hz as f32,
+                // The app begins some frames later than others, but the screen takes them evenly.
+                time: Some((f64::from(frame) + [0., 0.3, 0.1][frame as usize % 3]) / f64::from(hz)),
                 ..Default::default()
             };
             input
@@ -1281,7 +1288,7 @@ fn wheel_moves_both_edges_of_the_page_gap_together() {
                 .get_mut(&ViewportId::ROOT)
                 .unwrap()
                 .native_pixels_per_point = Some(pixels);
-            if frame % interval == 1 {
+            if frame >= first && (frame - first) % interval == 0 {
                 input.events.push(Event::MouseWheel {
                     unit: MouseWheelUnit::Line,
                     delta: vec2(0., -1.),
@@ -1301,10 +1308,10 @@ fn wheel_moves_both_edges_of_the_page_gap_together() {
             let width = ((top - bottom) * pixels).round();
             assert_eq!(width, *gap.get_or_insert(width), "{hz} Hz frame {frame}");
             let y = (top * pixels).round();
-            if frame > 4 * interval {
+            if frame > first + 4 * interval {
                 let step: f32 = last - y;
                 assert!(
-                    (step - average).abs() <= average * 0.25,
+                    (step - average).abs() <= average * most,
                     "{hz} Hz frame {frame} moved {step} px"
                 );
             }

@@ -6,10 +6,40 @@ use egui::{Context, Id, Rect, Ui};
 /// How long a movement takes, in seconds: long enough to be seen, too short to wait for.
 pub const TIME: f32 = 0.18;
 
+/// How long the screen shows a frame, in seconds. The app begins one a little sooner and the next one
+/// later, but the screen takes them evenly: a page that moves by the measured time jerks.
+pub struct Beat(f32);
+
+impl Default for Beat {
+    fn default() -> Self {
+        Self(1. / 60.)
+    }
+}
+
+impl Beat {
+    /// The time between this frame and the last one on the screen, when they began with this `gap`.
+    pub fn even(&mut self, gap: f32) -> f32 {
+        if gap <= 0. {
+            return 0.; // egui lays out the same frame again
+        }
+        let turns = (gap / self.0).round().max(1.);
+        if turns > 3. {
+            return self.0; // nothing moved for a while
+        }
+        self.0 += (gap / turns - self.0) * 0.1;
+        turns * self.0
+    }
+}
+
 /// How far a movement that began at `since` has come, from 0 to 1: fast at first, then slower.
 pub fn progress(ctx: &Context, since: f64) -> f32 {
+    progress_at(ctx, ctx.input(|i| (i.time - since) as f32))
+}
+
+/// The same for one that began `age` seconds ago.
+pub fn progress_at(ctx: &Context, age: f32) -> f32 {
     let time = ctx.style().animation_time;
-    let age = ctx.input(|i| (i.time - since) as f32 + i.predicted_dt / 2.);
+    let age = age + ctx.input(|i| i.predicted_dt) / 2.;
     if time <= 0. || age >= time {
         return 1.;
     }
@@ -107,4 +137,23 @@ pub fn unwanted() -> bool {
     }
     #[cfg(not(any(windows, target_os = "macos")))]
     false
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Beat;
+
+    #[test]
+    fn the_beat_of_the_screen_is_learned_and_kept() {
+        let mut beat = Beat::default();
+        // Now and then a screen with 120 Hz gets no new picture for one turn.
+        for i in 0..200 {
+            beat.even(if i % 20 == 0 { 2. } else { 1. } / 120.);
+        }
+        // The gap and the time to move by, in turns of the screen. The last one is a pause.
+        for (gap, turns) in [(1.3, 1.), (0.7, 1.), (2.2, 2.), (0., 0.), (999., 1.)] {
+            let time = beat.even(gap / 120.) * 120.;
+            assert!((time - turns).abs() < 0.1, "{gap} became {time}");
+        }
+    }
 }
