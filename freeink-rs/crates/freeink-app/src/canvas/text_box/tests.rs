@@ -246,10 +246,12 @@ fn other_fields_get_the_letters_while_a_text_box_is_open() {
 
     // A color changes the text, which gets the next letter.
     let color = window.app.color.clone();
-    let ribbon = window.canvas().top() - 74.; // above the tabs
-    for x in (0..60).map(|i| 1000. + i as f32 * 6.) {
+    let colors = egui::Id::new(("tour", "Colors"));
+    let colors = window.ctx.data(|d| d.get_temp::<egui::Rect>(colors));
+    let colors = colors.unwrap();
+    for x in (0..20).map(|i| colors.left() + 12. + i as f32 * 6.) {
         if window.app.color == color {
-            window.click(pos2(x, ribbon));
+            window.click(pos2(x, colors.center().y));
         }
     }
     assert_ne!(window.app.color, color, "no color found");
@@ -263,7 +265,7 @@ fn other_fields_get_the_letters_while_a_text_box_is_open() {
     // The number of the size can be typed, too.
     let mut x = 1410.;
     while focused(&window) == Some(id()) {
-        window.click(pos2(x, ribbon));
+        window.click(pos2(x, colors.center().y));
         x -= 6.;
     }
     window.write("40");

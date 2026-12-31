@@ -6,16 +6,24 @@ use crate::ui::{bar, chevron, divider, motion, muted};
 use egui::{vec2, Align2, Button, Color32, FontId, Pos2, RichText, Stroke, Ui};
 use freeink_core::{tr, Figure, Language, ShapeKind};
 
+/// The letters of the names below the tools.
+const NAME: FontId = FontId::proportional(12.);
+/// What the colors and the width need beside them, and the text of a Word file.
+const INK_PAGE: f32 = 465.;
+const INK_WORD: f32 = 805.;
+
 pub fn draw_ribbon(app: &mut FreeInkApp, ctx: &egui::Context) {
     // The row for the text of a Word file is longer. All tools keep one height, or the page would
     // jump.
-    let (one_row, names) = match app.word {
-        Some(_) => (1155., 1550.),
-        None => (920., 1250.),
+    let (one_row, ink) = match app.word {
+        Some(_) => (1155., INK_WORD),
+        None => (920., INK_PAGE),
     };
     let width = ctx.available_rect().width();
     let stacked = width < one_row;
-    let labels = width >= names;
+    // Each computer has its own letters, and each language its own names.
+    let names = all_tools(app).map(|(_, name, _)| name_width(ctx, app.t(name)) + 4.);
+    let labels = width >= names.iter().sum::<f32>() + ink;
     let height = if stacked {
         98.
     } else if labels {
@@ -102,6 +110,29 @@ fn note(ui: &mut Ui, text: String) {
     });
 }
 
+/// The name and the shortcut of each tool. The ruler can be on beside the others.
+fn all_tools(app: &FreeInkApp) -> [(Option<ActiveTool>, &'static str, Shortcut); 10] {
+    use ActiveTool::*;
+    [
+        (Some(Pen), "Pen", Shortcut::Pen),
+        (Some(Fountain), "Fountain pen", Shortcut::Fountain),
+        (Some(Pencil), "Pencil", Shortcut::Pencil),
+        (Some(Highlighter), "Highlighter", Shortcut::Highlighter),
+        (Some(app.last_eraser), "Eraser", Shortcut::Eraser),
+        (Some(app.last_lasso), "Lasso", Shortcut::Lasso),
+        (Some(Shape), "Shapes", Shortcut::Shapes),
+        (Some(Text), "Text", Shortcut::Text),
+        (Some(Hand), "Pan", Shortcut::Pan),
+        (None, "Ruler", Shortcut::Ruler),
+    ]
+}
+
+/// The width of a button with this name below its picture.
+fn name_width(ctx: &egui::Context, name: String) -> f32 {
+    let name = ctx.fonts(|f| f.layout_no_wrap(name, NAME, Color32::WHITE));
+    (name.size().x + 10.).max(50.)
+}
+
 /// The tools. `quick` is for the button that floats over the page: only those to write with.
 pub fn tools(app: &mut FreeInkApp, ui: &mut Ui, labels: bool, quick: bool) {
     use ActiveTool::*;
@@ -110,32 +141,16 @@ pub fn tools(app: &mut FreeInkApp, ui: &mut Ui, labels: bool, quick: bool) {
     ui.spacing_mut().item_spacing.x = 4.;
     ui.visuals_mut().widgets.inactive.weak_bg_fill = Color32::TRANSPARENT;
     let height = if labels { 58. } else { 38. };
-    let font = FontId::proportional(12.);
     let below = ui.painter().add(egui::Shape::Noop);
     let mut first = None;
-    for (tool, name, shortcut) in [
-        (Some(Pen), "Pen", Shortcut::Pen),
-        (Some(Fountain), "Fountain pen", Shortcut::Fountain),
-        (Some(Pencil), "Pencil", Shortcut::Pencil),
-        (Some(Highlighter), "Highlighter", Shortcut::Highlighter),
-        (Some(eraser), "Eraser", Shortcut::Eraser),
-        (Some(lasso), "Lasso", Shortcut::Lasso),
-        (Some(Shape), "Shapes", Shortcut::Shapes),
-        (Some(Text), "Text", Shortcut::Text),
-        (Some(Hand), "Pan", Shortcut::Pan),
-        (None, "Ruler", Shortcut::Ruler),
-    ] {
+    for (tool, name, shortcut) in all_tools(app) {
         if quick && matches!(tool, None | Some(Shape | Text | Hand)) {
             continue;
         }
         let shortcut = app.letters.get(shortcut);
         let label = app.t(name);
         let width = if labels {
-            let size = ui
-                .painter()
-                .layout_no_wrap(label.clone(), font.clone(), Color32::WHITE)
-                .size();
-            (size.x + 16.).max(55.)
+            name_width(ui.ctx(), label.clone())
         } else {
             38.
         };
@@ -260,7 +275,7 @@ pub fn tools(app: &mut FreeInkApp, ui: &mut Ui, labels: bool, quick: bool) {
                 center + vec2(0., 14.),
                 Align2::CENTER_CENTER,
                 &label,
-                font.clone(),
+                NAME,
                 color,
             );
         }
