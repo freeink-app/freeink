@@ -233,9 +233,11 @@ impl LiveStrokeBuffer {
         };
 
         if let Some(last) = self.points.last() {
-            // The end of a stroke in the same place says nothing new. As a sample, it would be a
-            // sudden stop at the end of a fast line.
-            if ev.phase == PointerPhase::Up && (ev.x, ev.y) == (last.x, last.y) {
+            // The end of a stroke in the same place says nothing new, nor does a mouse, which macOS
+            // also reports there when its button goes up. As a sample, it would be a sudden stop at
+            // the end of a fast line.
+            let says_more = ev.phase != PointerPhase::Up && ev.source == InputSource::Pen;
+            if !says_more && (ev.x, ev.y) == (last.x, last.y) {
                 self.predicted.clear();
                 return false;
             }
@@ -624,38 +626,30 @@ mod tests {
     #[test]
     fn mouse_velocity_pressure_thins_fast_strokes() {
         let mut buf = LiveStrokeBuffer::start(InkTool::Pen, true, false);
-        buf.push(&PointerEvent {
-            pointer_id: 1,
-            source: InputSource::Mouse,
-            phase: PointerPhase::Down,
-            x: 0.0,
-            y: 0.0,
-            pressure: 0.5,
-            tilt_x: 0.0,
-            tilt_y: 0.0,
-            twist: 0.0,
-            eraser_tip: false,
-            button: Button::Main,
-            time_ms: 0.0,
-            pen_ms: None,
-        });
-        buf.push(&PointerEvent {
-            pointer_id: 1,
-            source: InputSource::Mouse,
-            phase: PointerPhase::Move,
-            x: 20.0,
-            y: 0.0,
-            pressure: 0.5,
-            tilt_x: 0.0,
-            tilt_y: 0.0,
-            twist: 0.0,
-            eraser_tip: false,
-            button: Button::Main,
-            time_ms: 8.0,
-            pen_ms: None,
-        });
-        assert!(buf.points[1].p < buf.points[0].p);
-        assert!(!buf.predicted.is_empty());
+        let mut mouse = |phase, x, time_ms| {
+            let added = buf.push(&PointerEvent {
+                pointer_id: 1,
+                source: InputSource::Mouse,
+                phase,
+                x,
+                y: 0.0,
+                pressure: 0.5,
+                tilt_x: 0.0,
+                tilt_y: 0.0,
+                twist: 0.0,
+                eraser_tip: false,
+                button: Button::Main,
+                time_ms,
+                pen_ms: None,
+            });
+            (added, buf.predicted.len())
+        };
+        assert_eq!(mouse(PointerPhase::Down, 0.0, 0.0), (true, 0));
+        assert_eq!(mouse(PointerPhase::Move, 20.0, 8.0), (true, 1));
+        // macOS reports the place once more when the button goes up.
+        assert_eq!(mouse(PointerPhase::Move, 20.0, 16.0), (false, 0));
+        assert_eq!(mouse(PointerPhase::Up, 20.0, 16.0), (false, 0));
+        assert!(buf.points.len() == 2 && buf.points[1].p < buf.points[0].p);
     }
 
     #[test]

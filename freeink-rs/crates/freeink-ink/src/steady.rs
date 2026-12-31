@@ -6,6 +6,10 @@ use super::{clamp, dist, RawSample};
 const STEP: f64 = 5.0;
 /// Movements that are faster than this many turns in a second are a shake, unless they are wide.
 const HAND: f64 = 5.0;
+/// The longest time between two samples, in ms. A pen that rests sends nothing.
+const REST: f64 = 25.0;
+/// How far around a step its speed is taken from, in ms.
+const NEAR: f64 = 25.0;
 /// Each round holds the places tighter that are still too far away.
 const ROUNDS: usize = 6;
 /// How far the line may bend between two samples with a gap, as a part of the way between them.
@@ -33,12 +37,12 @@ pub fn steady(samples: &[RawSample], times: &[f64], reach: f64) -> Vec<RawSample
     if samples.len() < 3 || samples.len() != times.len() || reach <= 0.0 {
         return samples.to_vec();
     }
-    // Where each sample is between the points of the result. A pen that rests sends nothing.
+    // Where each sample is between the points of the result.
     let mut at = Vec::with_capacity(samples.len());
     let mut now = 0.0;
     at.push(now);
-    for t in times.windows(2) {
-        now += clamp(t[1] - t[0], 0.5, 25.0) / STEP;
+    for ms in even_times(samples, times, reach) {
+        now += ms / STEP;
         at.push(now);
     }
     let n = (now.ceil() as usize + 1).max(4);
@@ -116,7 +120,14 @@ pub fn steady(samples: &[RawSample], times: &[f64], reach: f64) -> Vec<RawSample
         let along = clamp((t - at[from]) / (at[from + 1] - at[from]), 0.0, 1.0);
         let (i, u) = place(t);
         let mix = |k: usize| path[i][k] + (path[i + 1][k] - path[i][k]) * u;
-        samples[from].between(&samples[from + 1], along, mix(0), mix(1))
+        // No hand turns as fast as a mouse that sends much at once after the computer was busy. The
+        // rounds do not get near enough to that, so the line would leave the way of the pen.
+        let (a, b) = (&samples[from], &samples[from + 1]);
+        let (x, y) = (a.x + (b.x - a.x) * along, a.y + (b.y - a.y) * along);
+        let (dx, dy) = (mix(0) - x, mix(1) - y);
+        let most = 2.0 * (reach + SLACK * dist(b.x - a.x, b.y - a.y));
+        let part = most / dist(dx, dy).max(most);
+        a.between(b, along, x + dx * part, y + dy * part)
     });
     let mut points: Vec<_> = points.collect();
     // The force only needs an average, which is never more than what was there.
@@ -128,6 +139,41 @@ pub fn steady(samples: &[RawSample], times: &[f64], reach: f64) -> Vec<RawSample
         }
     }
     points
+}
+
+/// The time from each sample to the next, in ms. Only some pens have a clock of their own. The others
+/// tell when the app got a sample, often two at once and then none for a while. A fast line would get
+/// edges from that, and even turn back. So each step takes the time that its length needs at the speed
+/// around it. Steps of a few pixels say little about the speed: they share the time.
+fn even_times(samples: &[RawSample], times: &[f64], reach: f64) -> Vec<f64> {
+    let few = 4.0 * reach;
+    let steps = samples.windows(2).zip(times.windows(2)).map(|(s, t)| {
+        let way = dist(s[1].x - s[0].x, s[1].y - s[0].y);
+        (clamp(t[1] - t[0], 0.5, REST), way)
+    });
+    let steps: Vec<(f64, f64)> = steps.collect();
+    let rests = |(ms, way): (f64, f64)| ms >= REST && way < few;
+    let even = steps.iter().enumerate().map(|(i, &(ms, way))| {
+        if rests((ms, way)) {
+            return ms;
+        }
+        let (mut all_ms, mut all_ways) = (ms, way + few);
+        let mut add = |side: &mut dyn Iterator<Item = &(f64, f64)>| {
+            let mut far = 0.0;
+            for (k, &(ms, way)) in side.enumerate() {
+                far += ms;
+                if rests((ms, way)) || (k >= 2 && far > NEAR) {
+                    break;
+                }
+                all_ms += ms;
+                all_ways += way + few;
+            }
+        };
+        add(&mut steps[..i].iter().rev());
+        add(&mut steps[i + 1..].iter());
+        all_ms * (way + few) / all_ways
+    });
+    even.collect()
 }
 
 /// Solves `rows * x = path` in place. `rows[i][k]` is the value at row `i` and column `i + k` of a
@@ -215,6 +261,38 @@ mod tests {
         times.extend((1..13).map(|i| 200.0 + f64::from(i) * 5.0));
         let calm = steady(&stop, &times, 0.7);
         assert!(calm.iter().all(|p| p.x < 145.3), "{calm:?}");
+
+        // Two fast rounds with a mouse. Its samples get the time of the frame that they came in, and
+        // frames are not even. The line keeps turning the same way, without edges.
+        for each in [8.0, 16.0] {
+            let (round, _) = samples((1256.0 / each) as usize, |i| {
+                let (x, y) = (i * each * 0.01).sin_cos();
+                (200.0 * x, 120.0 * y)
+            });
+            let times = (0..round.len()).map(|i| {
+                let (at, frames) = (i as f64 * each, [17.0, 22.0, 50.0, 64.0, 85.0]);
+                let end = frames.into_iter().find(|end| *end >= at % 85.0).unwrap();
+                at - at % 85.0 + end
+            });
+            let times: Vec<f64> = times.collect();
+            let calm = steady(&round, &times, 0.7);
+            for p in calm.windows(3) {
+                let [(ax, ay), (bx, by)] =
+                    [0, 1].map(|i| (p[i + 1].x - p[i].x, p[i + 1].y - p[i].y));
+                let bend = (ax * by - ay * bx).atan2(ax * bx + ay * by);
+                assert!(bend < 0.05 && bend > -0.2, "{bend} at {:?}", p[1]);
+            }
+        }
+
+        // Hatching that comes in faster than a hand can move stays where the pen was.
+        let (lines, times) = samples(400, |i| {
+            let (row, way) = ((i / 12.0).floor(), i % 12.0);
+            let down = if row % 2.0 == 0.0 { way } else { 12.0 - way };
+            (row * 2.0, down * 4.0)
+        });
+        let times: Vec<f64> = times.iter().map(|t| t / 5.0).collect();
+        let calm = steady(&lines, &times, 0.7);
+        assert!(calm.iter().all(|p| p.y > -2.0 && p.y < 50.0), "{calm:?}");
 
         // Dots, and a level that leaves everything as it is.
         assert_eq!(steady(&wave[..2], &times[..2], 0.7), wave[..2]);
