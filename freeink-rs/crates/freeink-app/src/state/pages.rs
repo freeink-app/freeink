@@ -48,7 +48,7 @@ pub struct Glide {
     velocity: Vec2,
     braking: bool,
     /// Whether a touchpad moves it, which reports parts of a step.
-    parts: bool,
+    pub parts: bool,
     /// Where it left the page: anything else moved it when it is not there any more.
     pub pan: Vec2,
 }
@@ -112,8 +112,9 @@ pub const PAGE_MARGIN: f32 = 22.0;
 /// Wide enough to tell two pages apart. A wider dark bar is what the eye sees jump while scrolling.
 const PAGE_GAP: f32 = 10.0;
 
-/// Scrolling this far past the last page adds one: three steps of a mouse wheel.
-const PULL_FOR_PAGE: f32 = 120.0;
+/// Scrolling this far past the last page adds one: three steps of a mouse wheel, which rounding may
+/// make a little shorter.
+const PULL_FOR_PAGE: f32 = 119.0;
 
 impl FreeInkApp {
     /// Bring the current page up to date before it is next shown.
@@ -363,6 +364,17 @@ impl FreeInkApp {
         if done == 1. {
             self.page_turn = None;
         }
+    }
+
+    /// Take over how many lines a notch of the wheel goes in the settings of Windows. All bits stand
+    /// for a whole page. A line is as long as in Chrome, 100 points for three.
+    #[cfg(any(windows, test))]
+    pub fn set_wheel_lines(&mut self, lines: u32) {
+        let way = match lines {
+            u32::MAX => self.view_size.y * 0.9,
+            _ => lines.max(1) as f32 * 100. / 3.,
+        };
+        self.notch = way / 40.; // of egui
     }
 
     /// How far the page moves in the `time` of this frame when the wheel turns by `scroll`. A notch

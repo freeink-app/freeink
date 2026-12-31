@@ -44,7 +44,10 @@ impl eframe::App for FreeInkApp {
             input.modifiers = modifiers;
         }
         #[cfg(windows)]
-        self.read_touchpad(ctx, input);
+        {
+            self.read_wheel(input);
+            self.read_touchpad(ctx, input);
+        }
         #[cfg(not(windows))]
         let _ = ctx;
         // Ctrl+Tab goes to the next tab. egui would go to the next button with it.
