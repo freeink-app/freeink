@@ -68,7 +68,7 @@ fn long_notes_scroll_through_every_page() {
     let end = app.pan.y;
     (0..3).for_each(|_| frame(&mut app, vec![]));
     assert_eq!(app.pan.y, end);
-    // The page glides to where a notch of the wheel takes it, but follows a touchpad at once.
+    // The page glides to where a notch of the wheel takes it, but follows the touchpad of a Mac at once.
     let wheel = |unit, y| Event::MouseWheel {
         unit,
         delta: Vec2::new(0., y),
@@ -88,6 +88,7 @@ fn long_notes_scroll_through_every_page() {
     {
         frame(&mut app, vec![wheel(MouseWheelUnit::Line, 0.5)]);
         frame(&mut app, vec![wheel(MouseWheelUnit::Line, -0.5)]);
+        (0..30).for_each(|_| frame(&mut app, vec![]));
         assert_eq!(gone(&app), 55.);
     }
     // It stops when somebody takes hold of the page, or goes elsewhere.
@@ -1381,6 +1382,59 @@ fn a_double_click_and_the_buttons_run_what_was_chosen() {
 }
 
 #[test]
+fn a_touchpad_on_windows_moves_the_page_evenly() {
+    // Recorded on a laptop: milliseconds and parts of a step (120). One is exactly four steps.
+    const SWIPE: [(f32, f32); 22] = [
+        (0., -622.),
+        (14.2, -498.),
+        (30.3, -587.),
+        (45.7, -471.),
+        (61.4, -560.),
+        (76.9, -477.),
+        (93.6, -529.),
+        (107.8, -419.),
+        (123., -441.),
+        (139.7, -480.),
+        (155., -411.),
+        (170.1, -396.),
+        (186.6, -411.),
+        (201.1, -370.),
+        (217.4, -379.),
+        (232.4, -344.),
+        (248.3, -375.),
+        (263.8, -317.),
+        (279.3, -322.),
+        (294.9, -287.),
+        (310.7, -295.),
+        (327.1, -278.),
+    ];
+    let ctx = egui::Context::default();
+    for hz in [60., 120.] {
+        let mut app = app();
+        (app.pan, app.glide.pan) = (Vec2::ZERO, Vec2::ZERO);
+        let mut steps = vec![];
+        for frame in 0..hz as usize {
+            let end = frame as f32 * 1000. / hz;
+            let new = SWIPE
+                .iter()
+                .filter(|(at, _)| *at <= end && *at > end - 1000. / hz);
+            let new: Vec<f32> = new.map(|(_, delta)| delta / 120.).collect();
+            let part = new.iter().any(|delta| delta.fract() != 0.);
+            let scroll = Vec2::new(0., new.iter().sum::<f32>() * 40.);
+            steps.push(app.glide(&ctx, 1. / hz, scroll, part, false).y);
+        }
+        // Nothing is lost, and no frame of the swipe stands still or jumps.
+        let all: f32 = SWIPE.iter().map(|(_, delta)| delta / 3.).sum();
+        assert!((steps.iter().sum::<f32>() - all).abs() < 0.1);
+        let moving = &steps[(hz * 0.08) as usize..(hz * 0.32) as usize];
+        for pair in moving.windows(2) {
+            let change = pair[1] / pair[0];
+            assert!((0.6..1.5).contains(&change), "{hz} Hz: {moving:?}");
+        }
+    }
+}
+
+#[test]
 fn every_notch_of_the_wheel_moves_the_page_the_same_way() {
     let ctx = egui::Context::default();
     // Where the page is after each frame, when the wheel turns in these.
@@ -1391,7 +1445,9 @@ fn every_notch_of_the_wheel_moves_the_page_the_same_way() {
         let mut places = vec![];
         for frame in 0..90 {
             let scroll = if notches.contains(&frame) { 40. } else { 0. };
-            y += app.glide(&ctx, 1. / 120., Vec2::new(0., scroll), false).y;
+            y += app
+                .glide(&ctx, 1. / 120., Vec2::new(0., scroll), false, false)
+                .y;
             places.push(y);
         }
         places
