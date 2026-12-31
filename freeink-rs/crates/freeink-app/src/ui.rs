@@ -26,6 +26,7 @@ pub mod ribbon;
 pub mod settings;
 pub mod share;
 pub mod sidebar;
+pub mod simple;
 pub mod tabs;
 pub mod topbar;
 pub mod tour;
@@ -337,6 +338,7 @@ pub fn right_menu(ui: &Ui, button: &Response, contents: impl FnOnce(&mut Ui)) {
         .order(egui::Order::Foreground)
         .pivot(pivot)
         .fixed_pos(corner)
+        .constrain_to(screen.shrink(8.))
         .show(ui.ctx(), |ui| {
             Frame::menu(ui.style()).show(ui, |ui| {
                 let layout = egui::Layout::top_down_justified(egui::Align::LEFT);

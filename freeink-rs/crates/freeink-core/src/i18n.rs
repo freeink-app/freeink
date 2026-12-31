@@ -92,12 +92,15 @@ pub fn tr(lang: Language, key: &str) -> String {
         "Pen and writing" => "Bút và nét viết",
         "Backup and cloud" => "Sao lưu và đám mây",
         "About FreeInk" => "Phiên bản FreeInk",
-        "Toolbar" => "Thanh công cụ",
-        "Compact puts the tools on one row at the top beside the note title" => {
-            "Chế độ gọn đặt công cụ trên một hàng ở trên cùng, cạnh tên ghi chú"
+        "Layout" => "Kiểu giao diện",
+        "Compact puts the tools beside the note title. Simple has one small row, and all the rest is your page." => {
+            "Gọn: công cụ nằm cạnh tên ghi chú. Đơn giản: chỉ một hàng nhỏ, còn lại là trang giấy."
         }
-        "With labels" => "Đầy đủ",
-        "Compact" => "Gọn một hàng",
+        "Full" => "Đầy đủ",
+        "Compact" => "Gọn",
+        "Simple" => "Đơn giản",
+        "Click again for colors, width, and more" => "Bấm lần nữa để chọn màu, độ dày và kiểu",
+        "Zoom" => "Thu phóng",
         "Full screen" => "Toàn màn hình",
         "Leave full screen" => "Thoát toàn màn hình",
         "Hide menus and focus on your page ({keys})" => {

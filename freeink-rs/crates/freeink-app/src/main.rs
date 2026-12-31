@@ -217,12 +217,15 @@ impl FreeInkApp {
 
     fn draw_workspace(&mut self, ctx: &egui::Context) {
         if !std::mem::replace(&mut self.laid_out, true) {
-            self.sidebar_open = ctx.screen_rect().width() >= 1100.;
+            self.sidebar_open = ctx.screen_rect().width() >= 1100. && !self.simple;
         }
         self.apply_theme(ctx);
         // The sidebar comes first: its edge is one line from the top of the window to the bottom.
         ui::sidebar::draw_sidebar(self, ctx);
-        ui::topbar::draw_topbar(self, ctx);
+        match self.is_simple() {
+            true => ui::simple::draw_bar(self, ctx),
+            false => ui::topbar::draw_topbar(self, ctx),
+        }
         if self.is_home() {
             ui::home::draw_home(self, ctx);
         } else {
@@ -288,6 +291,7 @@ impl FreeInkApp {
         }
         if self.shown.0 != self.current_note().id {
             self.note_shown(ctx); // opened in the sidebar just now
+            self.sidebar_open &= !self.is_simple();
         }
         canvas::draw_page_area(self, ctx);
     }

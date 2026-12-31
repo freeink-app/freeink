@@ -111,7 +111,7 @@ fn note(ui: &mut Ui, text: String) {
 }
 
 /// The name and the shortcut of each tool. The ruler can be on beside the others.
-fn all_tools(app: &FreeInkApp) -> [(Option<ActiveTool>, &'static str, Shortcut); 10] {
+pub fn all_tools(app: &FreeInkApp) -> [(Option<ActiveTool>, &'static str, Shortcut); 10] {
     use ActiveTool::*;
     [
         (Some(Pen), "Pen", Shortcut::Pen),
@@ -224,7 +224,7 @@ pub fn tools(app: &mut FreeInkApp, ui: &mut Ui, labels: bool, quick: bool) {
             }
             Some(Shape) if app.tool == Shape => {
                 egui::menu::menu_custom_button(ui, button, |ui| {
-                    if let Some(figure) = figures(ui, app.figure, lang) {
+                    if let Some(figure) = figures(ui, app.figure, lang, 5) {
                         app.figure = figure;
                         app.tool = Shape;
                         app.selection.clear();
@@ -311,11 +311,11 @@ pub fn tools(app: &mut FreeInkApp, ui: &mut Ui, labels: bool, quick: bool) {
     }
 }
 
-/// The shapes as pictures. Returns the one that was chosen.
-fn figures(ui: &mut Ui, current: Figure, lang: Language) -> Option<Figure> {
+/// The shapes as pictures, in rows. Returns the one that was chosen.
+pub fn figures(ui: &mut Ui, current: Figure, lang: Language, columns: usize) -> Option<Figure> {
     let mut chosen = None;
     ui.spacing_mut().item_spacing = vec2(4., 4.);
-    for row in Figure::ALL.chunks(5) {
+    for row in Figure::ALL.chunks(columns) {
         ui.horizontal(|ui| {
             for &(figure, name) in row {
                 let name = tr(lang, name);

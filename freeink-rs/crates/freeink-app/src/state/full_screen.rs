@@ -38,12 +38,17 @@ impl FreeInkApp {
 
     /// Without the tabs and the bar with the pages.
     pub fn is_bare(&self) -> bool {
-        self.full_screen.is_some() && self.is_compact()
+        self.full_screen.is_some() && self.is_compact() || self.is_simple()
+    }
+
+    /// One row holds all there is above the page.
+    pub fn is_simple(&self) -> bool {
+        self.simple && self.is_compact()
     }
 
     /// The tools are in the bar at the top, and not in one of their own. The tour shows them all.
     pub fn is_compact(&self) -> bool {
-        (self.tools_hidden || self.full_screen.is_some())
+        (self.tools_hidden || self.simple || self.full_screen.is_some())
             && self.tour.is_none()
             && self.overview.is_none()
             && !self.is_home()

@@ -223,6 +223,7 @@ pub struct FreeInkApp {
     pub tool: ActiveTool,
     pub last_eraser: ActiveTool,
     pub last_lasso: ActiveTool,
+    pub last_pen: ActiveTool,
     /// What the right button does. A tool is there while the button is held down.
     pub right_button: ButtonAction,
     pub middle_button: ButtonAction,
@@ -279,6 +280,8 @@ pub struct FreeInkApp {
     pub float: crate::ui::float::FloatTools,
     /// The tools are in the bar at the top, see `is_compact`.
     pub tools_hidden: bool,
+    /// One row above the page and nothing else, see `ui::simple`.
+    pub simple: bool,
     /// Whether the colors and the width are open below that bar.
     pub ink_open: bool,
     pub full_screen: Option<full_screen::FullScreen>,
@@ -636,6 +639,7 @@ impl FreeInkApp {
             tool: ActiveTool::Pen,
             last_eraser: ActiveTool::ObjectEraser,
             last_lasso: ActiveTool::Lasso,
+            last_pen: ActiveTool::Pen,
             right_button: ButtonAction::Tool(ActiveTool::PixelEraser),
             middle_button: ButtonAction::Tool(ActiveTool::Hand),
             double_click: ButtonAction::Command(Command::Nothing),
@@ -669,6 +673,7 @@ impl FreeInkApp {
             dark: None,
             float: Default::default(),
             tools_hidden: false,
+            simple: false,
             ink_open: false,
             full_screen: None,
             saved_settings: Settings::default(),

@@ -52,7 +52,7 @@ impl FloatTools {
 }
 
 pub fn draw_float(app: &mut FreeInkApp, ctx: &egui::Context, area: Rect) {
-    if !app.float.shown {
+    if !app.float.shown || app.is_simple() {
         return;
     }
     // A line that comes to it goes on below it.

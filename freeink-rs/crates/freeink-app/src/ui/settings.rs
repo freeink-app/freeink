@@ -190,16 +190,30 @@ fn view(app: &mut FreeInkApp, ui: &mut Ui) {
     heading(
         ui,
         Icon::Toolbar,
-        app.t("Toolbar"),
-        Some(app.t("Compact puts the tools on one row at the top beside the note title")),
+        app.t("Layout"),
+        Some(app.t("Compact puts the tools beside the note title. Simple has one small row, and all the rest is your page.")),
     );
-    let kinds = [(false, app.t("With labels")), (true, app.t("Compact"))];
-    choices(ui, &mut app.tools_hidden, kinds);
-    let name = app.t("Quick tools button");
-    let about = app.t("Keep pens and colors within reach. Drag anywhere on screen.");
-    row(ui, Icon::Dots, name.clone(), about, |ui| {
-        switch(ui, &mut app.float.shown, &name);
-    });
+    let was = (app.tools_hidden && !app.simple, app.simple);
+    let mut now = was;
+    let kinds = [
+        ((false, false), app.t("Full")),
+        ((true, false), app.t("Compact")),
+        ((false, true), app.t("Simple")),
+    ];
+    choices(ui, &mut now, kinds);
+    if now != was {
+        (app.tools_hidden, app.simple) = now;
+        // The sidebar is there or not as at the start, because the simple layout has none.
+        app.laid_out &= was.1 == now.1;
+    }
+    // The simple layout has all of its tools in one row.
+    if !app.simple {
+        let name = app.t("Quick tools button");
+        let about = app.t("Keep pens and colors within reach. Drag anywhere on screen.");
+        row(ui, Icon::Dots, name.clone(), about, |ui| {
+            switch(ui, &mut app.float.shown, &name);
+        });
+    }
     let keys = match cfg!(target_os = "macos") {
         true => "F11, Ctrl+Cmd+F",
         false => "F11",

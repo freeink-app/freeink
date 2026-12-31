@@ -45,6 +45,7 @@ pub struct Settings {
     dark: Option<bool>,
     float: FloatTools,
     tools_hidden: bool,
+    simple: bool,
     folders: Vec<Folder>,
     /// The notes in the order that somebody gave them, or empty.
     note_order: Vec<String>,
@@ -84,6 +85,7 @@ impl Default for Settings {
             dark: None,
             float: FloatTools::default(),
             tools_hidden: false,
+            simple: false,
             folders: Vec::new(),
             note_order: Vec::new(),
             pinned: HashSet::new(),
@@ -112,6 +114,9 @@ impl FreeInkApp {
     /// The pens, the pencil, the highlighter and the text each have their own color and width.
     pub fn use_tool_ink(&mut self) {
         self.inks[self.ink] = (self.color.clone(), self.width);
+        if let ActiveTool::Pen | ActiveTool::Fountain | ActiveTool::Pencil = self.tool {
+            self.last_pen = self.tool;
+        }
         self.ink = match self.tool {
             ActiveTool::Pen | ActiveTool::Shape => 0,
             ActiveTool::Pencil => 1,
@@ -181,6 +186,7 @@ impl FreeInkApp {
             dark: self.dark,
             float: self.float.clone(),
             tools_hidden: self.tools_hidden,
+            simple: self.simple,
             folders: self.folders.clone(),
             note_order: self.note_order.clone(),
             pinned: self.pinned.clone(),
@@ -235,6 +241,7 @@ impl FreeInkApp {
         self.dark = s.dark;
         self.float = s.float;
         self.tools_hidden = s.tools_hidden;
+        self.simple = s.simple;
         self.folders = s.folders;
         self.find_folders();
         self.note_order = s.note_order;
@@ -364,6 +371,7 @@ mod tests {
         app.print_margin = Some(12);
         app.new_note_modal.template = PageTemplate::School;
         (app.sidebar_pages, app.cursor) = (true, Cursor::Dot);
+        app.simple = true;
         app.direct_touchpad = false;
         (app.home.is_list, app.list_order) = (true, Sorting::by(Order::Name));
         app.last_eraser = ActiveTool::PixelEraser;
@@ -383,6 +391,7 @@ mod tests {
         assert_eq!(app.print_margin, Some(12));
         assert_eq!(app.new_note_modal.template, PageTemplate::School);
         assert_eq!((app.sidebar_pages, app.cursor), (true, Cursor::Dot));
+        assert!(app.simple && !app.tools_hidden);
         assert!(!app.direct_touchpad);
         assert!(app.home.is_list && app.list_order.by == Order::Name);
         assert_eq!(app.last_lasso, ActiveTool::SquareLasso);

@@ -88,7 +88,7 @@ pub fn draw_topbar(app: &mut FreeInkApp, ctx: &egui::Context) {
                     let room = ui.available_width() - logo;
                     let (name, short) = match tight {
                         true => (0., 0.),
-                        false => (title_width(app, ui).min(220.) + 90., 180.),
+                        false => (title_width(app, ui, 17.).min(220.) + 90., 180.),
                     };
                     compact_tools(app, ui, room - name, room - short);
                 }
@@ -116,20 +116,21 @@ fn title_and_status(app: &mut FreeInkApp, ui: &mut egui::Ui, wide: bool) {
     // Without room for a name it is only in the sidebar beside it.
     let room = ui.available_width() - if wide { 90. } else { 24. };
     if room >= 88. {
-        title(app, ui, room);
+        title(app, ui, room, 17.);
     }
     status(app, ui, wide);
 }
 
-fn title_width(app: &FreeInkApp, ui: &egui::Ui) -> f32 {
+pub fn title_width(app: &FreeInkApp, ui: &egui::Ui, size: f32) -> f32 {
     let text = app.library_note().title.clone();
-    let font = crate::ui::bold(17.);
+    let font = crate::ui::bold(size);
     let text = ui.painter().layout_no_wrap(text, font, Color32::WHITE);
     (text.size().x.max(88.) + 4.).min(360.)
 }
 
-fn title(app: &mut FreeInkApp, ui: &mut egui::Ui, room: f32) {
-    let title_width = title_width(app, ui).min(room);
+/// The name of the note, to change it right there. Letters of this `size`.
+pub fn title(app: &mut FreeInkApp, ui: &mut egui::Ui, room: f32, size: f32) {
+    let title_width = title_width(app, ui, size).min(room);
     let mut title = app.library_note().title.clone();
     let title_resp = ui
         .add(
@@ -138,7 +139,7 @@ fn title(app: &mut FreeInkApp, ui: &mut egui::Ui, room: f32) {
                 .hint_text(app.t("Untitled note"))
                 .frame(false)
                 .margin(vec2(0., 4.))
-                .font(crate::ui::bold(17.))
+                .font(crate::ui::bold(size))
                 .desired_width(title_width),
         )
         .on_hover_text(app.t("Rename"));
@@ -160,7 +161,8 @@ fn title(app: &mut FreeInkApp, ui: &mut egui::Ui, room: f32) {
     }
 }
 
-fn status(app: &mut FreeInkApp, ui: &mut egui::Ui, wide: bool) {
+/// Whether the note is saved, with a color and with more about it.
+pub fn saving(app: &FreeInkApp, ui: &egui::Ui) -> (&'static str, Color32, String) {
     let file = app.current_link().map(|l| (&l.path, l.dirty));
     let soon = app.saves_itself() && app.save_due.is_some();
     let (status, color) = if app.save_error.is_some() || app.store.is_err() {
@@ -184,6 +186,11 @@ fn status(app: &mut FreeInkApp, ui: &mut egui::Ui, wide: bool) {
                 false => "Saved on this device",
             })
         });
+    (status, color, tip)
+}
+
+fn status(app: &mut FreeInkApp, ui: &mut egui::Ui, wide: bool) {
+    let (status, color, tip) = saving(app, ui);
     let label = if wide || status != "Saved" {
         format!("   {}", app.t(status))
     } else {
@@ -209,7 +216,7 @@ fn status(app: &mut FreeInkApp, ui: &mut egui::Ui, wide: bool) {
     }
 }
 
-fn options_menu(app: &mut FreeInkApp, ui: &mut egui::Ui, tight: bool) {
+pub fn options_menu(app: &mut FreeInkApp, ui: &mut egui::Ui, tight: bool) {
     let options = icon_button(ui, true, app.t("Options"), |p, c, stroke| {
         for x in [-6., 0., 6.] {
             p.circle_filled(c + vec2(x, 0.), 1.8, stroke.color);
@@ -220,6 +227,17 @@ fn options_menu(app: &mut FreeInkApp, ui: &mut egui::Ui, tight: bool) {
     }
     right_menu(ui, &options, |ui| {
         ui.set_width(272.);
+        if app.is_simple() {
+            ui.horizontal(|ui| {
+                ui.add_space(10.);
+                ui.label(app.t("Zoom"));
+                ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
+                    ui.add_space(ui.available_width() - 180.);
+                    crate::ui::page_bar::zoom_buttons(app, ui);
+                });
+            });
+            ui.separator();
+        }
         if app.word.is_none() && !app.is_home() {
             page_actions(app, ui);
         }
@@ -295,7 +313,11 @@ fn save_menu(app: &mut FreeInkApp, ui: &mut egui::Ui) {
     let button = ui.button(menu_title(app.t("Save")));
     menu_arrow(ui, &button);
     mark(ui, "Save", button.rect);
-    right_menu(ui, &button, |ui| {
+    save_entries(app, ui, &button);
+}
+
+pub fn save_entries(app: &mut FreeInkApp, ui: &mut egui::Ui, button: &egui::Response) {
+    right_menu(ui, button, |ui| {
         ui.set_width(290.);
         let entry = |ui: &mut egui::Ui, text: String, keys: &str| {
             let keys = if keys.is_empty() {
