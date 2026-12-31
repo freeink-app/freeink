@@ -42,32 +42,41 @@ fn contents(app: &mut FreeInkApp, ui: &mut egui::Ui) {
     if arrow_button(ui, -1., here > 0, app.t("Previous page")) {
         app.turn_to_page(here - 1);
     }
+    page_number(app, ui);
+    if arrow_button(ui, 1., here + 1 < total, app.t("Next page")) {
+        app.turn_to_page(here + 1);
+    }
+    if !is_word {
+        add_button(app, ui);
+    }
+    divider(ui);
+    zoom_buttons(app, ui);
+}
+
+/// Opens all pages.
+pub fn page_number(app: &mut FreeInkApp, ui: &mut egui::Ui) {
+    let (here, total) = (app.current_page_idx, app.current_note().pages.len());
     let number = egui::Button::new(format!("{} / {total}", here + 1)).frame(false);
     let hint = format!("{}   G", app.t("Show all pages"));
     if ui.add(number).on_hover_text(hint).clicked() {
         app.toggle_overview();
     }
-    if arrow_button(ui, 1., here + 1 < total, app.t("Next page")) {
-        app.turn_to_page(here + 1);
+}
+
+pub fn add_button(app: &mut FreeInkApp, ui: &mut egui::Ui) {
+    let add = icon_button(ui, true, app.t("Add page"), |p, c, stroke| {
+        draw(p, c - vec2(2., 0.), Icon::Sheet, stroke);
+        let c = c + vec2(6., 5.);
+        p.circle_filled(c, 5.5, ui_fill(p));
+        let plus: &[&[[f32; 2]]] = &[&[[-3.5, 0.], [3.5, 0.]], &[[0., -3.5], [0., 3.5]]];
+        draw_lines(p, c, stroke, plus);
+    });
+    if add.clicked() {
+        app.append_page();
     }
-    if !is_word {
-        let name = app.t("Add page");
-        let add = icon_button(ui, true, name, |p, c, stroke| {
-            draw(p, c - vec2(2., 0.), Icon::Sheet, stroke);
-            let c = c + vec2(6., 5.);
-            p.circle_filled(c, 5.5, ui_fill(p));
-            draw_lines(
-                p,
-                c,
-                stroke,
-                &[&[[-3.5, 0.], [3.5, 0.]], &[[0., -3.5], [0., 3.5]]],
-            );
-        });
-        if add.clicked() {
-            app.append_page();
-        }
-    }
-    divider(ui);
+}
+
+pub fn zoom_buttons(app: &mut FreeInkApp, ui: &mut egui::Ui) {
     if sign_button(ui, false, true, app.t("Zoom out")) {
         app.set_zoom(app.zoom - 0.15);
     }
@@ -96,7 +105,7 @@ fn ui_fill(p: &egui::Painter) -> egui::Color32 {
 
 /// All kinds of paper, upright or on its side, for this page or for all. The menu stays open, so
 /// that somebody can try a few.
-fn paper_button(app: &mut FreeInkApp, ui: &mut egui::Ui) {
+pub fn paper_button(app: &mut FreeInkApp, ui: &mut egui::Ui) {
     let page = app.current_page();
     let has_paper = page.pdf.is_none();
     let (paper, landscape) = (page.template, page.landscape);

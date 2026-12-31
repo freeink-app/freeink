@@ -31,6 +31,7 @@ pub enum Icon {
     Mouse,
     Target,
     Disk,
+    Save,
     Key,
     Leave,
 }
@@ -229,6 +230,19 @@ pub fn draw(p: &Painter, c: Pos2, icon: Icon, stroke: Stroke) {
             ]]);
             p.circle_filled(c + vec2(4.5, 3.), 1., stroke.color);
         }
+        // A floppy disk: what everybody knows from other programs.
+        Icon::Save => lines(&[
+            &[
+                [-7., -7.],
+                [4., -7.],
+                [7., -4.],
+                [7., 7.],
+                [-7., 7.],
+                [-7., -7.],
+            ],
+            &[[-3.5, -7.], [-3.5, -2.5], [3., -2.5], [3., -7.]],
+            &[[-4., 7.], [-4., 1.5], [4., 1.5], [4., 7.]],
+        ]),
     }
 }
 

@@ -13,6 +13,11 @@ pub fn ink_controls(app: &mut FreeInkApp, ui: &mut Ui) {
     if let Some(hex) = palette(app, ui, &app.color) {
         app.pick_color(hex);
     }
+    other_controls(app, ui);
+}
+
+/// What is beside the eight colors.
+pub fn other_controls(app: &mut FreeInkApp, ui: &mut Ui) {
     let custom = !PALETTE.contains(&app.color.as_str());
     let [r, g, b, _] = parse_rgba8(&app.color);
     let button = Button::new(if custom { "" } else { "+" })
@@ -60,6 +65,11 @@ pub fn ink_controls(app: &mut FreeInkApp, ui: &mut Ui) {
         ui.add(field).on_hover_text(label);
         return;
     }
+    line_controls(app, ui);
+}
+
+/// Whether the line has dashes, and its width.
+pub fn line_controls(app: &mut FreeInkApp, ui: &mut Ui) {
     if dash_button(app, ui) {
         ui.add_space(4.);
     }
@@ -96,20 +106,36 @@ pub fn ink_button(app: &mut FreeInkApp, ui: &mut Ui) {
     if button.clicked() {
         app.ink_open = !app.ink_open;
     }
-    if !app.ink_open {
-        return;
+    if app.ink_open {
+        box_below(app, ui, button.rect, |app, ui| {
+            ui.set_width(box_width(ui));
+            ui.horizontal(|ui| ink_controls(app, ui));
+        });
     }
+}
+
+/// What the colors and the width need in a box.
+pub fn box_width(ui: &Ui) -> f32 {
+    (ui.ctx().screen_rect().width() - 40.).min(520.)
+}
+
+/// A box below `button` that stays there until somebody draws.
+pub fn box_below(
+    app: &mut FreeInkApp,
+    ui: &Ui,
+    button: egui::Rect,
+    contents: impl FnOnce(&mut FreeInkApp, &mut Ui),
+) {
     let below = egui::Area::new(egui::Id::new("compact_ink"))
         .order(egui::Order::Middle)
         .pivot(Align2::CENTER_TOP)
-        .fixed_pos(button.rect.center_bottom() + vec2(0., 18.))
-        .constrain(true);
+        .fixed_pos(button.center_bottom() + vec2(0., 18.))
+        .constrain_to(ui.ctx().screen_rect().shrink(8.));
     below.show(ui.ctx(), |ui| {
         egui::Frame::popup(ui.style())
             .inner_margin(10.)
             .show(ui, |ui| {
-                ui.set_width((ui.ctx().screen_rect().width() - 40.).min(520.));
-                ui.horizontal(|ui| ink_controls(app, ui));
+                contents(app, ui);
             });
     });
     if app.drawing.is_some() {
