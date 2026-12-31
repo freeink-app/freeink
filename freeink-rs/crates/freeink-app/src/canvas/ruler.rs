@@ -222,6 +222,6 @@ impl FreeInkApp {
 fn writes(tool: ActiveTool) -> bool {
     matches!(
         tool,
-        ActiveTool::Pen | ActiveTool::Pencil | ActiveTool::Highlighter
+        ActiveTool::Pen | ActiveTool::Fountain | ActiveTool::Pencil | ActiveTool::Highlighter
     )
 }

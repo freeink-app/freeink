@@ -3,7 +3,7 @@
 //! Provides mouse/touch velocity-pressure simulation, transient wet-layer
 //! stroke prediction, palm rejection, and all samples of the pen on Windows and macOS.
 
-use freeink_ink::{append_sample, clamp, InkTool, RawSample};
+use freeink_ink::{append_sample, clamp, fountain, steady, InkTool, RawSample};
 use std::sync::{Arc, Mutex};
 
 #[cfg(target_os = "macos")]
@@ -53,6 +53,9 @@ pub struct PointerEvent {
     /// Of the mouse, or the button of the pen that stands for it. Only `Down` tells it.
     pub button: Button,
     pub time_ms: f64,
+    /// When the pen was there, by the clock of the system, which began at some time. The app only
+    /// knows the frame in which it heard of it.
+    pub pen_ms: Option<f64>,
 }
 
 /// Pen samples in physical window pixels, filled by the hook for Windows or macOS.
@@ -73,30 +76,32 @@ fn pressure_from_speed(last: Option<&RawSample>, x: f64, y: f64, ms: f64) -> f64
     prev.p * 0.72 + target * 0.28
 }
 
+/// How far the wet ink is ahead of the last sample.
+const AHEAD_MS: f64 = 10.;
+
 /// Adds a short predicted sample for the wet ink, which never gets into the finished stroke.
-fn write_predicted_wet_points(points: &[RawSample], ms: f64, out: &mut Vec<RawSample>) {
-    let [.., a, b] = points else {
+fn write_predicted_wet_points(points: &[RawSample], times: &[f64], out: &mut Vec<RawSample>) {
+    let ([.., a, b], [.., before, now]) = (points, times) else {
         return;
     };
     let (dx, dy) = (b.x - a.x, b.y - a.y);
-    let step = dx.hypot(dy);
-    if step < 0.25 || ms <= 0. || ms > 32. {
+    let (step, ms) = (dx.hypot(dy), now - before);
+    if step < 0.25 || ms <= 0. || ms > 32. || (points.len() == 2 && step > 24.) {
         return;
     }
-    // A large jump needs a second sample in the same direction. Don't guess through corners.
-    if let [.., prev, _, _] = points {
-        let (px, py) = (a.x - prev.x, a.y - prev.y);
-        if px * dx + py * dy <= 0.8 * px.hypot(py) * step {
-            return;
-        }
-    } else if step > 24. {
+    // The last step alone is rough: samples are rounded, and the hand shakes.
+    let first = times.iter().rposition(|t| now - t >= 10.).unwrap_or(0);
+    let (from, ms) = (&points[first], (now - times[first]).max(ms));
+    let (x, y) = (b.x - from.x, b.y - from.y);
+    let way = x.hypot(y);
+    // Don't guess through corners.
+    if x * dx + y * dy <= 0.8 * way * step {
         return;
     }
-    // Look about half a 60 Hz frame ahead, bounded even for coalesced events.
-    let scale = (8. / ms).min(2.).min(16. / step);
+    let ahead = (AHEAD_MS / ms).min(2.).min(16. / way);
     out.push(RawSample {
-        x: b.x + dx * scale,
-        y: b.y + dy * scale,
+        x: b.x + x * ahead,
+        y: b.y + y * ahead,
         ..*b
     });
 }
@@ -158,8 +163,12 @@ impl PalmRejector {
 pub struct LiveStrokeBuffer {
     pub points: Vec<RawSample>,
     pub predicted: Vec<RawSample>,
-    /// When the last of `points` was there.
-    last_ms: f64,
+    /// How far the line may go away from the samples to be smooth, see `steady`.
+    pub reach: f64,
+    /// It is written with a fountain pen.
+    pub fountain: bool,
+    /// When each of `points` was there.
+    times: Vec<f64>,
     simulate_velocity: bool,
     /// Off draws every stroke at one width, whatever the pen reports.
     use_pressure: bool,
@@ -172,7 +181,9 @@ impl LiveStrokeBuffer {
         Self {
             points: Vec::new(),
             predicted: Vec::new(),
-            last_ms: f64::NEG_INFINITY,
+            reach: 0.0,
+            fountain: false,
+            times: Vec::new(),
             simulate_velocity: tool != InkTool::Highlighter,
             use_pressure,
             ruler,
@@ -183,7 +194,9 @@ impl LiveStrokeBuffer {
         // The speed of a mouse says nothing about a ruled line, and a highlighter has one width.
         let even = self.ruler && (ev.source != InputSource::Pen || !self.simulate_velocity);
         let use_pressure = self.use_pressure && !even;
-        let since = ev.time_ms - self.last_ms;
+        let last_ms = self.times.last().copied().unwrap_or(f64::NEG_INFINITY);
+        let time_ms = ev.pen_ms.unwrap_or(ev.time_ms);
+        let since = time_ms - last_ms;
         let mut p = if !use_pressure {
             0.5
         } else if ev.source == InputSource::Pen {
@@ -220,6 +233,12 @@ impl LiveStrokeBuffer {
         };
 
         if let Some(last) = self.points.last() {
+            // The end of a stroke in the same place says nothing new. As a sample, it would be a
+            // sudden stop at the end of a fast line.
+            if ev.phase == PointerPhase::Up && (ev.x, ev.y) == (last.x, last.y) {
+                self.predicted.clear();
+                return false;
+            }
             // Pen-lift reports 0 pressure after contact ends; preserve last width.
             if ev.phase == PointerPhase::Up && ev.source == InputSource::Pen && ev.pressure == 0.0 {
                 p = last.p;
@@ -242,10 +261,10 @@ impl LiveStrokeBuffer {
         );
         self.predicted.clear();
         if added {
+            self.times.push(last_ms.max(time_ms));
             if ev.phase == PointerPhase::Move && !self.ruler {
-                write_predicted_wet_points(&self.points, since, &mut self.predicted);
+                write_predicted_wet_points(&self.points, &self.times, &mut self.predicted);
             }
-            self.last_ms = self.last_ms.max(ev.time_ms);
         }
         added
     }
@@ -295,23 +314,28 @@ impl LiveStrokeBuffer {
 
     /// Samples to draw while the pen is down.
     pub fn wet_points(&self) -> Vec<RawSample> {
-        if self.ruler {
-            return self.ruled();
+        self.line(&self.predicted)
+    }
+
+    fn line(&self, predicted: &[RawSample]) -> Vec<RawSample> {
+        let line = if self.ruler {
+            self.ruled()
+        } else {
+            let mut times = self.times.clone();
+            if !predicted.is_empty() {
+                times.extend(self.times.last().map(|last| last + AHEAD_MS));
+            }
+            steady(&[&self.points, predicted].concat(), &times, self.reach)
+        };
+        match self.fountain {
+            true => fountain(&line),
+            false => line,
         }
-        let mut points = Vec::with_capacity(self.points.len() + self.predicted.len());
-        points.extend_from_slice(&self.points);
-        points.extend_from_slice(&self.predicted);
-        points
     }
 
     /// The stroke to keep.
     pub fn finalize(self) -> Vec<RawSample> {
-        let points = if self.ruler {
-            self.ruled()
-        } else {
-            self.points
-        };
-        points.iter().map(|s| s.rounded()).collect()
+        self.line(&[]).iter().map(|s| s.rounded()).collect()
     }
 }
 
@@ -336,6 +360,7 @@ mod tests {
                 eraser_tip: false,
                 button: Button::Main,
                 time_ms: i as f64 * 5.0,
+                pen_ms: None,
             });
         }
         let wet = buf.wet_points();
@@ -419,6 +444,7 @@ mod tests {
             eraser_tip: false,
             button: Button::Main,
             time_ms: 100.0,
+            pen_ms: None,
         };
         let touch = PointerEvent {
             source: InputSource::Touch,
@@ -493,6 +519,7 @@ mod tests {
             eraser_tip: false,
             button: Button::Main,
             time_ms: 10.0,
+            pen_ms: None,
         });
         buf.push(&PointerEvent {
             pointer_id: 1,
@@ -507,6 +534,7 @@ mod tests {
             eraser_tip: false,
             button: Button::Main,
             time_ms: 20.0,
+            pen_ms: None,
         });
         let saved = buf.finalize();
         assert_eq!(saved.len(), 2);
@@ -516,7 +544,12 @@ mod tests {
 
     #[test]
     fn drawn_ink_stays_still_while_the_stroke_grows() {
-        use freeink_ink::{outline, SplinePoint, StrokeStyle};
+        use freeink_ink::{outline, SmoothingLevel, SplinePoint, StrokeStyle};
+        // As the app draws it.
+        let style = StrokeStyle {
+            smoothing: SmoothingLevel::Off,
+            ..StrokeStyle::default()
+        };
         fn offset(p: &SplinePoint, line: &[SplinePoint]) -> f64 {
             line.windows(2)
                 .map(|w| {
@@ -528,6 +561,7 @@ mod tests {
                 .fold(f64::INFINITY, f64::min)
         }
         let mut buf = LiveStrokeBuffer::start(InkTool::Pen, true, false);
+        buf.reach = SmoothingLevel::Natural.reach();
         let mut previous: Vec<SplinePoint> = Vec::new();
         for i in 0..400 {
             let s = i as f64;
@@ -544,11 +578,12 @@ mod tests {
                 eraser_tip: false,
                 button: Button::Main,
                 time_ms: s * 8.3,
+                pen_ms: None,
             });
-            let now = outline(&buf.wet_points(), &StrokeStyle::default()).points;
+            let now = outline(&buf.wet_points(), &style).points;
             let tip = *buf.points.last().unwrap();
             for p in &previous {
-                if (p.x - tip.x).hypot(p.y - tip.y) > 60.0 {
+                if (p.x - tip.x).hypot(p.y - tip.y) > 90.0 {
                     let moved = offset(p, &now);
                     assert!(moved < 0.05, "sample {i}: drawn ink moved {moved:.2}px");
                 }
@@ -575,6 +610,7 @@ mod tests {
                     eraser_tip: false,
                     button: Button::Main,
                     time_ms: i as f64 * 8.0,
+                    pen_ms: None,
                 });
             }
             assert_eq!(buf.points.len(), 5);
@@ -601,6 +637,7 @@ mod tests {
             eraser_tip: false,
             button: Button::Main,
             time_ms: 0.0,
+            pen_ms: None,
         });
         buf.push(&PointerEvent {
             pointer_id: 1,
@@ -615,8 +652,38 @@ mod tests {
             eraser_tip: false,
             button: Button::Main,
             time_ms: 8.0,
+            pen_ms: None,
         });
         assert!(buf.points[1].p < buf.points[0].p);
         assert!(!buf.predicted.is_empty());
+    }
+
+    #[test]
+    fn the_tip_follows_the_clock_of_the_pen() {
+        // Three samples in one frame and one in the next. The screen says nothing about their speed.
+        let tip = |pen: bool| {
+            let mut buf = LiveStrokeBuffer::start(InkTool::Pen, true, false);
+            for (i, frame) in [0.0, 5.3, 10.6, 32.0].into_iter().enumerate() {
+                let i = i as f64;
+                buf.push(&PointerEvent {
+                    pointer_id: 1,
+                    source: InputSource::Pen,
+                    phase: PointerPhase::Move,
+                    x: i * 2.0,
+                    y: 0.0,
+                    pressure: 0.5,
+                    tilt_x: 0.0,
+                    tilt_y: 0.0,
+                    twist: 0.0,
+                    eraser_tip: false,
+                    button: Button::Main,
+                    time_ms: frame,
+                    pen_ms: pen.then_some(7e8 + i * 5.0),
+                });
+            }
+            buf.predicted[0].x
+        };
+        assert!((tip(true) - 10.0).abs() < 1e-6, "10 ms at 2 units in 5 ms");
+        assert!(tip(false) < 7.5);
     }
 }

@@ -2,6 +2,7 @@
 
 use crate::bands::{draw_strokes, strokes_together};
 use crate::eraser::{erase, EraserMarks};
+use crate::fill::fill;
 use crate::pdf_rows::arrange;
 use crate::resources::RenderResources;
 use crate::surface::{stroke_rect, DirtyRect};
@@ -195,7 +196,7 @@ pub(crate) struct StrokeShape {
 }
 
 enum ShapeInk {
-    Paths(Vec<Path>, Paint<'static>, Transform),
+    Paths(Vec<Path>, [u8; 3], Transform),
     /// It blends with what is below it, or parts of it are gone.
     Layer(DirtyRect, Pixmap, PixmapPaint),
 }
@@ -229,9 +230,8 @@ impl StrokeShape {
         let outline = outline(points, &style);
         let paths = outline.ribbons.iter().filter_map(build_ribbon_path);
         let paths: Vec<Path> = paths.collect();
-        let mut paint = Paint::default();
-        paint.set_color(color_from_hex(color, 1.0));
-        paint.anti_alias = true;
+        let [r, g, b, _] = parse_rgba8(color);
+        let color = [r, g, b];
         let place = Transform::from_scale(scale, scale);
         if Self::is_plain(&style, erasures) {
             let bounds = paths.iter().map(|path| path.bounds());
@@ -242,16 +242,14 @@ impl StrokeShape {
             let rows = bounds.map(rows);
             return Some(Self {
                 rows: rows.reduce(|a, b| (a.0.min(b.0), a.1.max(b.1)))?,
-                ink: ShapeInk::Paths(paths, paint, place),
+                ink: ShapeInk::Paths(paths, color, place),
             });
         }
         // The layer covers only the stroke: a full-page one made pages of pencil take seconds.
         let rect = stroke_rect(points, style.width, style.tool, scale, page)?;
         let mut layer = Pixmap::new(rect.w, rect.h)?;
         let place = place.post_translate(-(rect.x as f32), -(rect.y as f32));
-        for path in &paths {
-            layer.fill_path(path, &paint, FillRule::Winding, place, None);
-        }
+        fill(&mut layer.as_mut(), &paths, color, place);
         erase(marks, &mut layer, rect, erasures, scale, page);
         let blend = PixmapPaint {
             opacity: opacity(style.tool),
@@ -267,11 +265,13 @@ impl StrokeShape {
     /// Onto the rows of the page from `top` on.
     pub fn draw(&self, band: &mut PixmapMut, top: u32) {
         match &self.ink {
-            ShapeInk::Paths(paths, paint, place) => {
-                let place = place.post_translate(0.0, -(top as f32));
-                for path in paths {
-                    band.fill_path(path, paint, FillRule::Winding, place, None);
-                }
+            ShapeInk::Paths(paths, color, place) => {
+                fill(
+                    band,
+                    paths,
+                    *color,
+                    place.post_translate(0.0, -(top as f32)),
+                );
             }
             ShapeInk::Layer(rect, layer, blend) => {
                 let y = rect.y as i32 - top as i32;

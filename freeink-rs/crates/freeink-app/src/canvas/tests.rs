@@ -4,6 +4,7 @@ use super::*;
 use crate::state::new_id;
 use crate::state::tests::{app, typing};
 use freeink_core::{Item, Note, Page, PageTemplate, PAGE_W};
+use freeink_ink::{InkTool, SmoothingLevel};
 use freeink_io::{import_image_rgba, save_note_file};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -240,7 +241,8 @@ fn dots_slow_strokes_and_fast_taps_are_all_drawn() {
     assert!(app.live_stroke.as_ref().unwrap().points.len() >= 9);
     frame(&mut app, vec![button(a + Vec2::new(4., 0.), false)]);
     let slow = strokes(&app).remove(0);
-    assert!((slow.last().unwrap().0 - slow[0].0 - 4.0 / app.zoom as f64).abs() < 0.01);
+    let reach = app.smoothing.reach() / app.zoom as f64;
+    assert!((slow.last().unwrap().0 - slow[0].0 - 4.0 / app.zoom as f64).abs() < reach);
 
     // A fast line leads the last sample briefly. Stopping or turning removes the guess.
     frame(&mut app, vec![button(a, true)]);
@@ -254,25 +256,28 @@ fn dots_slow_strokes_and_fast_taps_are_all_drawn() {
     );
     let buf = app.live_stroke.as_ref().unwrap();
     let tip = buf.points.last().unwrap().x;
-    assert_eq!(buf.wet_points().last().unwrap().x, tip + 16.);
+    assert_eq!(buf.predicted[0].x, tip + 16.);
+    let ahead = buf.wet_points().last().unwrap().x - tip;
+    assert!(ahead > 16. - 2. * reach, "{ahead}");
+    // The pointer goes with the ink, it does not run ahead.
+    assert!((f64::from(app.ink_tip.x) - tip - ahead).abs() < 0.01);
     for _ in 0..2 {
         frame(&mut app, vec![]);
     }
-    assert_eq!(
-        app.live_stroke
-            .as_ref()
-            .unwrap()
-            .wet_points()
-            .last()
-            .unwrap()
-            .x,
-        tip
-    );
+    let wet = app.live_stroke.as_ref().unwrap().wet_points();
+    assert!((wet.last().unwrap().x - tip).abs() < reach);
     let turn = fast + Vec2::new(0., 40.);
     frame(&mut app, vec![Event::PointerMoved(turn)]);
     assert!(app.live_stroke.as_ref().unwrap().predicted.is_empty());
     frame(&mut app, vec![button(turn, false)]);
-    assert!(strokes(&app)[1].iter().all(|&(x, _)| x <= tip + 0.01));
+    app.undo();
+    // The guess is not in a stroke that ends at once.
+    frame(&mut app, vec![button(a, true)]);
+    let moves = [a + Vec2::new(40., 0.), fast].map(Event::PointerMoved);
+    frame(&mut app, moves.to_vec());
+    frame(&mut app, vec![button(fast, false)]);
+    let ink = strokes(&app).remove(1);
+    assert!(ink.iter().all(|&(x, _)| x < tip + reach));
     app.undo();
 
     // A dot, a tap within one frame, and a lift plus new press within one frame.
@@ -394,6 +399,7 @@ fn pen_pressure_eraser_and_palm() {
                 eraser_tip,
                 button: Button::Main,
                 time_ms: 0.,
+                pen_ms: None,
             });
             let phase = match phase {
                 Down => TouchPhase::Start,
@@ -422,6 +428,7 @@ fn pen_pressure_eraser_and_palm() {
     frame(&mut app, &[], &[]);
 
     // Every sample keeps its own pressure and tilt, once, at the right place.
+    app.smoothing = SmoothingLevel::Off;
     frame(&mut app, &[(Hover, 700., 0., false)], &[]);
     frame(&mut app, &[(Down, 700., 0.1, false)], &[]);
     let batch = [(Move, 720., 0.4, false), (Move, 740., 0.9, false)];
@@ -438,6 +445,22 @@ fn pen_pressure_eraser_and_palm() {
 
     let sharp = &app.views[&0].surface;
     assert_eq!(sharp.scale, app.zoom * ppp as f32, "150% display");
+
+    // The fountain pen writes ink of a pen, with the width of its nib as the pressure.
+    app.tool = ActiveTool::Fountain;
+    for (pressure, widths) in [(true, 0.3..0.45), (false, 0.5..0.51)] {
+        app.pressure = pressure;
+        frame(&mut app, &[(Down, 700., 0.5, false)], &[]);
+        frame(&mut app, &[(Move, 740., 0.5, false)], &[]);
+        frame(&mut app, &[(Up, 750., 0., false)], &[]);
+        let ink = app.current_page_mut().items.pop().unwrap();
+        let Item::Stroke { tool, points, .. } = &*ink else {
+            panic!("expected a stroke");
+        };
+        assert_eq!(*tool, InkTool::Pen);
+        assert!(points.iter().all(|p| widths.contains(&p.p)), "{points:?}");
+    }
+    (app.tool, app.pressure) = (ActiveTool::Pen, true);
 
     // A palm resting next to the pen draws nothing.
     use TouchPhase::{End, Move as Slide, Start};
@@ -600,6 +623,7 @@ fn two_fingers_move_and_zoom_the_page_and_a_palm_does_not() {
         eraser_tip: false,
         button: Button::Main,
         time_ms: 0.,
+        pen_ms: None,
     };
     frame(&mut app, 0.016, both(Start, (800., 500.), (900., 500.)));
     app.pen_queue.lock().unwrap().push(pen(PointerPhase::Hover));

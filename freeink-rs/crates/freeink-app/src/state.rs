@@ -64,6 +64,7 @@ pub const PALETTE: &[&str] = &[
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum ActiveTool {
     Pen,
+    Fountain,
     Pencil,
     Highlighter,
     ObjectEraser,
@@ -84,6 +85,7 @@ impl ActiveTool {
     pub fn name(self) -> &'static str {
         match self {
             Self::Pen => "Pen",
+            Self::Fountain => "Fountain pen",
             Self::Pencil => "Pencil",
             Self::Highlighter => "Highlighter",
             Self::ObjectEraser => "Stroke eraser",
@@ -260,7 +262,7 @@ pub struct FreeInkApp {
     pub font: String,
     pub fonts: crate::ui::fonts::FontList,
     /// What each tool goes back to: pen and shapes, pencil, highlighter, text.
-    pub inks: [(String, f64); 4],
+    pub inks: [(String, f64); 5],
     /// The one `color` and `width` belong to.
     pub ink: usize,
     pub eraser_width: f64,
@@ -319,6 +321,8 @@ pub struct FreeInkApp {
     pub marked: HashSet<String>,
     pub live_stroke: Option<LiveStrokeBuffer>,
     pub live_tool: InkTool,
+    /// Where its line ends, on the page.
+    pub ink_tip: Vec2,
     pub live_erase_pts: Vec<MaskPoint>,
     pub live_shape: Option<((f64, f64), (f64, f64))>,
     pub live_lasso: Vec<(f64, f64)>,
@@ -693,6 +697,7 @@ impl FreeInkApp {
             marked: HashSet::new(),
             live_stroke: None,
             live_tool: InkTool::Pen,
+            ink_tip: Vec2::ZERO,
             live_erase_pts: Vec::new(),
             live_shape: None,
             marking: None,

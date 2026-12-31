@@ -23,10 +23,11 @@ pub enum Shortcut {
     Ruler,
     Dashes,
     Overview,
+    Fountain,
 }
 
 /// With their names for `tr`, in the order of `Letters`.
-pub const SHORTCUTS: [(Shortcut, &str); 11] = [
+pub const SHORTCUTS: [(Shortcut, &str); 12] = [
     (Shortcut::Pen, "Pen"),
     (Shortcut::Pencil, "Pencil"),
     (Shortcut::Highlighter, "Highlighter"),
@@ -38,6 +39,7 @@ pub const SHORTCUTS: [(Shortcut, &str); 11] = [
     (Shortcut::Ruler, "Ruler"),
     (Shortcut::Dashes, "Dashed line"),
     (Shortcut::Overview, "Show all pages"),
+    (Shortcut::Fountain, "Fountain pen"),
 ];
 
 /// The letter of each shortcut, all different.
@@ -46,7 +48,7 @@ pub struct Letters([char; SHORTCUTS.len()]);
 
 impl Default for Letters {
     fn default() -> Self {
-        Self(['P', 'K', 'H', 'E', 'L', 'S', 'T', 'V', 'R', 'D', 'G'])
+        Self(['P', 'K', 'H', 'E', 'L', 'S', 'T', 'V', 'R', 'D', 'G', 'F'])
     }
 }
 
@@ -252,6 +254,8 @@ impl FreeInkApp {
             self.resize_tool(1.0);
         } else if let Some(color) = COLOR_KEYS.iter().position(|key| i.key_pressed(*key)) {
             self.pick_color(PALETTE[color]);
+        } else if pressed(Shortcut::Fountain) {
+            self.tool = ActiveTool::Fountain;
         } else if pressed(Shortcut::Pencil) {
             self.tool = ActiveTool::Pencil;
         } else if pressed(Shortcut::Highlighter) {
@@ -490,7 +494,7 @@ mod tests {
         assert_eq!(help, "Hold K / L / Shift+K / Page");
         assert_eq!(Letters::read(&app.letters.write()), app.letters);
         // Two of the same, no letter and too few do no harm.
-        assert_eq!(Letters::read("XX?").write(), "KXHELSTVRDG");
+        assert_eq!(Letters::read("XX?").write(), "KXHELSTVRDGF");
         app.letters = Letters::default();
 
         // The keys that the buttons of a tablet send.

@@ -275,7 +275,7 @@ fn color_slider(ui: &mut Ui, value: &mut f32, max: f32, color: impl Fn(f32) -> C
 pub fn dash_button(app: &mut FreeInkApp, ui: &mut Ui) -> bool {
     let lines = matches!(
         app.tool,
-        ActiveTool::Pen | ActiveTool::Pencil | ActiveTool::Shape
+        ActiveTool::Pen | ActiveTool::Fountain | ActiveTool::Pencil | ActiveTool::Shape
     );
     let lines = lines || app.tool.is_lasso() && !app.selection.is_empty();
     if !lines || app.word.is_some() {

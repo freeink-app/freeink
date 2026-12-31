@@ -14,6 +14,8 @@ cosmic-text.workspace = true
 image.workspace = true
 hayro.workspace = true
 base64.workspace = true
+# cosmic-text brings it along, for the edges of its letters.
+zeno = "0.2.3"
 
 [dev-dependencies]
 serde_json.workspace = true

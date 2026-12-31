@@ -5,6 +5,25 @@ use super::{
 };
 use std::f64::consts::PI;
 
+/// The width of a pen at this pressure, compared with the width at half of it.
+pub(crate) fn pen_width(pressure: f64) -> f64 {
+    if pressure <= 0.5 {
+        0.22 + 0.78 * (pressure / 0.5).powf(0.8)
+    } else {
+        1.0 + 0.55 * ((pressure - 0.5) / 0.5).powf(0.9)
+    }
+}
+
+/// The other way round.
+pub(crate) fn pressure_for(width: f64) -> f64 {
+    let pressure = if width <= 1.0 {
+        0.5 * ((width - 0.22).max(0.0) / 0.78).powf(1.25)
+    } else {
+        0.5 + 0.5 * ((width - 1.0) / 0.55).powf(1.0 / 0.9)
+    };
+    clamp(pressure, 0.03, 1.0)
+}
+
 /// Expressive non-linear pressure + tilt width mapping anchored at p=0.5 -> 1.0x.
 pub fn width_at(points: &[RawSample], index: usize, style: &StrokeStyle) -> f64 {
     let pt = points[index];
@@ -25,13 +44,7 @@ pub fn width_at(points: &[RawSample], index: usize, style: &StrokeStyle) -> f64 
                 1.0 + 0.58 * ((pressure - 0.5) / 0.5).powf(0.9)
             }
         }
-        _ => {
-            if pressure <= 0.5 {
-                0.22 + 0.78 * (pressure / 0.5).powf(0.8)
-            } else {
-                1.0 + 0.55 * ((pressure - 0.5) / 0.5).powf(0.9)
-            }
-        }
+        _ => pen_width(pressure),
     };
     let tx = clamp(pt.tx.into(), -90.0, 90.0);
     let ty = clamp(pt.ty.into(), -90.0, 90.0);

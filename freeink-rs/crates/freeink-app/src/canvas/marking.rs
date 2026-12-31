@@ -230,6 +230,7 @@ mod tests {
                 eraser_tip: false,
                 button: freeink_input::Button::Main,
                 time_ms: i as f64 * 8.0,
+                pen_ms: None,
             });
         }
         app.finish_gesture(&egui::Context::default());

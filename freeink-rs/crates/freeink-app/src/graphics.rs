@@ -3,7 +3,7 @@
 //! ask for, and not a setting in the library, which opens after the window.
 
 use eframe::egui_wgpu::{WgpuSetup, WgpuSetupCreateNew};
-use eframe::wgpu::{Adapter, DeviceType, Surface};
+use eframe::wgpu::{Adapter, Backend, DeviceType, Surface};
 use std::path::Path;
 use std::sync::Arc;
 
@@ -24,19 +24,29 @@ pub fn use_card(data_dir: &Path, on: bool) -> std::io::Result<()> {
 
 pub fn setup(card: bool) -> WgpuSetup {
     let mut setup = WgpuSetupCreateNew::default(); // the fastest card
-    if !card {
-        setup.native_adapter_selector = Some(Arc::new(without_card));
+    if cfg!(windows) || !card {
+        let choose = move |all: &[Adapter], surface: Option<&Surface<'_>>| {
+            let fits = |a: &&Adapter| surface.is_none_or(|surface| a.is_surface_supported(surface));
+            let best = all.iter().filter(fits).min_by_key(|a| {
+                let info = a.get_info();
+                rank(card, info.device_type, info.backend)
+            });
+            best.cloned()
+                .ok_or_else(|| "nothing can draw the window".into())
+        };
+        setup.native_adapter_selector = Some(Arc::new(choose));
     }
     setup.into()
 }
 
-/// Windows always has a driver that needs no card. Without one, a card is better than no window.
-fn without_card(all: &[Adapter], surface: Option<&Surface<'_>>) -> Result<Adapter, String> {
-    let fits = |a: &&Adapter| surface.is_none_or(|surface| a.is_surface_supported(surface));
-    let is_card = |a: &&Adapter| a.get_info().device_type != DeviceType::Cpu;
-    let best = all.iter().filter(fits).min_by_key(is_card);
-    best.cloned()
-        .ok_or_else(|| "nothing can draw the window".into())
+/// The lowest is the best, and the first of those that are the same. Windows always has a driver
+/// that needs no card. Without one, a card is better than no window, and the other way round.
+///
+/// Direct3D 12 tells exactly when the screen takes a frame, so ink waits for one frame at most,
+/// which Vulkan does not promise on Windows. It lists the card with the main screen first: on a
+/// laptop with two of them, frames of the other one are copied, and that takes longer.
+fn rank(card: bool, kind: DeviceType, by: Backend) -> (bool, bool) {
+    ((kind != DeviceType::Cpu) != card, by != Backend::Dx12)
 }
 
 #[cfg(test)]
@@ -94,6 +104,27 @@ mod tests {
     }
 
     #[test]
+    fn windows_draws_with_direct3d_on_the_card_of_the_screen() {
+        use DeviceType::{Cpu, DiscreteGpu, IntegratedGpu};
+        let laptop = [
+            (DiscreteGpu, Backend::Vulkan),
+            (IntegratedGpu, Backend::Vulkan),
+            (Cpu, Backend::Dx12),
+            (IntegratedGpu, Backend::Dx12),
+            (DiscreteGpu, Backend::Dx12),
+        ];
+        let best = |card, all: &[(DeviceType, Backend)]| {
+            let best = all.iter().min_by_key(|(kind, by)| rank(card, *kind, *by));
+            *best.unwrap()
+        };
+        assert_eq!(best(true, &laptop), (IntegratedGpu, Backend::Dx12));
+        assert_eq!(best(false, &laptop), (Cpu, Backend::Dx12));
+        // An old card without Direct3D 12, and none at all.
+        assert_eq!(best(true, &laptop[..3]), (DiscreteGpu, Backend::Vulkan));
+        assert_eq!(best(true, &laptop[2..3]), (Cpu, Backend::Dx12));
+    }
+
+    #[test]
     fn the_window_can_do_without_the_graphics_card() {
         let dir = std::env::temp_dir().join(format!("freeink-graphics-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
@@ -108,7 +139,9 @@ mod tests {
         {
             use eframe::wgpu::{Backends, Instance};
             let all = Instance::default().enumerate_adapters(Backends::all());
-            let chosen = without_card(&all, None).unwrap().get_info();
+            let info = all.iter().map(Adapter::get_info);
+            let chosen = info.min_by_key(|a| rank(false, a.device_type, a.backend));
+            let chosen = chosen.unwrap();
             assert_eq!(chosen.device_type, DeviceType::Cpu, "{chosen:?}");
         }
     }

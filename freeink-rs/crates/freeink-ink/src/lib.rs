@@ -9,11 +9,15 @@
 
 use serde::{Deserialize, Serialize};
 
+mod nib;
 mod ribbon;
 mod smooth;
+mod steady;
 
+pub use nib::fountain;
 pub use ribbon::width_at;
 pub use smooth::{append_sample, detect_corners, smooth_points};
+pub use steady::steady;
 
 use ribbon::{apply_taper, build_ribbons, subdivide_spline};
 pub use ribbon::{arc_curves, dashes};
@@ -58,6 +62,15 @@ pub(crate) struct SmoothingPreset {
 }
 
 impl SmoothingLevel {
+    /// How far new ink may go away from the pen, in points of the screen, see `steady`.
+    pub const fn reach(self) -> f64 {
+        match self {
+            SmoothingLevel::Off => 0.0,
+            SmoothingLevel::Natural => 0.7,
+            SmoothingLevel::Smooth => 1.1,
+        }
+    }
+
     pub(crate) const fn preset(self) -> SmoothingPreset {
         match self {
             SmoothingLevel::Off => SmoothingPreset {
@@ -213,10 +226,23 @@ pub struct StrokeOutline {
     pub ribbons: Vec<Ribbon>,
 }
 
+/// Whether the way through three points has a corner of more than 40 degrees at the second one.
+fn turns(points: &[RawSample]) -> bool {
+    let (ax, ay) = (points[1].x - points[0].x, points[1].y - points[0].y);
+    let (bx, by) = (points[2].x - points[1].x, points[2].y - points[1].y);
+    ax * bx + ay * by < 0.76 * dist(ax, ay) * dist(bx, by)
+}
+
 /// The points a stroke is drawn through and which of them are corners.
 fn knots(raw: &[RawSample], style: &StrokeStyle) -> (Vec<RawSample>, Vec<bool>) {
     let smoothed = smooth_points(raw, style.smoothing);
-    let corners = detect_corners(&smoothed);
+    let mut corners = detect_corners(&smoothed);
+    if style.smoothing == SmoothingLevel::Off {
+        // What is smooth already has no corner where a small letter bends from point to point.
+        for (points, corner) in smoothed.windows(3).zip(&mut corners[1..]) {
+            *corner &= turns(points);
+        }
+    }
     simplify_knots(smoothed, corners, style.smoothing.preset().rdp)
 }
 

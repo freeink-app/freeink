@@ -39,8 +39,7 @@ pub(crate) fn strokes_together(items: &[&Arc<Item>], scale: f32, page: (u32, u32
     }
 }
 
-/// Draws `strokes_together` in their order, on these rows of the page and no others. The edges of a
-/// few curves differ by a shade from strokes that are drawn one by one.
+/// Draws `strokes_together` in their order, on these rows of the page and no others.
 pub(crate) fn draw_strokes(
     pixmap: &mut Pixmap,
     strokes: &[&Arc<Item>],

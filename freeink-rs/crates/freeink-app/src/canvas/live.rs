@@ -29,10 +29,13 @@ impl FreeInkApp {
             let style = StrokeStyle {
                 tool: self.live_tool,
                 width: self.width,
-                smoothing: self.smoothing,
+                smoothing: SmoothingLevel::Off, // the points are the smooth line already
                 dashed: self.dashes() && self.live_tool != InkTool::Highlighter,
                 ..StrokeStyle::default()
             };
+            if let Some(tip) = pts.last() {
+                self.ink_tip = Vec2::new(tip.x as f32, tip.y as f32);
+            }
             let tpl = self.current_page().template;
             if let Some(view) = self.views.get_mut(&self.current_page_idx) {
                 if let Some(rect) = view.surface_mut().paint_wet(&pts, style, &self.color, tpl) {

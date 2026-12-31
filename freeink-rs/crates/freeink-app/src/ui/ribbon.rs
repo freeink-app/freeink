@@ -6,16 +6,24 @@ use crate::ui::{bar, chevron, divider, motion, muted};
 use egui::{vec2, Align2, Button, Color32, FontId, Pos2, RichText, Stroke, Ui};
 use freeink_core::{tr, Figure, Language, ShapeKind};
 
+/// The letters of the names below the tools.
+const NAME: FontId = FontId::proportional(12.);
+/// What the colors and the width need beside them, and the text of a Word file.
+const INK_PAGE: f32 = 465.;
+const INK_WORD: f32 = 805.;
+
 pub fn draw_ribbon(app: &mut FreeInkApp, ctx: &egui::Context) {
     // The row for the text of a Word file is longer. All tools keep one height, or the page would
     // jump.
-    let (one_row, names) = match app.word {
-        Some(_) => (1115., 1450.),
-        None => (880., 1150.),
+    let (one_row, ink) = match app.word {
+        Some(_) => (1155., INK_WORD),
+        None => (920., INK_PAGE),
     };
     let width = ctx.available_rect().width();
     let stacked = width < one_row;
-    let labels = width >= names;
+    // Each computer has its own letters, and each language its own names.
+    let names = all_tools(app).map(|(_, name, _)| name_width(ctx, app.t(name)) + 4.);
+    let labels = width >= names.iter().sum::<f32>() + ink;
     let height = if stacked {
         98.
     } else if labels {
@@ -58,15 +66,15 @@ pub fn draw_ribbon(app: &mut FreeInkApp, ctx: &egui::Context) {
 /// All tools in the bar at the top. The colors and the width are beside them if that fits into
 /// `room`, or else below a button that shows the color. Without `most`, only some tools are there.
 pub fn compact_tools(app: &mut FreeInkApp, ui: &mut Ui, room: f32, most: f32) {
-    const TOOLS: f32 = 9. * 42.;
+    const TOOLS: f32 = 10. * 42.;
     const INK: f32 = 480.;
     let whole = room >= TOOLS + INK;
     let few = most < TOOLS + 42.;
     let width = match (whole, few) {
         (true, _) => TOOLS + INK,
         (_, false) => TOOLS + 42.,
-        _ if most < 5. * 42. + 42. => return, // the window is very small
-        _ => 6. * 42.,
+        _ if most < 6. * 42. + 42. => return, // the window is very small
+        _ => 7. * 42.,
     };
     let row = egui::Layout::left_to_right(egui::Align::Center);
     ui.allocate_ui_with_layout(vec2(width, ui.available_height()), row, |ui| {
@@ -102,6 +110,29 @@ fn note(ui: &mut Ui, text: String) {
     });
 }
 
+/// The name and the shortcut of each tool. The ruler can be on beside the others.
+fn all_tools(app: &FreeInkApp) -> [(Option<ActiveTool>, &'static str, Shortcut); 10] {
+    use ActiveTool::*;
+    [
+        (Some(Pen), "Pen", Shortcut::Pen),
+        (Some(Fountain), "Fountain pen", Shortcut::Fountain),
+        (Some(Pencil), "Pencil", Shortcut::Pencil),
+        (Some(Highlighter), "Highlighter", Shortcut::Highlighter),
+        (Some(app.last_eraser), "Eraser", Shortcut::Eraser),
+        (Some(app.last_lasso), "Lasso", Shortcut::Lasso),
+        (Some(Shape), "Shapes", Shortcut::Shapes),
+        (Some(Text), "Text", Shortcut::Text),
+        (Some(Hand), "Pan", Shortcut::Pan),
+        (None, "Ruler", Shortcut::Ruler),
+    ]
+}
+
+/// The width of a button with this name below its picture.
+fn name_width(ctx: &egui::Context, name: String) -> f32 {
+    let name = ctx.fonts(|f| f.layout_no_wrap(name, NAME, Color32::WHITE));
+    (name.size().x + 10.).max(50.)
+}
+
 /// The tools. `quick` is for the button that floats over the page: only those to write with.
 pub fn tools(app: &mut FreeInkApp, ui: &mut Ui, labels: bool, quick: bool) {
     use ActiveTool::*;
@@ -110,31 +141,16 @@ pub fn tools(app: &mut FreeInkApp, ui: &mut Ui, labels: bool, quick: bool) {
     ui.spacing_mut().item_spacing.x = 4.;
     ui.visuals_mut().widgets.inactive.weak_bg_fill = Color32::TRANSPARENT;
     let height = if labels { 58. } else { 38. };
-    let font = FontId::proportional(12.);
     let below = ui.painter().add(egui::Shape::Noop);
     let mut first = None;
-    for (tool, name, shortcut) in [
-        (Some(Pen), "Pen", Shortcut::Pen),
-        (Some(Pencil), "Pencil", Shortcut::Pencil),
-        (Some(Highlighter), "Highlighter", Shortcut::Highlighter),
-        (Some(eraser), "Eraser", Shortcut::Eraser),
-        (Some(lasso), "Lasso", Shortcut::Lasso),
-        (Some(Shape), "Shapes", Shortcut::Shapes),
-        (Some(Text), "Text", Shortcut::Text),
-        (Some(Hand), "Pan", Shortcut::Pan),
-        (None, "Ruler", Shortcut::Ruler),
-    ] {
+    for (tool, name, shortcut) in all_tools(app) {
         if quick && matches!(tool, None | Some(Shape | Text | Hand)) {
             continue;
         }
         let shortcut = app.letters.get(shortcut);
         let label = app.t(name);
         let width = if labels {
-            let size = ui
-                .painter()
-                .layout_no_wrap(label.clone(), font.clone(), Color32::WHITE)
-                .size();
-            (size.x + 16.).max(55.)
+            name_width(ui.ctx(), label.clone())
         } else {
             38.
         };
@@ -168,7 +184,7 @@ pub fn tools(app: &mut FreeInkApp, ui: &mut Ui, labels: bool, quick: bool) {
                 })
                 .response
             }
-            Some(Pen | Pencil) if tool == Some(app.tool) && app.word.is_none() => {
+            Some(Pen | Fountain | Pencil) if tool == Some(app.tool) && app.word.is_none() => {
                 egui::menu::menu_custom_button(ui, button, |ui| {
                     crate::ui::roomy_menu(ui);
                     line_kinds(app, ui);
@@ -259,7 +275,7 @@ pub fn tools(app: &mut FreeInkApp, ui: &mut Ui, labels: bool, quick: bool) {
                 center + vec2(0., 14.),
                 Align2::CENTER_CENTER,
                 &label,
-                font.clone(),
+                NAME,
                 color,
             );
         }
@@ -272,7 +288,8 @@ pub fn tools(app: &mut FreeInkApp, ui: &mut Ui, labels: bool, quick: bool) {
             SquareLasso,
         ];
         // On a small button it would lie on the pen, and there the dashes are beside the width.
-        let has_lines = labels && matches!(tool, Some(Pen | Pencil)) && app.word.is_none();
+        let has_lines =
+            labels && matches!(tool, Some(Pen | Fountain | Pencil)) && app.word.is_none();
         if has_lines || tool.is_some_and(|tool| menus.contains(&tool)) {
             let x = if labels {
                 center.x + 21.
@@ -363,6 +380,20 @@ pub fn tool_icon(p: &egui::Painter, origin: Pos2, tool: Option<ActiveTool>, colo
             ]);
             line(&[[14, 5], [17, 2], [22, 7], [19, 10]]);
             p.circle_stroke(origin + vec2(11., 13.), 2., stroke);
+        }
+        // A nib that points down, with its slit.
+        Some(Fountain) => {
+            line(&[
+                [12, 22],
+                [6, 13],
+                [8, 6],
+                [16, 6],
+                [18, 13],
+                [12, 22],
+                [12, 14],
+            ]);
+            line(&[[8, 2], [16, 2]]);
+            p.circle_stroke(origin + vec2(12., 12.), 1.8, stroke);
         }
         Some(Pencil) => {
             line(&[[3, 21], [4, 16], [17, 3], [21, 7], [8, 20], [3, 21]]);
