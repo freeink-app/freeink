@@ -296,6 +296,8 @@ pub struct FreeInkApp {
     layout: std::cell::OnceCell<pages::PageLayout>,
     pub page_turn: Option<PageTurn>,
     pub glide: pages::Glide,
+    /// How much further a notch of the wheel goes than the 40 points of egui.
+    pub notch: f32,
     pub beat: crate::ui::motion::Beat,
     /// All pages at once instead of the page area.
     pub overview: Option<overview::Overview>,
@@ -470,6 +472,22 @@ impl FreeInkApp {
             }
         }
         app
+    }
+
+    /// The wheel follows the settings of Windows, also when they change while the app runs.
+    #[cfg(windows)]
+    pub fn read_wheel(&mut self, input: &egui::RawInput) {
+        use windows::Win32::UI::WindowsAndMessaging::*;
+        let is_wheel = |event: &egui::Event| matches!(event, egui::Event::MouseWheel { .. });
+        if !input.events.iter().any(is_wheel) {
+            return;
+        }
+        let mut lines = 3_u32;
+        let place = Some((&raw mut lines).cast());
+        let flags = SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS(0);
+        // SAFETY: this question writes one number.
+        let asked = unsafe { SystemParametersInfoW(SPI_GETWHEELSCROLLLINES, 0, place, flags) };
+        self.set_wheel_lines(asked.map_or(3, |()| lines));
     }
 
     /// Fingers on a touchpad come to egui as they do on a Mac: as points, not as steps of a wheel.
@@ -660,6 +678,7 @@ impl FreeInkApp {
             layout: Default::default(),
             page_turn: None,
             glide: Default::default(),
+            notch: 1.,
             beat: Default::default(),
             overview: None,
             pulled: 0.,

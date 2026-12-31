@@ -1521,6 +1521,66 @@ fn every_notch_of_the_wheel_moves_the_page_the_same_way() {
 }
 
 #[test]
+fn a_notch_of_the_wheel_goes_as_far_as_windows_says() {
+    let ctx = egui::Context::default();
+    let mut app = app();
+    let mut note = Note::new("n".into(), "wheel", PageTemplate::Ruled, 1);
+    note.pages.resize(10, Page::new(PageTemplate::Ruled));
+    app.add_note(note);
+    crate::ui::configure(&ctx, &app.resources);
+    let mut time = 0.;
+    // How far the page is after a step of the wheel and half a second.
+    let mut turn = |app: &mut FreeInkApp, step: f32| {
+        let before = app.pan.y;
+        for frame in 0..30 {
+            time += 1. / 60.;
+            let mut events = vec![egui::Event::PointerMoved(Pos2::new(720., 500.))];
+            events.extend((frame == 1).then_some(egui::Event::MouseWheel {
+                unit: egui::MouseWheelUnit::Line,
+                delta: Vec2::new(0., step),
+                modifiers: Default::default(),
+            }));
+            let input = egui::RawInput {
+                time: Some(time),
+                screen_rect: Some(Rect::from_min_size(Pos2::ZERO, Vec2::new(1420., 920.))),
+                events,
+                ..Default::default()
+            };
+            let _ = ctx.run(input, |ctx| {
+                draw_canvas(app, ctx);
+            });
+        }
+        before - app.pan.y
+    };
+    turn(&mut app, 0.);
+    let page = app.view_size.y * 0.9;
+    for (lines, way) in [(3, 100.), (1, 33.33), (6, 200.), (u32::MAX, page)] {
+        app.set_wheel_lines(lines);
+        let gone = turn(&mut app, -1.);
+        assert!((gone - way).abs() < 0.1, "{lines} lines went {gone}");
+    }
+    // A touchpad reports parts of a notch, and the page stays with the fingers.
+    app.set_wheel_lines(3);
+    if !cfg!(target_os = "macos") {
+        let gone = turn(&mut app, -0.5);
+        assert!((gone - 20.).abs() < 0.1, "the touchpad went {gone}");
+    }
+    // It still takes three notches past the end to get another page.
+    app.go_to_page(0);
+    app.current_note_mut().pages.truncate(1);
+    app.rebuild_all_pages();
+    app.text_edit = typing(None, "not empty");
+    app.commit_text_edit();
+    app.pan.y = -1e6;
+    turn(&mut app, 0.);
+    for (notch, pages) in [(1, 1), (2, 1), (3, 2)] {
+        turn(&mut app, -1.);
+        // The last bit of a glide may be left out.
+        assert_eq!(app.current_note().pages.len(), pages, "notch {notch}");
+    }
+}
+
+#[test]
 fn wheel_moves_the_page_evenly_and_both_edges_of_the_gap_together() {
     use egui::{pos2, vec2, Event, MouseWheelUnit, RawInput, Shape, ViewportId};
     // The first two put the next sheet half a pixel away from a whole pixel. Their wheel turns every

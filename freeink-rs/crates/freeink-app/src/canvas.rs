@@ -96,6 +96,10 @@ fn draw_canvas(app: &mut FreeInkApp, ctx: &egui::Context) -> bool {
             let own_hand = app.own_tool == Some(ActiveTool::Hand);
             let grabs = panning || own_hand && ctx.input(|i| i.pointer.any_down());
             let held = zoom != 1. || ctx.input(|i| i.pointer.any_down()) || app.drawing.is_some();
+            // A notch goes as far as in other programs. Whatever follows the fingers does not.
+            let is_wheel = !(held || way || part || app.glide.parts);
+            let notch = if is_wheel { app.notch } else { 1. };
+            scroll *= notch;
             let time = app.beat.even(ctx.input(|i| i.unstable_dt));
             app.move_page_turn(ctx, time, held || scroll != Vec2::ZERO);
             let before = (app.pan, app.zoom);
@@ -122,7 +126,7 @@ fn draw_canvas(app: &mut FreeInkApp, ctx: &egui::Context) -> bool {
             app.clamp_pan();
             app.glide.pan = app.pan;
             if before.1 == app.zoom && wanted != before.0.y {
-                app.pull_past_end(app.pan.y.min(before.0.y) - wanted);
+                app.pull_past_end((app.pan.y.min(before.0.y) - wanted) / notch);
             }
             // The current page follows scrolling, but never while something is in progress on it.
             if moved && app.drawing.is_none() && app.text_edit.is_none() {
