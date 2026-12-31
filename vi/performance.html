@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8f9ff">
+  <meta name="color-scheme" content="light">
+  <meta name="description" content="So sánh các phiên bản FreeInk từ đầu đến nay trên cùng một máy: tốc độ mở ứng dụng, viết, tẩy, thư viện, PDF và Word.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="FreeInk">
+  <meta property="og:title" content="FreeInk nhanh cỡ nào? So sánh mọi phiên bản">
+  <meta property="og:description" content="So sánh các phiên bản FreeInk từ đầu đến nay trên cùng một máy: tốc độ mở ứng dụng, viết, tẩy, thư viện, PDF và Word.">
+  <meta property="og:url" content="https://freeink.huythedev.com/vi/performance.html">
+  <meta property="og:image" content="https://freeink.huythedev.com/assets/freeink-editor-vi.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="https://freeink.huythedev.com/vi/performance.html">
+  <link rel="alternate" hreflang="en" href="https://freeink.huythedev.com/performance.html">
+  <link rel="alternate" hreflang="vi" href="https://freeink.huythedev.com/vi/performance.html">
+  <link rel="alternate" hreflang="x-default" href="https://freeink.huythedev.com/performance.html">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../styles.css?v=12">
+  <title>FreeInk nhanh cỡ nào? So sánh mọi phiên bản</title>
+  <script src="../main.js?v=15" defer></script>
+  <script src="../performance.js?v=5" defer></script>
+  <link rel="preload" href="../performance.json" as="fetch" crossorigin>
+</head>
+<body id="top" class="docs performance">
+  <a class="skip-link" href="#main">Bỏ qua đến nội dung chính</a>
+  <div class="top-glow" aria-hidden="true"></div>
+  <header class="site-header">
+    <nav class="nav-shell wrap" aria-label="Điều hướng chính">
+      <a class="brand" href="./" aria-label="Trang chủ FreeInk">
+        <img class="brand-symbol" src="../assets/favicon.svg" alt="">
+        <span>Free<span class="brand-accent">Ink</span><span class="brand-period">.</span></span>
+      </a>
+      <button type="button" class="menu-toggle" aria-label="Mở menu" aria-expanded="false" aria-controls="nav-content"><span></span><span></span><span></span></button>
+      <div class="nav-links" id="nav-content">
+        <a href="features.html">Tính năng</a>
+        <a href="guide.html">Hướng dẫn</a>
+        <a href="report.html">Hỗ trợ</a>
+        <a href="upgrade.html">Cập nhật</a>
+        <div class="language-picker" role="group" aria-label="Ngôn ngữ"><a class="lang-btn" href="../performance.html" hreflang="en" lang="en" aria-label="English">EN</a><span aria-hidden="true">/</span><a class="lang-btn is-active" href="performance.html" aria-current="true" hreflang="vi" lang="vi" aria-label="Tiếng Việt">VI</a></div>
+        <a href="./#download" class="nav-download"><span>Tải FreeInk</span> <span aria-hidden="true">↗</span></a>
+      </div>
+    </nav>
+  </header>
+
+  <main id="main" class="wrap reading">
+    <div class="intro">
+      <h1><span>Nhanh hơn bao nhiêu?</span></h1>
+      <p>Sáu thao tác bạn dùng nhiều nhất, so sánh giữa bản cũ và hiện tại. Mỗi ô tượng trưng cho một khoảng chờ—càng ít ô càng nhanh.</p>
+    </div>
+    <div class="races" data-races="pen_move:400 erase_strokes:400 undo:400 scroll_p95:400 open_page:400 start:200"></div>
+    <p class="races-note"><span data-versions></span> <span>Để dễ hình dung: một cái chớp mắt mất khoảng 0,1 đến 0,4 giây.</span></p>
+    <div class="columns">
+      <nav class="contents" aria-label="Trong trang này">
+        <strong>Trong trang này</strong>
+        <a href="#start">Qua từng phiên bản</a>
+        <a href="#growth">Ghi chú dài có chậm không?</a>
+        <a href="#why">Vì sao nhanh hơn</a>
+        <a href="#slower">Điểm còn hạn chế</a>
+        <a href="#all">Toàn bộ số liệu</a>
+      </nav>
+      <div class="entries">
+        <section id="start" class="lesson">
+          <div class="number">01</div>
+          <h2><span>Qua từng phiên bản</span></h2>
+          <p>Mỗi thanh ứng với một phiên bản, bản cũ nhất ở trên cùng. Chọn thao tác bạn muốn xem.</p>
+          <figure class="chart" data-bars="start:200 open_page:400 scroll_p95:400 erase_strokes:400 undo:400 pdf_open:15 pages_save:200 ink_export:50 memory:200" data-plain></figure>
+        </section>
+        <section id="growth" class="lesson">
+          <div class="number">02</div>
+          <h2><span>Ghi chú dài có bị chậm không?</span></h2>
+          <p>Đường dốc lên nghĩa là càng viết nhiều càng chậm. Đường nằm ngang nghĩa là ghi chú dài vẫn nhanh ngang ghi chú ngắn.</p>
+          <figure class="chart" data-growth="pages_save notes_open undo" data-plain></figure>
+        </section>
+        <section id="why" class="lesson">
+          <div class="number">03</div>
+          <h2><span>Vì sao nhanh hơn</span></h2>
+          <dl class="gains">
+            <div><dt>Không còn gánh cả trình duyệt bên trong</dt><dd>Bản cũ thực chất là một trang web chạy kèm trình duyệt riêng. Bản mới là ứng dụng gốc (native), nên gọn nhẹ và mở nhanh hơn hẳn.</dd></div>
+            <div><dt>Chỉ lưu đúng trang bạn vừa sửa</dt><dd>Trước đây, chỉ cần viết thêm một nét là ứng dụng phải lưu lại cả cuốn sổ.</dd></div>
+            <div><dt>Chỉ mở ghi chú đang xem</dt><dd>Các ghi chú khác nằm yên trên ổ đĩa cho đến khi bạn mở tới.</dd></div>
+            <div><dt>Tận dụng hết sức mạnh của CPU</dt><dd>Máy tính có nhiều nhân xử lý. FreeInk chia việc ra chạy song song thay vì dồn hết vào một nhân.</dd></div>
+          </dl>
+        </section>
+        <section id="slower" class="lesson">
+          <div class="number">04</div>
+          <h2><span>Điểm còn hạn chế</span></h2>
+          <ul>
+            <li>Tẩy từng phần trên trang rất dày nét chậm hơn bản cũ khoảng hai lần, nhưng vẫn chỉ mất tầm 0,01 giây.</li>
+            <li>Khi có rất nhiều ghi chú, dung lượng lưu trên ổ đĩa lớn hơn.</li>
+            <li>Từ bản 1.7.0, file cài đặt nặng hơn do có thêm trình sửa file Word.</li>
+            <li>Mọi số liệu hiện được đo trên máy Mac. Máy Windows sẽ có kết quả khác và hiện chưa đo.</li>
+          </ul>
+        </section>
+        <section id="all" class="lesson">
+          <div class="number">05</div>
+          <h2><span>Toàn bộ số liệu</span></h2>
+          <p>Dành cho ai thích xem chi tiết: so sánh hai phiên bản bất kỳ, đầy đủ các bài đo và cách thực hiện.</p>
+          <details class="all-numbers">
+            <summary>Mở toàn bộ số liệu</summary>
+            <section id="compare" class="lesson">
+              <h2><span>So sánh hai phiên bản</span></h2>
+              <p>Chọn hai phiên bản bất kỳ đã được đo. Thời gian tính trọn đến khi hình mới hiển thị xong, không chỉ lúc ứng dụng bắt đầu phản hồi.</p>
+              <div class="chart" data-compare></div>
+            </section>
+            <section id="opening" class="lesson">
+              <h2><span>Mở ứng dụng và RAM</span></h2>
+              <p>Ứng dụng mở cùng một ghi chú 1 hoặc 200 trang (mỗi trang 250 nét). Lượng RAM sử dụng tính cả mọi tiến trình của FreeInk, đo 4 giây sau khi mở.</p>
+              <figure class="chart" data-bars="start memory memory_peak idle_cpu" data-size="200"></figure>
+            </section>
+            <section id="writing" class="lesson">
+              <h2><span>Viết và chỉnh sửa</span></h2>
+              <p>Thử thao tác viết, tẩy và khoanh chọn trên trang đã có sẵn 100, 400 hoặc 1.600 nét. Màn hình 60 Hz chỉ có 16,7 ms để vẽ mỗi khung hình.</p>
+              <figure class="chart" data-bars="pen_move_p95 pen_up erase_strokes erase_parts undo redo lasso_select lasso_move lasso_drop open_page" data-size="400"></figure>
+            </section>
+            <section id="scrolling" class="lesson">
+              <h2><span>Cuộn, phóng to và FPS</span></h2>
+              <p>Ghi chú 12 trang, mỗi trang 400 nét. Số khung hình/giây (FPS) được đếm trên cửa sổ thật với màn hình 60 Hz (tối đa là 60 FPS).</p>
+              <figure class="chart" data-bars="scroll_p95 scroll_worst scroll_late zoom_sharp live_scroll_fps live_scroll_p99 live_write_fps live_write_p99" data-size="400"></figure>
+            </section>
+            <section id="library" class="lesson">
+              <h2><span>Thư viện, lưu và sao lưu</span></h2>
+              <p>Đo một ghi chú dài dần, sau đó là thư viện có nhiều ghi chú 4 trang. File sao lưu chứa hai ghi chú 50 trang. Để đo khả năng khôi phục, file thư viện được làm hỏng có chủ ý.</p>
+              <figure class="chart" data-bars="pages_open pages_save pages_size notes_open notes_save notes_size note_open backup restore daily_backup recovery" data-size="200"></figure>
+            </section>
+            <section id="files" class="lesson">
+              <h2><span>PDF và Word</span></h2>
+              <p>Gồm hai tài liệu 15 và 75 trang cùng một đề bài Word có bảng và ảnh. Sau khi viết thêm một nét, từng file PDF được xuất ra rồi kiểm tra lại phần chữ gốc.</p>
+              <figure class="chart" data-bars="pdf_open pdf_open_blocked pdf_scroll_p95 pdf_text pdf_export_short pdf_export_short_size ink_export ink_export_size word_open word_save" data-size="15"></figure>
+            </section>
+            <section id="growing" class="lesson">
+              <h2><span>Khi ghi chú lớn dần</span></h2>
+              <p>Đường càng phẳng càng tốt: ghi chú dài đến đâu, thời gian xử lý vẫn gần như không đổi. Di chuột vào biểu đồ hoặc dùng phím mũi tên để xem từng mốc.</p>
+              <figure class="chart" data-growth="pages_save notes_save pages_open notes_open undo lasso_drop open_page notes_size"></figure>
+            </section>
+            <section id="size" class="lesson">
+              <h2><span>Dung lượng tải và số gói phụ thuộc</span></h2>
+              <p>Dung lượng file cài đặt mà người dùng mới tải về qua từng bản phát hành.</p>
+              <figure class="chart" data-trend></figure>
+              <p>Mức giảm ở bản 1.2.0 là nhờ chuyển từ file chạy rời sang bộ cài được nén. Mức tăng ở bản 1.7.0 đến từ trình sửa Word cùng bộ phông chữ đi kèm. Số gói được đếm trong file khóa (lock file) của dự án, gồm cả gói cho mọi hệ điều hành và gói dùng lúc biên dịch.</p>
+            </section>
+            <section id="changes" class="lesson">
+              <h2><span>Những cải tiến chính</span></h2>
+              <dl class="gains">
+                <div><dt><span>Ứng dụng gốc thay cho trình duyệt</span> <span class="badge">1.1.0</span></dt><dd>FreeInk không còn phải kéo theo cả một trình duyệt riêng. Với ghi chú ngắn, lượng RAM giảm từ 270 MB xuống còn 88 MB.</dd></div>
+                <div><dt><span>Lưu riêng từng trang</span> <span class="badge">1.3.0</span></dt><dd>Trước đây viết thêm một nét là ghi lại toàn bộ ghi chú. Với sổ 200 trang, thời gian lưu giảm từ 365 ms xuống 6 ms.</dd></div>
+                <div><dt><span>Chỉ đọc ghi chú đang mở</span> <span class="badge">1.5.0</span></dt><dd>Ghi chú chưa mở nằm yên trên ổ đĩa, và nét viết chỉ tốn một nửa dung lượng. Thư viện 200 ghi chú mở trong 84 ms thay vì 782 ms.</dd></div>
+                <div><dt><span>Chỉ vẽ lại vùng bị tẩy</span> <span class="badge">1.5.2</span></dt><dd>Trước đây mỗi lần nhích tẩy là phải vẽ lại cả trang. Trên trang 1.600 nét, một nhịp tẩy chậm mất 203 ms ở bản 1.5.0 và chỉ 7,1 ms ở bản 1.7.0.</dd></div>
+                <div><dt><span>Vẽ sẵn trang kế tiếp trước khi cuộn tới</span> <span class="badge">1.9.0</span></dt><dd>FreeInk vẽ dần từng phần vào khoảng nghỉ giữa các khung hình. Khung hình chậm nhất khi cuộn giảm từ 46 ms xuống 4,1 ms. Hoàn tác cũng được tối ưu tương tự.</dd></div>
+                <div><dt><span>Gộp nét tẩy vẽ một lần</span> <span class="badge">1.12.0</span></dt><dd>Vết tẩy đi qua nhiều nét chỉ cần vẽ một lần rồi dùng lại. Nhấc tẩy từng phần trên trang 1.600 nét giảm từ 78 ms (1.10.0) xuống 50 ms.</dd></div>
+                <div><dt><span>Tất cả nhân CPU cùng vẽ trang dày nét</span> <span class="badge">1.12.1</span></dt><dd>Trước đây chỉ một nhân vẽ cả trang trong khi các nhân khác ngồi không. Giờ mỗi nhân xử lý vài hàng. Mở trang 1.600 nét giảm từ 212 ms xuống 70 ms; thả vùng chọn giảm từ 38 ms xuống 13,9 ms.</dd></div>
+                <div><dt><span>Đa nhân cho cả nét tẩy và xuất PDF</span> <span class="badge">1.12.2</span></dt><dd>Bút chì, bút đánh dấu và nét đã tẩy nay cũng được chia đều cho mọi nhân CPU. Nhấc tẩy từng phần trên trang 1.600 nét giảm từ 45 ms xuống 11 ms; xuất 50 trang viết tay ra PDF giảm từ 1,2 giây xuống 0,2 giây.</dd></div>
+                <div><dt><span>Nét viết tốn ít RAM hơn</span> <span class="badge">1.16.1</span></dt><dd>Mỗi điểm bút chỉ lưu những dữ liệu thật sự cần để vẽ lại nét. Ghi chú 200 trang giảm RAM từ 297 MB xuống 236 MB; lưu file .freeink 50 trang giảm từ 75 ms xuống 41 ms.</dd></div>
+                <div><dt><span>Khoanh chọn bỏ qua các nét ở xa</span> <span class="badge">1.16.3</span></dt><dd>FreeInk chỉ kiểm tra kỹ những nét nằm gần vùng khoanh. Khoanh chọn trên trang 1.600 nét giảm từ 8,6 ms xuống 1,3 ms; khôi phục ghi chú 200 trang từ bản sao lưu giảm từ 157 ms xuống 98 ms.</dd></div>
+                <div><dt><span>Trang dày nét hiện ra từng bước</span> <span class="badge">1.30.0</span></dt><dd>Khi cuộn nhanh hoặc phóng to, FreeInk vẽ trang dày nét làm nhiều lần, và giữ hình cũ tới khi hình mới xong. Cuộn nhanh trên trang 1.600 nét, hình chậm nhất mất 10 ms thay vì 45 ms. Làm nét lại sau khi phóng to mất 15 ms thay vì 36 ms.</dd></div>
+                <div><dt><span>Chuyển ghi chú không phải chờ đĩa</span> <span class="badge">1.30.2</span></dt><dd>FreeInk hiện ghi chú trước rồi mới ghi xuống đĩa. Chuyển sang ghi chú hoặc thẻ khác mất 1 ms thay vì 14 ms, đo riêng trên cùng máy này.</dd></div>
+                <div><dt><span>Chờ màn hình trước, đọc bút sau</span> <span class="badge">1.35.0</span></dt><dd>Trước đây FreeInk đọc vị trí bút rồi mới chờ tới lượt màn hình, nên hình vẽ ra đã cũ. Giờ app chờ trước. Từ lúc app nhận nét bút hoặc thao tác cuộn tới lúc hiện lên màn hình 60 Hz mất 32 ms thay vì 48 ms, đo riêng trên cùng máy này.</dd></div>
+                <div><dt><span>Đọc bút vào phút chót</span> <span class="badge">1.39.0</span></dt><dd>Hình vẽ xong sớm vẫn phải nằm đợi tới lượt màn hình, trong khi bút đã đi tiếp. Giờ app bắt đầu vẽ muộn hơn, vừa kịp lượt. Nét bút và thao tác cuộn hiện lên màn hình 60 Hz sau 25 ms thay vì 32 ms, đo riêng trên cùng máy này. Máy nào không kịp thì app tự thôi chờ.</dd></div>
+                <div><dt><span>Cuộn theo nhịp của màn hình</span> <span class="badge">1.39.1</span></dt><dd>Màn hình hiện hình đều đặn, còn app thì bắt đầu vẽ lúc sớm lúc trễ. Trước đây trang đi theo nhịp của app nên hơi rung, giờ nó đi theo nhịp của màn hình. Khi lăn chuột chậm trên màn hình 120 Hz, bước đi của trang trước đây bằng 19–185% mức trung bình, giờ là 63–125%, đo riêng trên cùng máy này.</dd></div>
+                <div><dt><span>Giữ nguyên trang PDF gốc</span> <span class="badge">PDF</span></dt><dd>Bản Electron cũ biến mỗi trang PDF thành một tấm ảnh. Từ 1.1.0, nét viết được đặt chồng lên trang gốc: chữ vẫn bôi đen sao chép được, và file xuất ra chỉ nặng 2 MB thay vì 7,4 MB.</dd></div>
+              </dl>
+            </section>
+            <section id="limits" class="lesson">
+              <h2><span>Phần chậm đi và phần còn thiếu</span></h2>
+              <ul>
+                <li>Mở trang rất dày nét chậm hơn bản 0.2.0: 27 ms so với 22 ms trên trang 1.600 nét. Bản cũ vẽ bằng GPU, còn bản Rust hiện vẽ bằng CPU.</li>
+                <li>Nhấc tẩy từng phần mất 12 ms trên trang 1.600 nét (bản 1.0.1 là 6,1 ms). Bản cũ chỉ phủ một lớp tẩy lên cả trang; bản mới gắn vết tẩy vào từng nét bị chạm, nên khi bạn di chuyển nét thì vết tẩy cũng đi theo.</li>
+                <li>Khi cuộn, nhóm 5% khung hình chậm nhất mất 5 ms (trước 1.9.0 là 0,15 ms) vì mỗi khung hình tranh thủ vẽ sẵn một phần trang kế tiếp thay vì để khựng cả cục.</li>
+                <li>Từ bản 1.39.0, 1% khung hình chậm nhất khi viết là khoảng 23 ms (bản 1.38.1 là 18,5 ms). Khi cuộn, bản 1.42.1 lại là 18,5 ms. Số này đo khoảng cách giữa hai lần bắt đầu vẽ, mà app giờ bắt đầu muộn hơn, lúc sớm lúc trễ một chút. Số khung hình mỗi giây vẫn là 60.</li>
+                <li>Trên Mac, bản 1.14.0 mở chậm hơn bản 1.13.0 khoảng 0,05 giây do macOS kiểm tra chữ ký ứng dụng mỗi lần khởi động.</li>
+                <li>Thư viện nhiều ghi chú tốn dung lượng ổ đĩa hơn bản 1.0.1 (112 MB so với 30 MB cho 200 ghi chú) vì trình duyệt ở bản cũ tự nén dữ liệu. Dữ liệu nét thử nghiệm lặp lại nhiều nên chữ viết thật sẽ nén ít hơn.</li>
+                <li>File cài đặt Windows tăng từ 10,7 MB (1.6.1) lên 19,8 MB (1.7.0) do thêm trình sửa Word và phông chữ đi kèm.</li>
+                <li>Bản 0.2.0 và 0.2.6 không mở được PDF do bộ đọc PDF cần trình duyệt mới hơn bản nhúng sẵn. Các bản tới 1.0.1 chỉ nhập tối đa 50 trang đầu nên bài đo 75 trang không có số liệu.</li>
+                <li>Trước bản 1.5.0, file Word chỉ được chép vào thành chữ và ảnh. Từ bản 1.7.0, bố cục gốc được giữ nguyên và sửa được trực tiếp—vì vậy hai mốc thời gian này không cùng bản chất công việc.</li>
+              </ul>
+              <p>Chưa đo: độ trễ của chính bảng vẽ và màn hình, mức tiêu thụ pin, và toàn bộ các bài đo trên Windows (máy Windows sẽ cho số liệu khác).</p>
+            </section>
+            <section id="method" class="lesson">
+              <h2><span>Cách đo</span></h2>
+              <dl class="specs">
+                <div><dt>Bộ xử lý (CPU)</dt><dd data-machine="chip"></dd></div>
+                <div><dt>RAM</dt><dd data-machine="memory"></dd></div>
+                <div><dt>Hệ điều hành</dt><dd data-machine="system"></dd></div>
+                <div><dt>Trình biên dịch</dt><dd data-machine="rust"></dd></div>
+                <div><dt>Ngày đo</dt><dd data-machine="measured"></dd></div>
+              </dl>
+              <ul>
+                <li>Mỗi phiên bản được lấy từ đúng tag phát hành và dùng chung một bộ dữ liệu nét viết mẫu (40 điểm bút mỗi nét, cùng vị trí trên trang).</li>
+                <li>Kết quả hiển thị là giá trị trung vị của 3 lượt đo; vạch mảnh trên thanh thể hiện mức thấp nhất và cao nhất. Cứ cách một lượt sẽ đảo thứ tự chạy từ mới nhất về cũ nhất. Thời gian mở app, RAM và FPS đo trong 1 lượt (riêng mở app đo 5 lần).</li>
+                <li>Với các bản Rust, công cụ đo gửi thẳng thao tác bút, cuộn và phím vào ứng dụng rồi tính giờ từng khung hình trên luồng chính (không mở cửa sổ). Bước cuối khi GPU đẩy hình lên màn hình không nằm trong phép đo này.</li>
+                <li>Với các bản Electron, thao tác đi qua cửa sổ thật và tính giờ tới khi GPU vẽ xong nét. Các kết quả dưới 1 ms nhỏ hơn sai số phép đo nên ghi là “&lt; 1 ms”.</li>
+                <li>Thời gian mở app và RAM lấy từ bản Mac đã phát hành, ngắt mạng để tránh tự cập nhật. Bản 0.2.0 không có bản tải Mac nên các bản Electron đều chạy từ mã nguồn.</li>
+                <li>Sau mỗi bước, bộ kiểm thử tự đối chiếu kết quả: đếm số nét, tẩy rồi hoàn tác, kiểm tra đủ ghi chú và trang, và so sánh chữ trong PDF xuất ra.</li>
+                <li>Trên máy có thể còn ứng dụng khác chạy nền. Chênh lệch quá nhỏ giữa hai phiên bản không có nhiều ý nghĩa.</li>
+                <li>Bản 1.12.2 được đo vào ngày khác các bản trước, nên biểu đồ mở app trông chậm hơn 1.12.1. Khi chạy xen kẽ hai bản (mỗi bản 8 lần), cả hai đều mất khoảng 0,37 giây.</li>
+                <li>Bản 1.13.0 và 1.14.0 được chạy xen kẽ 6 lần với ghi chú 200 trang. Lượng RAM sau khi mở dao động từ 295 MB đến 370 MB ở cả hai bản, tùy thời điểm macOS thu hồi bộ nhớ.</li>
+                <li>Đã đính chính ngày 25/12/2026: ở các bản Rust, bài đo khoanh chọn trước đây tính cả bước kéo vùng chọn, và bài đo sao lưu tính cả bước tạo ghi chú mẫu. Cả hai đã được đo lại cho mọi bản Rust.</li>
+              </ul>
+              <p><a href="../performance.json">Tải toàn bộ dữ liệu gốc ↗</a> &nbsp; <a href="https://github.com/freeink-app/freeink/tree/main/bench">Mã nguồn bài đo để tự chạy lại ↗</a></p>
+            </section>
+
+          </details>
+        </section>
+
+        <div class="next-links"><a href="changelog.html">Xem lịch sử thay đổi →</a><a href="#top">Lên đầu trang ↑</a></div>
+      </div>
+    </div>
+  </main>
+  <footer class="site-footer"><div class="wrap footer-main"><a class="brand footer-brand" href="./"><img class="brand-symbol" src="../assets/favicon.svg" alt=""><span>Free<span class="brand-accent">Ink</span><span class="brand-period">.</span></span></a><p>Ứng dụng viết tay miễn phí.</p><div class="footer-nav"><a href="features.html">Tính năng</a><a href="https://github.com/freeink-app/freeink">Mã nguồn</a><a href="guide.html">Hướng dẫn</a><a href="upgrade.html">Cập nhật</a><a href="performance.html">Hiệu năng</a><a href="changelog.html">Lịch sử phiên bản</a><a href="report.html">Hỗ trợ</a><a href="privacy.html">Quyền riêng tư</a><a href="https://github.com/freeink-app/freeink/blob/main/LICENSE">Giấy phép MIT</a></div></div><div class="wrap footer-bottom"><span>© <span id="year">2026</span> FreeInk · <span>Dự án mã nguồn mở độc lập.</span></span></div></footer>
+</body>
+</html>

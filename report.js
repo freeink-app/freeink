@@ -12,7 +12,6 @@ const TEXTS = {
 let state;
 const show = () => { status.textContent = state ? TEXTS[state][Number(document.documentElement.lang === 'vi')] : ''; };
 const tell = next => { state = next in TEXTS ? next : 'failed'; show(); };
-document.addEventListener('languagechange', show);
 // The click also goes on to the form.
 document.getElementById('ask-invite').addEventListener('click', () => {
   const request = ['Please send me an invitation to FreeInk Cloud.', 'Cho mình xin lời mời dùng FreeInk Cloud nhé.'][Number(document.documentElement.lang === 'vi')];
@@ -24,7 +23,7 @@ form.addEventListener('submit', async event => {
   button.disabled = true;
   tell('sending');
   try {
-    const answer = await fetch('api/report', {
+    const answer = await fetch(`${SITE}api/report`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ source: 'website', ...Object.fromEntries(new FormData(form)) }),

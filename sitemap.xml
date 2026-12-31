@@ -1,11 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://freeink.huythedev.com/</loc></url>
+  <url><loc>https://freeink.huythedev.com/vi/</loc></url>
   <url><loc>https://freeink.huythedev.com/features.html</loc></url>
+  <url><loc>https://freeink.huythedev.com/vi/features.html</loc></url>
   <url><loc>https://freeink.huythedev.com/guide.html</loc></url>
+  <url><loc>https://freeink.huythedev.com/vi/guide.html</loc></url>
+  <url><loc>https://freeink.huythedev.com/annotate-pdf.html</loc></url>
+  <url><loc>https://freeink.huythedev.com/vi/annotate-pdf.html</loc></url>
+  <url><loc>https://freeink.huythedev.com/handwrite-in-word.html</loc></url>
+  <url><loc>https://freeink.huythedev.com/vi/handwrite-in-word.html</loc></url>
   <url><loc>https://freeink.huythedev.com/upgrade.html</loc></url>
+  <url><loc>https://freeink.huythedev.com/vi/upgrade.html</loc></url>
   <url><loc>https://freeink.huythedev.com/performance.html</loc></url>
+  <url><loc>https://freeink.huythedev.com/vi/performance.html</loc></url>
   <url><loc>https://freeink.huythedev.com/report.html</loc></url>
+  <url><loc>https://freeink.huythedev.com/vi/report.html</loc></url>
   <url><loc>https://freeink.huythedev.com/privacy.html</loc></url>
+  <url><loc>https://freeink.huythedev.com/vi/privacy.html</loc></url>
   <url><loc>https://freeink.huythedev.com/changelog.html</loc></url>
+  <url><loc>https://freeink.huythedev.com/vi/changelog.html</loc></url>
 </urlset>

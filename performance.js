@@ -88,16 +88,14 @@ const TRENDS = {
 const COMPARED = 'start:200 memory:200 pen_move_p95:400 undo:1600 erase_parts:1600 lasso_drop:1600 open_page:1600 scroll_p95:400 zoom_sharp:400 pages_open:200 pages_save:200 notes_save:200 note_open:50 ink_export:50 ink_export_size:50 pdf_open:15 pdf_text:15 word_open:'.split(' ');
 
 const load = async () => {
-  const answer = await fetch('performance.json');
+  const answer = await fetch(`${SITE}performance.json`);
   if (!answer.ok) throw new Error(answer.status);
   return answer.json();
 };
 let data;
 try { data = await load(); } catch {
-  const fail = () => document.querySelectorAll('[data-races],[data-bars],[data-growth],[data-trend],[data-compare]').forEach(node =>
+  document.querySelectorAll('[data-races],[data-bars],[data-growth],[data-trend],[data-compare]').forEach(node =>
     node.replaceChildren(make('p', {className: 'chart-note', textContent: say('Couldn’t load the benchmark results. Refresh the page to try again.', 'Không tải được dữ liệu đo. Hãy tải lại trang để thử lại.')})));
-  fail();
-  document.addEventListener('languagechange', fail);
   return;
 }
 
@@ -186,7 +184,6 @@ document.querySelectorAll('[data-bars]').forEach(node => {
     ]);
   };
   render();
-  document.addEventListener('languagechange', render);
 });
 
 /* A chart of lines that a pointer, a finger or the arrow keys read. Each line is {style, label, points: [x, y]}. */
@@ -264,7 +261,6 @@ function follow(node, render) {
   };
   render();
   compared.push(again);
-  document.addEventListener('languagechange', render);
 }
 
 function change(id, a, b) {
@@ -332,7 +328,6 @@ document.querySelectorAll('[data-trend]').forEach(node => {
     ]);
   };
   render();
-  document.addEventListener('languagechange', render);
 });
 
 /* The races at the top: the last Electron version against the latest one, side by side for the same time. */
@@ -364,12 +359,10 @@ const race = () => {
   document.querySelector('[data-versions]').textContent = say(`Before is version ${lastWeb}; now is ${latest}.`, `Bản cũ là ${lastWeb}; hiện tại là ${latest}.`);
 };
 race();
-document.addEventListener('languagechange', race);
 const machine = () => document.querySelectorAll('[data-machine]').forEach(node => {
   const m = data.machine;
   node.textContent = {chip: `${m.chip}, ${m.cores} ${say('cores', 'nhân')}`, memory: `${m.memory} GB`, system: m.system, rust: `Rust ${m.rust}`,
     measured: new Date(data.measured).toLocaleDateString(vi() ? 'vi' : 'en-GB', {day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC'})}[node.dataset.machine];
 });
 machine();
-document.addEventListener('languagechange', machine);
 })();

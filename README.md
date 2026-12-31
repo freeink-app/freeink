@@ -6,11 +6,13 @@ GitHub Pages publishes the root of `gh-pages` at the address in `CNAME`. Until 1
 
 ## Preview
 
-Run `python3 -m http.server 8080 --bind 127.0.0.1` in this directory and open [localhost](http://127.0.0.1:8080/). No build step is needed. Check desktop and phone widths with `?lang=en` and `?lang=vi`.
+Run `python3 -m http.server 8080 --bind 127.0.0.1` in this directory and open [localhost](http://127.0.0.1:8080/). Check desktop and phone widths in both languages.
 
-Each page has English HTML. Shared labels use `data-i18n` keys from `main.js`. Page-specific text uses `data-vi` on a text-only element. Keep the same navigation, footer and language controls on all eight pages. Keep `assets/favicon.svg` identical to [the app logo](https://github.com/freeink-app/freeink/blob/main/assets/app.svg).
+The pages in this folder are English and hold the Vietnamese text as well: `data-vi` on an element with only text, `data-vi-alt` on a picture, and the title and description on the `body`. **After every change of an HTML file, run `node tools/vi.mjs`.** It writes the Vietnamese pages into `vi/`, which search engines need to find them. Never edit `vi/` by hand; the test fails when it is out of date. Links with `?lang=vi`, as in the app, lead there.
 
-When changing `styles.css` or `main.js`, bump the corresponding `?v=` value on all eight pages. For changes to `tour.js`, `home.js`, `ink.js` or `performance.js`, bump the URL in the pages that load it. Browsers can cache those files longer than the HTML.
+Keep the same navigation, footer and language controls on all pages. A new page needs its own title and description in both languages, the three `hreflang` links, and two lines in `sitemap.xml`. Keep `assets/favicon.svg` identical to [the app logo](https://github.com/freeink-app/freeink/blob/main/assets/app.svg).
+
+When changing `styles.css` or `main.js`, bump the corresponding `?v=` value on all pages. For changes to `tour.js`, `home.js`, `ink.js` or `performance.js`, bump the URL in the pages that load it. Browsers can cache those files longer than the HTML.
 
 ## Feature tour
 
@@ -23,6 +25,8 @@ The scroll position of `features.html` plays a film. `tour.js` draws any moment 
 After changing the editor layout, take the layers again and look at each feature in both languages. With Chrome installed and the Playwright package available to Node, run `node tests/site.cjs` from this folder. The test serves files directly to the browser without a server or network access.
 
 ## Support
+
+`annotate-pdf.html` and `handwrite-in-word.html` answer what people search for, in a few steps. Everything else belongs in the guide.
 
 Write the home page, the guide and the support page for people who know little about computers: short steps, the words on the buttons, no technical terms. What few people need goes under “More details”.
 
@@ -44,7 +48,7 @@ The computer needs a screen with 60 Hz, as before: on another one, start, memory
 
 ## After a release
 
-1. Compare the tags and the published release notes. Add a bilingual article to `changelog.html`, newest first, with a stable ID such as `v1.1.1`. Use the GitHub publication date in UTC. Label source-only tags separately. Move the latest badge and update the homepage announcement. The README of `main` links here without version numbers.
+1. Compare the tags and the published release notes. Add a bilingual article to `changelog.html`, newest first, with a stable ID such as `v1.1.1`. Use the GitHub publication date in UTC. Label source-only tags separately. Move the latest badge and update the homepage announcement, then run `node tools/vi.mjs`. The README of `main` links here without version numbers.
 2. Check the guide and update instructions against the app. `guide.html` is the only user guide there is. Update the download fallbacks and `softwareVersion` in `index.html` and test with the API blocked. Keep the steps for the warnings of Windows and macOS until the release files are signed.
 3. Test the latest release with the API enabled. The homepage chooses the Windows installer (`-setup.exe`), the portable EXE (`-rust-windows-x64.exe`) and the Apple silicon DMG by filename. `FreeInk-V-x64.exe` serves the old updater. Missing assets should link to GitHub Releases.
 4. Check internal links, `sitemap.xml`, the mobile menu and the deployed site after pushing. Keep local links relative.

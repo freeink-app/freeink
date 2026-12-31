@@ -1,0 +1,928 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8f9ff">
+  <meta name="color-scheme" content="light">
+  <meta name="description" content="Những thay đổi của FreeInk từ bản đầu tiên trên Windows đến ứng dụng Rust cho Windows và Mac.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="FreeInk">
+  <meta property="og:title" content="FreeInk có gì mới – Lịch sử phiên bản">
+  <meta property="og:description" content="Những thay đổi của FreeInk từ bản đầu tiên trên Windows đến ứng dụng Rust cho Windows và Mac.">
+  <meta property="og:url" content="https://freeink.huythedev.com/vi/changelog.html">
+  <meta property="og:image" content="https://freeink.huythedev.com/assets/freeink-editor-vi.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="https://freeink.huythedev.com/vi/changelog.html">
+  <link rel="alternate" hreflang="en" href="https://freeink.huythedev.com/changelog.html">
+  <link rel="alternate" hreflang="vi" href="https://freeink.huythedev.com/vi/changelog.html">
+  <link rel="alternate" hreflang="x-default" href="https://freeink.huythedev.com/changelog.html">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../styles.css?v=12">
+  <title>FreeInk có gì mới – Lịch sử phiên bản</title>
+  <script src="../main.js?v=15" defer></script>
+</head>
+<body id="top" class="docs changelog">
+  <a class="skip-link" href="#main">Bỏ qua đến nội dung chính</a>
+  <div class="top-glow" aria-hidden="true"></div>
+  <header class="site-header">
+    <nav class="nav-shell wrap" aria-label="Điều hướng chính">
+      <a class="brand" href="./" aria-label="Trang chủ FreeInk">
+        <img class="brand-symbol" src="../assets/favicon.svg" alt="">
+        <span>Free<span class="brand-accent">Ink</span><span class="brand-period">.</span></span>
+      </a>
+      <button type="button" class="menu-toggle" aria-label="Mở menu" aria-expanded="false" aria-controls="nav-content"><span></span><span></span><span></span></button>
+      <div class="nav-links" id="nav-content">
+        <a href="features.html">Tính năng</a>
+        <a href="guide.html">Hướng dẫn</a>
+        <a href="report.html">Hỗ trợ</a>
+        <a href="upgrade.html">Cập nhật</a>
+        <div class="language-picker" role="group" aria-label="Ngôn ngữ"><a class="lang-btn" href="../changelog.html" hreflang="en" lang="en" aria-label="English">EN</a><span aria-hidden="true">/</span><a class="lang-btn is-active" href="changelog.html" aria-current="true" hreflang="vi" lang="vi" aria-label="Tiếng Việt">VI</a></div>
+        <a href="./#download" class="nav-download"><span>Tải FreeInk</span> <span aria-hidden="true">↗</span></a>
+      </div>
+    </nav>
+  </header>
+
+  <main id="main" class="wrap reading">
+    <div class="intro">
+      <h1><span>Lịch sử phiên bản</span><span class="hero-dot">.</span></h1>
+      <p>Hành trình thay đổi của FreeInk, từ bản ghi chú đầu tiên trên Windows đến ứng dụng Rust cho Windows và Mac.</p>
+    </div>
+    <div class="columns">
+      <nav class="contents" aria-label="Trong trang này">
+        <strong>Trong trang này</strong>
+        <a href="#v1.44.1">1.44.1  ·  Cuộn êm hơn trên Windows</a>
+        <a href="#v1.44.0">1.44.0  ·  Nhấp đúp rồi giữ</a>
+        <a href="#v1.43.1">1.43.1  ·  Bàn di chuột dừng kịp tay trên máy chậm</a>
+        <a href="#v1.43.0">1.43.0  ·  Thêm kiểu cuộn cho bàn di chuột</a>
+        <a href="#v1.42.2">1.42.2  ·  Bàn di chuột cuộn đều trên Windows</a>
+        <a href="#v1.42.1">1.42.1  ·  Lăn chuột đều tay trở lại</a>
+        <a href="#v1.42.0">1.42.0  ·  Thùng rác, ngôi sao và phím riêng</a>
+        <a href="#v1.41.0">1.41.0  ·  Tự chọn việc cho từng nút</a>
+        <a href="#v1.40.0">1.40.0  ·  File Word tự lưu</a>
+        <a href="#v1.39.1">1.39.1  ·  Cuộn mượt hơn</a>
+        <a href="#v1.39.0">1.39.0  ·  Nét mực sát tay hơn nữa, và thông tin nâng cao</a>
+        <a href="#v1.38.1">1.38.1  ·  Cuộn đều hơn, nét sát bút hơn</a>
+        <a href="#v1.38.0">1.38.0  ·  Phím tắt cho cửa sổ</a>
+        <a href="#v1.37.0">1.37.0  ·  Tắt được tăng tốc phần cứng</a>
+        <a href="#v1.36.0">1.36.0  ·  Tìm ghi chú nhanh hơn</a>
+        <a href="#v1.35.0">1.35.0  ·  Nét mực bám đầu bút</a>
+        <a href="#v1.34.3">1.34.3  ·  Đăng xuất dễ hiểu hơn</a>
+        <a href="#v1.34.2">1.34.2  ·  Con trỏ bám sát tay</a>
+        <a href="#v1.34.1">1.34.1  ·  Sửa lỗi tệp dùng chung</a>
+        <a href="#v1.34.0">1.34.0  ·  Chia sẻ ghi chú</a>
+        <a href="#v1.33.1">1.33.1  ·  Đồng bộ an toàn hơn</a>
+        <a href="#v1.33.0">1.33  ·  Kéo để sắp xếp trang, ghi chú</a>
+        <a href="#v1.32.0">1.32  ·  Mở PDF và Word từ thư mục</a>
+        <a href="#v1.31.0">1.31  ·  Các trang ở cột trái, giấy ngang</a>
+        <a href="#v1.30.2">1.30.2  ·  Mở ghi chú nhanh hơn</a>
+        <a href="#v1.30.1">1.30.1  ·  Sửa lỗi app tự đóng</a>
+        <a href="#v1.30.0">1.30  ·  Mượt hơn, ít bấm hơn</a>
+        <a href="#v1.29.0">1.29  ·  Thư mục trên mọi máy</a>
+        <a href="#v1.27.0">1.27  ·  Biết đang giữ công cụ nào</a>
+        <a href="#v1.26.0">1.26  ·  Thư mục, thước thật</a>
+        <a href="#v1.25.0">1.25  ·  Bút có lực nhấn trên Mac</a>
+        <a href="#v1.24.0">1.24  ·  Máy chủ cho FreeInk Cloud</a>
+        <a href="#v1.23.0">1.23  ·  Lề in tùy chỉnh, đầy khổ A4</a>
+        <a href="#v1.22.0">1.22  ·  Xem mọi trang, nút nổi</a>
+        <a href="#v1.21.1">1.21  ·  Mở nhiều ghi chú</a>
+        <a href="#v1.19.0">1.19  ·  Cloud nhanh hơn</a>
+        <a href="#v1.18.0">1.18  ·  Khôi phục bản trước</a>
+        <a href="#v1.17.0">1.17  ·  Đồng bộ trên nhiều máy</a>
+        <a href="#v1.16.3">1.16  ·  Sẵn sàng cho Microsoft Store</a>
+        <a href="#v1.15.0">1.15  ·  Cài cho mọi người dùng</a>
+        <a href="#v1.14.0">1.14  ·  In file Word, Trợ giúp</a>
+        <a href="#v1.13.0">1.13  ·  Báo lỗi trong ứng dụng</a>
+        <a href="#v1.12.2">1.12  ·  Cuộn để thêm trang</a>
+        <a href="#v1.11.0">1.11  ·  Đánh dấu theo chữ</a>
+        <a href="#v1.10.0">1.10  ·  Cửa sổ in mới</a>
+        <a href="#v1.9.0">1.9  ·  Giới thiệu tính năng</a>
+        <a href="#v1.8.0">1.8  ·  Chừa chỗ trong PDF</a>
+        <a href="#v1.7.0">1.7  ·  Sửa file Word</a>
+        <a href="#v1.6.1">1.6  ·  Chú thích và ký hiệu</a>
+        <a href="#v1.5.2">1.5  ·  Sao chép nét viết</a>
+        <a href="#v1.4.0">1.4  ·  Sao lưu ra USB, đám mây</a>
+        <a href="#v1.3.0">1.3  ·  Tự động sao lưu</a>
+        <a href="#v1.2.1">1.2  ·  Bộ cài, xem trước khi in</a>
+        <a href="#v1.1.1">1.1  ·  Ứng dụng Rust</a>
+        <a href="#v1.0.2">1.0  ·  Chuyển sang Rust</a>
+        <a href="#v0.2.9">0.2  ·  Những bản đầu tiên</a>
+        <a href="#v0.2.0">Bản đầu tiên ↓</a>
+      </nav>
+      <div class="entries">
+        <article class="release" id="v1.44.1">
+          <div class="version"><a href="#v1.44.1">v1.44.1</a><span class="badge">Mới nhất</span><time datetime="2026-12-31">31/12/2026</time></div>
+          <h2><span>Cuộn êm hơn trên Windows</span></h2>
+          <ul>
+            <li>Trên Windows, trang đi theo ngón tay trên bàn di chuột, như trên Mac. Kiểu cuộn này tên là Trực tiếp, trước đây phải tự chọn. Nó đã giúp một laptop hết bị trang tự chạy thêm sau khi vuốt, nên giờ ai cũng có sẵn. Nếu gặp lỗi, chọn Tương thích trong Cài đặt → Phím tắt và nút → Cuộn bằng bàn di chuột. Nếu trước đây bạn đã chọn Tương thích, hãy chọn lại một lần.</li>
+            <li>Trên Windows, lăn chuột đi xa như ở các phần mềm khác. Mỗi nấc giờ cuộn 100 điểm thay vì 40, và theo số dòng trong cài đặt chuột của Windows.</li>
+          </ul>
+          <div class="source"><a href="https://github.com/freeink-app/freeink/releases/tag/v1.44.1">Bản phát hành trên GitHub ↗</a></div>
+        </article>
+        <article class="release" id="v1.44.0">
+          <div class="version"><a href="#v1.44.0">v1.44.0</a><time datetime="2026-12-31">31/12/2026</time></div>
+          <h2><span>Nhấp đúp rồi giữ</span></h2>
+          <ul>
+            <li>Nhấp đúp rồi giữ lần thứ hai thì được dùng công cụ tới khi thả ra. Nhấp hai lần rồi giữ để tẩy, khoanh hoặc kéo trang, thả ra là viết tiếp. Nhấp đúp nhanh vẫn đổi hẳn công cụ tới lần nhấp đúp sau. Chọn việc cho nhấp đúp trong Cài đặt → Phím tắt và nút: khi chưa chọn thì nhấp đúp không làm gì. Nếu nút trên bút gửi nhấp đúp, có phần mềm bảng vẽ không cho biết bạn giữ nút bao lâu. Khi đó hãy đặt nút là chuột phải trong phần mềm bảng vẽ: giữ nút là tẩy.</li>
+          </ul>
+          <div class="source"><a href="https://github.com/freeink-app/freeink/releases/tag/v1.44.0">Bản phát hành trên GitHub ↗</a></div>
+        </article>
+        <article class="release" id="v1.43.1">
+          <div class="version"><a href="#v1.43.1">v1.43.1</a><time datetime="2026-12-31">31/12/2026</time></div>
+          <h2><span>Bàn di chuột dừng kịp tay trên máy chậm</span></h2>
+          <ul>
+            <li>Trên Windows, trang dừng sớm hơn sau khi bạn vuốt bàn di chuột. Khi máy vẽ trang chậm, trang có thể tự chạy thêm gần nửa giây. Đây là kiểu cuộn Tương thích, kiểu có sẵn nếu bạn chưa đổi.</li>
+          </ul>
+          <div class="source"><a href="https://github.com/freeink-app/freeink/releases/tag/v1.43.1">Bản phát hành trên GitHub ↗</a></div>
+        </article>
+        <article class="release" id="v1.43.0">
+          <div class="version"><a href="#v1.43.0">v1.43.0</a><time datetime="2026-12-31">31/12/2026</time></div>
+          <h2><span>Thêm một kiểu cuộn bằng bàn di chuột trên Windows</span></h2>
+          <ul>
+            <li>Trang có thể đi thẳng theo ngón tay trên bàn di chuột, như trên Mac. Chọn Trực tiếp trong Cài đặt → Phím tắt và nút → Cuộn bằng bàn di chuột. Chụm hai ngón để phóng to cũng mịn hơn. Kiểu này còn mới nên chỉ bật khi bạn chọn. Cần bàn di chuột loại Precision, đa số laptop vài năm gần đây đều có.</li>
+            <li>Trên máy chậm có màn hình nhanh, trang giờ dừng khi bạn dừng. Trên laptop 120 Hz, trang có thể tự chạy thêm một lúc sau khi thôi vuốt bàn di chuột hay lăn chuột.</li>
+          </ul>
+          <div class="source"><a href="https://github.com/freeink-app/freeink/releases/tag/v1.43.0">Bản phát hành trên GitHub ↗</a></div>
+        </article>
+        <article class="release" id="v1.42.2">
+          <div class="version"><a href="#v1.42.2">v1.42.2</a><time datetime="2026-12-31">31/12/2026</time></div>
+          <h2><span>Bàn di chuột cuộn đều trên Windows</span></h2>
+          <ul>
+            <li>Vuốt hai ngón trên bàn di chuột, trang giờ chạy đều trên Windows. Trước đây trang bị khựng và có thể giật thêm một đoạn sau khi vuốt, nhất là trên màn hình 120 Hz. Lăn chuột và máy Mac giữ nguyên.</li>
+          </ul>
+          <div class="source"><a href="https://github.com/freeink-app/freeink/releases/tag/v1.42.2">Bản phát hành trên GitHub ↗</a></div>
+        </article>
+        <article class="release" id="v1.42.1">
+          <div class="version"><a href="#v1.42.1">v1.42.1</a><time datetime="2026-12-31">31/12/2026</time></div>
+          <h2><span>Lăn chuột đều tay trở lại</span></h2>
+          <ul>
+            <li>Nấc lăn nào trang cũng chạy như nhau. Từ bản 1.39.1, trang phản hồi nhanh hay chậm theo nhịp tay, nên cuộn bằng chuột có cảm giác giật. Bàn di chuột vẫn giữ nguyên.</li>
+          </ul>
+          <div class="source"><a href="https://github.com/freeink-app/freeink/releases/tag/v1.42.1">Bản phát hành trên GitHub ↗</a></div>
+        </article>
+        <article class="release" id="v1.42.0">
+          <div class="version"><a href="#v1.42.0">v1.42.0</a><time datetime="2026-12-31">31/12/2026</time></div>
+          <h2><span>Thùng rác, ngôi sao và phím của riêng bạn</span></h2>
+          <ul>
+            <li>Ghi chú đã xóa vào thùng rác. Bấm hình thùng rác ở cuối cột trái để khôi phục. Ghi chú được giữ ở đó 30 ngày, trên máy này. Khi xóa thư mục, bạn cũng chọn được xóa cả ghi chú bên trong.</li>
+            <li>Giữ ghi chú ở trên cùng: rê chuột vào ghi chú rồi bấm ngôi sao, ở cột trái hoặc ở trang đầu.</li>
+            <li>Chọn nhiều ghi chú: giữ Ctrl (Command trên Mac) và bấm từng ghi chú, rồi kéo vào hay ra khỏi thư mục. Khi khoanh chọn, giữ phím này để chọn thêm.</li>
+            <li>Bấm dấu + cạnh tên thư mục để tạo ghi chú ngay trong đó.</li>
+            <li>Đổi được phím chữ của từng công cụ, như E, L hay V, trong Cài đặt → Phím tắt và nút.</li>
+          </ul>
+          <div class="source"><a href="https://github.com/freeink-app/freeink/releases/tag/v1.42.0">Bản phát hành trên GitHub ↗</a></div>
+        </article>
+        <article class="release" id="v1.41.0">
+          <div class="version"><a href="#v1.41.0">v1.41.0</a><time datetime="2026-12-31">31/12/2026</time></div>
+          <h2><span>Tự chọn việc cho từng nút</span></h2>
+          <ul>
+            <li>Dùng được nút trên thân bút. Nhiều bút gửi nhấp đúp khi bạn bấm nút này. Trong Cài đặt → Nút chuột và bút, chọn nhấp đúp sẽ làm gì, ví dụ đổi sang tẩy rồi đổi lại. Tính năng này tắt cho tới khi bạn chọn.</li>
+            <li>Chuột phải, chuột giữa và nhấp đúp đều chọn riêng được: một công cụ, hoàn tác, làm lại hoặc không làm gì.</li>
+          </ul>
+          <div class="source"><a href="https://github.com/freeink-app/freeink/releases/tag/v1.41.0">Bản phát hành trên GitHub ↗</a></div>
+        </article>
+        <article class="release" id="v1.40.0">
+          <div class="version"><a href="#v1.40.0">v1.40.0</a><time datetime="2026-12-30">30/12/2026</time></div>
+          <h2><span>File Word tự lưu</span></h2>
+          <ul>
+            <li>Thay đổi được lưu thẳng vào file Word sau khi bạn dừng tay vài giây, khi chuyển sang ghi chú hay cửa sổ khác, và khi đóng ứng dụng. Những thay đổi trước đây bạn chưa lưu vào file cũng được lưu. Muốn giữ nguyên file gốc, chọn Lưu → Ngừng lưu vào tệp này.</li>
+            <li>Nếu file đang mở trong Word, bị khóa ghi hoặc đã được sửa ở nơi khác, FreeInk sẽ báo và giữ thay đổi của bạn trong ghi chú.</li>
+            <li>Giữ con lăn chuột để kéo trang. Trong Cài đặt → Bút và nét viết, bạn chọn công cụ riêng cho chuột giữa và chuột phải: tẩy, khoanh chọn hoặc di chuyển trang.</li>
+            <li>Khoảng cách giữa các trang nhỏ hơn một nửa, nên cuộn trang nhìn êm hơn.</li>
+            <li>Bản Windows nhỏ hơn 7% mà vẫn chạy nhanh như cũ.</li>
+          </ul>
+          <div class="source"><a href="https://github.com/freeink-app/freeink/releases/tag/v1.40.0">Bản phát hành trên GitHub ↗</a></div>
+        </article>
+        <article class="release" id="v1.39.1">
+          <div class="version"><a href="#v1.39.1">v1.39.1</a><time datetime="2026-12-30">30/12/2026</time></div>
+          <h2><span>Cuộn mượt hơn</span></h2>
+          <ul>
+            <li>Trang chạy đều khi lăn chuột. Lăn chậm, trang không còn khựng lại giữa hai nấc. Lăn nhanh, trang không còn rung nhẹ.</li>
+            <li>Màn hình 120 Hz trở lên giữ được tốc độ. Ở bản 1.39.0, sau một lúc chậm, FreeInk có thể chỉ còn một nửa số khung hình mỗi giây cho tới khi bạn dừng tay.</li>
+          </ul>
+          <div class="source"><a href="https://github.com/freeink-app/freeink/releases/tag/v1.39.1">Bản phát hành trên GitHub ↗</a></div>
+        </article>
+        <article class="release" id="v1.39.0">
+          <div class="version"><a href="#v1.39.0">v1.39.0</a><time datetime="2026-12-30">30/12/2026</time></div>
+          <h2><span>Nét mực sát tay hơn nữa, và thông tin nâng cao</span></h2>
+          <ul>
+            <li>Nét mực, cuộn và kéo trang bám tay hơn. FreeInk giờ đọc vị trí bút vào phút chót, ngay trước khi màn hình hiện hình mới. Trên máy Mac 60 Hz dùng để thử, nét hiện sau 25 ms thay vì 32 ms.</li>
+            <li>“Hiện tốc độ vẽ” đổi thành “Hiện thông tin nâng cao” trong Cài đặt → Màn hình. Bảng này có thêm số khung hình mỗi giây, thời gian giữa hai khung hình và khung chậm nhất.</li>
+          </ul>
+          <div class="source"><a href="https://github.com/freeink-app/freeink/releases/tag/v1.39.0">Bản phát hành trên GitHub ↗</a></div>
+        </article>
+        <article class="release" id="v1.38.1">
+          <div class="version"><a href="#v1.38.1">v1.38.1</a><time datetime="2026-12-30">30/12/2026</time></div>
+          <h2><span>Cuộn đều hơn, nét sát bút hơn</span></h2>
+          <ul>
+            <li>Khoảng cách giữa hai trang giữ nguyên khi cuộn, kể cả khi Windows phóng to màn hình 125% hay 150%. Lăn chuột nhiều nấc liên tiếp thì trang chạy đều một mạch.</li>
+            <li>Nét sát bút hơn khi viết nhanh. Lúc đang viết, FreeInk vẽ trước một chút xíu và thu lại khi bạn dừng. Nét hoàn chỉnh chỉ gồm những gì bạn đã viết.</li>
+            <li>Giữ E, L hoặc V, làm nhanh một thao tác rồi thả: công cụ trước đó quay lại, dù chỉ là một cú chạm rất ngắn.</li>
+          </ul>
+          <div class="source"><a href="https://github.com/freeink-app/freeink/releases/tag/v1.38.1">Bản phát hành trên GitHub ↗</a></div>
+        </article>
+        <article class="release" id="v1.38.0">
+          <div class="version"><a href="#v1.38.0">v1.38.0</a><time datetime="2026-12-30">30/12/2026</time></div>
+          <h2><span>Phím tắt cho cửa sổ</span></h2>
+          <ul>
+            <li>Ctrl + W đóng từng thẻ như trước. Khi không còn thẻ nào, bấm thêm lần nữa là đóng FreeInk. Trên Mac là Command + W.</li>
+            <li>Trên Mac, Command + M thu nhỏ cửa sổ.</li>
+          </ul>
+          <div class="source"><a href="https://github.com/freeink-app/freeink/releases/tag/v1.38.0">Bản phát hành trên GitHub ↗</a></div>
+        </article>
+        <article class="release" id="v1.37.0">
+          <div class="version"><a href="#v1.37.0">v1.37.0</a><time datetime="2026-12-30">30/12/2026</time></div>
+          <h2><span>Tắt được tăng tốc phần cứng trên Windows</span></h2>
+          <ul>
+            <li>Nếu FreeInk bị nháy hoặc hiện sai trên máy Windows của bạn, vào Cài đặt → Màn hình, tắt “Tăng tốc phần cứng” rồi mở lại FreeInk. Bình thường thì cứ để bật, vì nhanh hơn.</li>
+            <li>“Hiện tốc độ vẽ” cho biết cả card đồ họa đang dùng.</li>
+          </ul>
+          <div class="source"><a href="https://github.com/freeink-app/freeink/releases/tag/v1.37.0">Bản phát hành trên GitHub ↗</a></div>
+        </article>
+        <article class="release" id="v1.36.0">
+          <div class="version"><a href="#v1.36.0">v1.36.0</a><time datetime="2026-12-30">30/12/2026</time></div>
+          <h2><span>Tìm ghi chú nhanh hơn, tẩy tới đâu mất tới đó</span></h2>
+          <ul>
+            <li>Sắp xếp ghi chú theo tên, ngày sửa, lần mở gần nhất, ngày tạo hoặc số trang, và đảo ngược được. Thứ tự bạn tự kéo vẫn còn, tên là “Thứ tự tự xếp”.</li>
+            <li>Trang đầu hiện tất cả ghi chú, dạng lưới hoặc danh sách. Kéo thanh trượt để hiện nhiều hay ít ghi chú.</li>
+            <li>“Tẩy từng phần” xóa ngay khi bạn di bút, không đợi nhấc bút lên. Bấm Hoàn tác một lần vẫn lấy lại cả lượt tẩy.</li>
+            <li>Ghi chú được chia sẻ mở thẳng từ trang web vào ứng dụng, với liên kết điền sẵn. FreeInk chỉ tải khi bạn bấm “Mở ghi chú”.</li>
+            <li>Lăn chuột đều hơn ở chỗ hết trang này sang trang kia.</li>
+          </ul>
+          <div class="source"><a href="https://github.com/freeink-app/freeink/releases/tag/v1.36.0">Bản phát hành trên GitHub ↗</a></div>
+        </article>
+        <article class="release" id="v1.35.0">
+          <div class="version"><a href="#v1.35.0">v1.35.0</a><time datetime="2026-12-29">29/12/2026</time></div>
+          <h2><span>Nét mực bám đầu bút hơn</span></h2>
+          <ul>
+            <li>Nét mực bám đầu bút hơn, trang cũng theo tay nhanh hơn khi cuộn, kéo và phóng to. Trên máy Mac thử nghiệm, nét hiện ra sau 32 ms thay vì 48 ms.</li>
+            <li>Lăn chuột thì trang trượt êm thay vì nhảy từng nấc. Bàn di chuột vẫn như trước.</li>
+            <li>Thả chuột phải, E, L hoặc V là về ngay công cụ trước đó, cả khi khoanh trúng nét. Vẫn kéo được phần vừa khoanh; bấm ra ngoài là viết tiếp.</li>
+            <li>Phím tắt bấm rất nhanh không còn bị lỡ, như Ctrl+Z từ nút trên bảng vẽ.</li>
+          </ul>
+          <div class="source"><a href="https://github.com/freeink-app/freeink/releases/tag/v1.35.0">Bản phát hành trên GitHub ↗</a></div>
+        </article>
+        <article class="release" id="v1.34.3">
+          <div class="version"><a href="#v1.34.3">v1.34.3</a><time datetime="2026-12-29">29/12/2026</time></div>
+          <h2><span>Nút đăng xuất dễ hiểu hơn</span></h2>
+          <ul>
+            <li>Trong cửa sổ FreeInk Cloud, “Ngừng dùng trên máy này” giờ gọi là “Đăng xuất trên máy này”. Ghi chú của bạn vẫn còn ở máy này và trên đám mây như trước.</li>
+          </ul>
+          <div class="source"><a href="https://github.com/freeink-app/freeink/releases/tag/v1.34.3">Bản phát hành trên GitHub ↗</a></div>
+        </article>
+        <article class="release" id="v1.34.2">
+          <div class="version"><a href="#v1.34.2">v1.34.2</a><time datetime="2026-12-29">29/12/2026</time></div>
+          <h2><span>Con trỏ bám sát tay hơn</span></h2>
+          <ul>
+            <li>Con trỏ kiểu Theo công cụ và Chấm giờ bám sát chuột và bút như Chữ thập và Mũi tên, không còn cảm giác khựng.</li>
+          </ul>
+          <div class="source"><a href="https://github.com/freeink-app/freeink/releases/tag/v1.34.2">Bản phát hành trên GitHub ↗</a></div>
+        </article>
+        <article class="release" id="v1.34.1">
+          <div class="version"><a href="#v1.34.1">v1.34.1</a><time datetime="2026-12-29">29/12/2026</time></div>
+          <h2><span>Sửa lỗi với tệp được sửa ở máy khác</span></h2>
+          <ul>
+            <li>Tệp .freeink trong thư mục dùng chung và đồng bộ cả bằng FreeInk Cloud không còn bị sinh trang trùng khi máy khác sửa tệp.</li>
+            <li>Tệp Word bị sửa ở nơi khác giữ nguyên trang bạn đang xem.</li>
+            <li>Trang bắt đầu không còn xuất nhầm ghi chú bạn không nhìn thấy, và cửa sổ quá nhỏ không còn làm app bị đóng.</li>
+          </ul>
+          <div class="source"><a href="https://github.com/freeink-app/freeink/releases/tag/v1.34.1">Bản phát hành trên GitHub ↗</a></div>
+        </article>
+        <article class="release" id="v1.34.0">
+          <div class="version"><a href="#v1.34.0">v1.34.0</a><time datetime="2026-12-29">29/12/2026</time></div>
+          <h2><span>Chia sẻ ghi chú bằng liên kết</span></h2>
+          <ul>
+            <li>Gửi liên kết cho người khác, họ sẽ có một bản sao riêng của ghi chú. Bấm ••• cạnh ghi chú, chọn “Chia sẻ…”. Bạn cần dùng FreeInk Cloud.</li>
+            <li>Người nhận chỉ cần FreeInk, không cần tài khoản: bấm ••• → “Mở liên kết chia sẻ…” rồi dán vào.</li>
+            <li>Liên kết dùng được trong 7, 30 hoặc 90 ngày, và bạn gỡ lúc nào cũng được. Ai đã mở trước đó vẫn giữ bản sao của họ.</li>
+          </ul>
+          <div class="source"><a href="https://github.com/freeink-app/freeink/releases/tag/v1.34.0">Bản phát hành trên GitHub ↗</a></div>
+        </article>
+        <article class="release" id="v1.33.1">
+          <div class="version"><a href="#v1.33.1">v1.33.1</a><time datetime="2026-12-29">29/12/2026</time></div>
+          <h2><span>Đồng bộ với FreeInk Cloud an toàn hơn</span></h2>
+          <ul>
+            <li>Xóa một trang trong lúc đang sửa trang khác: FreeInk giờ luôn nhớ trang kia trước đó ra sao, để gộp đúng với những gì máy khác viết trên cùng trang.</li>
+            <li>Xóa hơn 1000 trang của một ghi chú cùng lúc giờ sang đủ các máy khác, kể cả khi FreeInk bị đóng giữa chừng.</li>
+          </ul>
+          <div class="source"><a href="https://github.com/freeink-app/freeink/releases/tag/v1.33.1">Bản phát hành trên GitHub ↗</a></div>
+        </article>
+        <article class="release" id="v1.33.0">
+          <div class="version"><a href="#v1.33.0">v1.33.0</a><time datetime="2026-12-29">29/12/2026</time></div>
+          <h2><span>Kéo để sắp xếp trang và ghi chú</span></h2>
+          <ul>
+            <li>Kéo một trang trong cột trái sang chỗ khác. Vạch xanh cho biết trang sẽ nằm ở đâu.</li>
+            <li>Tạo bản sao hoặc xóa trang ngay ở cột trái: bấm ••• dưới trang, hoặc bấm chuột phải vào trang.</li>
+            <li>Cửa sổ FreeInk Cloud dễ nhìn hơn: thấy ngay ghi chú đã lên đám mây chưa và đã dùng bao nhiêu dung lượng.</li>
+            <li>Kéo một ghi chú lên trên hoặc xuống dưới ghi chú khác. Danh sách giữ thứ tự của bạn trên máy này.</li>
+            <li>Câu chữ trong app ngắn gọn và dễ hiểu hơn, cả tiếng Anh và tiếng Việt.</li>
+            <li>Bộ cài cho người còn dùng bản FreeInk cũ hơn 1.1 đã chuyển sang bản Electron mới, không còn lỗ hổng bảo mật đã biết. Bản thân app không bị ảnh hưởng.</li>
+          </ul>
+          <div class="source"><a href="https://github.com/freeink-app/freeink/releases/tag/v1.33.0">Bản phát hành trên GitHub ↗</a></div>
+        </article>
+        <article class="release" id="v1.32.0">
+          <div class="version"><a href="#v1.32.0">v1.32.0</a><time datetime="2026-12-28">28/12/2026</time></div>
+          <h2><span>Mở PDF và Word ngay từ thư mục</span></h2>
+          <ul>
+            <li>Bấm chuột phải vào tệp PDF hoặc Word, chọn Mở bằng (Open with), rồi chọn FreeInk. Dùng được trên Windows và Mac.</li>
+            <li>Khi bấm đúp, tệp vẫn mở bằng ứng dụng quen thuộc như trước.</li>
+            <li>Trên Windows, hãy mở FreeInk một lần sau khi cập nhật để FreeInk có tên trong danh sách.</li>
+          </ul>
+          <div class="source"><a href="https://github.com/freeink-app/freeink/releases/tag/v1.32.0">Bản phát hành trên GitHub ↗</a><a href="guide.html#files">Hướng dẫn sử dụng →</a></div>
+        </article>
+        <article class="release" id="v1.31.0">
+          <div class="version"><a href="#v1.31.0">v1.31.0</a><time datetime="2026-12-28">28/12/2026</time></div>
+          <h2><span>Các trang ở cột trái, giấy ngang</span></h2>
+          <ul>
+            <li>Cột trái có thêm mục Trang: hình nhỏ của từng trang trong ghi chú đang mở, bấm vào là tới.</li>
+            <li>Bỏ thanh ở dưới. Giấy, số trang, thêm trang và phóng to thu nhỏ giờ là vài nút nhỏ ở góc dưới bên phải trang giấy.</li>
+            <li>Chọn cả 12 loại giấy trong một khung, cho trang này hoặc tất cả trang, khổ dọc hoặc ngang.</li>
+            <li>Con trỏ cho biết công cụ đang dùng. Muốn dùng chấm, chữ thập hoặc mũi tên, hãy chọn trong Cài đặt.</li>
+            <li>Đã sửa: cuộn tới trang thứ hai của tệp PDF sau khi phóng to thì bị khựng một chút.</li>
+            <li>Hãy cập nhật mọi máy: bản cũ hiện trang ngang thành trang dọc, nét viết vẫn giữ nguyên.</li>
+          </ul>
+          <div class="source"><a href="https://github.com/freeink-app/freeink/releases/tag/v1.31.0">Bản phát hành trên GitHub ↗</a><a href="guide.html">Hướng dẫn sử dụng →</a></div>
+        </article>
+        <article class="release" id="v1.30.2">
+          <div class="version"><a href="#v1.30.2">v1.30.2</a><time datetime="2026-12-28">28/12/2026</time></div>
+          <h2><span>Mở ghi chú nhanh hơn</span></h2>
+          <ul>
+            <li>Chuyển sang ghi chú hoặc thẻ khác mất 1 ms thay vì 14 ms trên máy Mac dùng để đo.</li>
+            <li>File Word mở nhanh hơn, nhất là file có ảnh lớn: khoảng 100 ms thay vì 145 ms.</li>
+            <li>Lưu trong lúc viết chỉ mất một nửa thời gian nếu bạn đã mở nhiều file Word hoặc .freeink.</li>
+          </ul>
+          <div class="source"><a href="https://github.com/freeink-app/freeink/releases/tag/v1.30.2">Bản phát hành trên GitHub ↗</a></div>
+        </article>
+        <article class="release" id="v1.30.1">
+          <div class="version"><a href="#v1.30.1">v1.30.1</a><time datetime="2026-12-28">28/12/2026</time></div>
+          <h2><span>Sửa lỗi app tự đóng ở 1.30.0</span></h2>
+          <ul>
+            <li>Chấm hoặc gạch một nét thật nhanh trên trang dày nét, ngay sau khi phóng to, không còn làm app tự đóng. Nếu đang dùng 1.30.0, bạn nên cập nhật.</li>
+          </ul>
+          <div class="source"><a href="https://github.com/freeink-app/freeink/releases/tag/v1.30.1">Bản phát hành trên GitHub ↗</a></div>
+        </article>
+        <article class="release" id="v1.30.0">
+          <div class="version"><a href="#v1.30.0">v1.30.0</a><time datetime="2026-12-28">28/12/2026</time></div>
+          <h2><span>Lướt trang mượt hơn, ít phải bấm hơn</span></h2>
+          <ul>
+            <li>Lướt nhanh vẫn mượt trên trang 1.600 nét: khung hình lâu nhất mất 10 ms thay vì 45 ms.</li>
+            <li>Bấm một lần là lấy được tẩy hoặc hình dạng, bấm lần nữa để chọn kiểu.</li>
+            <li>Phím 1 đến 8 đổi màu. Chọn màu lúc đang cầm tẩy thì bút cũ trở lại ngay.</li>
+            <li>Ctrl + F để tìm ghi chú, Enter để mở. Ghi chú mới dùng sẵn loại giấy bạn chọn lần trước.</li>
+            <li>Menu ••• và cửa sổ cài đặt có icon, các mục cài đặt có đường kẻ ngăn cách.</li>
+            <li>Màu và độ dày không còn bị cắt khi cửa sổ rộng vừa.</li>
+            <li>Tên công cụ khi giữ E, L hoặc V nằm yên cạnh con trỏ lúc bạn vẽ.</li>
+          </ul>
+          <div class="source"><a href="https://github.com/freeink-app/freeink/releases/tag/v1.30.0">Bản phát hành trên GitHub ↗</a><a href="guide.html">Hướng dẫn sử dụng →</a></div>
+        </article>
+        <article class="release" id="v1.29.0">
+          <div class="version"><a href="#v1.29.0">v1.29.0</a><time datetime="2026-12-28">28/12/2026</time></div>
+          <h2><span>Thư mục giống nhau trên mọi máy, rộng chỗ viết hơn</span></h2>
+          <ul>
+            <li>FreeInk Cloud đồng bộ cả thư mục. Chuyển ghi chú, đổi tên hoặc bỏ thư mục thì các máy khác làm theo.</li>
+            <li>Thư mục bạn tạo từ trước tự lên sau khi cập nhật. Hãy cập nhật mọi máy của bạn.</li>
+            <li>Thu gọn thanh công cụ thì bút, màu và độ dày chuyển lên hàng trên cùng, cạnh tên ghi chú.</li>
+            <li>Toàn màn hình với F11 hoặc nút bốn góc: chỉ còn trang giấy và công cụ.</li>
+            <li>Cửa sổ cài đặt trong ••• → Cài đặt…: ngôn ngữ, giao diện, bút, chuột phải, sao lưu và đồng bộ.</li>
+            <li>Khi phóng to rồi cuộn, trang không còn khựng lúc trang sau hiện ra.</li>
+            <li>Tắt nút nổi trong cài đặt, phần Màn hình.</li>
+          </ul>
+          <div class="source"><a href="https://github.com/freeink-app/freeink/releases/tag/v1.29.0">Bản phát hành trên GitHub ↗</a><a href="guide.html">Hướng dẫn sử dụng →</a></div>
+        </article>
+        <article class="release" id="v1.27.0">
+          <div class="version"><a href="#v1.27.0">v1.27.0</a><time datetime="2026-12-27">27/12/2026</time></div>
+          <h2><span>Biết ngay mình đang giữ công cụ nào</span></h2>
+          <ul>
+            <li>Khi giữ E, L, V hoặc chuột phải, tên công cụ hiện cạnh con trỏ, ví dụ “Tẩy từng phần”.</li>
+            <li>Nét đứt có trong menu của bút mực, bút chì, hình dạng và trong nút nổi.</li>
+            <li>FreeInk Cloud: khi hai máy cùng sửa một trang, phần xem lại các bản trước giờ hiện đúng bản.</li>
+          </ul>
+          <div class="source"><a href="https://github.com/freeink-app/freeink/releases/tag/v1.27.0">Bản phát hành trên GitHub ↗</a><a href="guide.html">Hướng dẫn sử dụng →</a></div>
+        </article>
+        <article class="release" id="v1.26.0">
+          <div class="version"><a href="#v1.26.0">v1.26.0</a><time datetime="2026-12-27">27/12/2026</time></div>
+          <h2><span>Thư mục, thước thật và đổi công cụ nhanh hơn</span></h2>
+          <ul>
+            <li>Thư mục cho ghi chú. Kéo ghi chú vào hoặc ra, hoặc bấm ••• → Chuyển vào thư mục. Thư mục nằm trên máy này, FreeInk Cloud chưa đồng bộ.</li>
+            <li>Thước nằm trên trang (R): kéo để di chuyển, nắm hai đầu để xoay, vẽ dọc theo mép. Giữ Shift để vẽ nét thẳng mà không cần thước.</li>
+            <li>Giữ E để tẩy, L để khoanh chọn, V để di chuyển trang. Thả ra là về lại công cụ cũ.</li>
+            <li>Giữ chuột phải để tẩy. Trong ••• chọn được: tẩy từng phần, xóa cả đối tượng, khoanh tự do hoặc khoanh vuông.</li>
+            <li>Khoanh vuông, nét đứt (D), 15 hình có ảnh minh họa và 12 loại giấy.</li>
+            <li>Nút ở cuối bên phải hàng thẻ thu gọn thanh công cụ.</li>
+            <li>Hãy cập nhật mọi máy của bạn: bản cũ hiện nét đứt thành nét liền, và chưa mở được ghi chú từ FreeInk Cloud có loại giấy mới.</li>
+          </ul>
+          <div class="source"><a href="https://github.com/freeink-app/freeink/releases/tag/v1.26.0">Bản phát hành trên GitHub ↗</a><a href="guide.html">Hướng dẫn sử dụng →</a></div>
+        </article>
+        <article class="release" id="v1.25.0">
+          <div class="version"><a href="#v1.25.0">v1.25.0</a><time datetime="2026-12-27">27/12/2026</time></div>
+          <h2><span>Bút có lực nhấn trên Mac</span></h2>
+          <ul>
+            <li>Bảng vẽ giờ là bút thật trên Mac: nhấn mạnh thì nét đậm hơn, và đầu tẩy thì tẩy. Trước đây FreeInk trên Mac coi bút là chuột.</li>
+            <li>Nét dài trong tệp Word giữ nguyên màu. Trước đây, mảng tô liền một nét biến thành ô xám sau một lúc. Tệp không hỏng: mở lại là mực vẫn còn.</li>
+            <li>Cửa sổ đăng nhập FreeInk Cloud có giao diện mới.</li>
+            <li>Nút nổi không còn mờ đi theo từng nét khi bạn viết.</li>
+          </ul>
+          <div class="source"><a href="https://github.com/freeink-app/freeink/releases/tag/v1.25.0">Bản phát hành trên GitHub ↗</a><a href="report.html#pen">Bút không đậm nhạt? →</a></div>
+        </article>
+        <article class="release" id="v1.24.0">
+          <div class="version"><a href="#v1.24.0">v1.24.0</a><time datetime="2026-12-27">27/12/2026</time></div>
+          <h2><span>FreeInk Cloud đã có máy chủ riêng</span></h2>
+          <ul>
+            <li>Dùng FreeInk Cloud mà không cần tự dựng máy chủ. Miễn phí, mỗi tài khoản có 1 GB. Bấm ••• → FreeInk Cloud… → Xin lời mời.</li>
+            <li>Địa chỉ máy chủ đã được điền sẵn. Các tài khoản hiện có vẫn giữ nguyên.</li>
+            <li>Tải ghi chú dài từ FreeInk Cloud tốn ít RAM hơn nhiều.</li>
+            <li>Mở cùng một file Word trên hai máy cùng lúc không còn bị báo xung đột sửa đổi.</li>
+          </ul>
+          <div class="source"><a href="https://github.com/freeink-app/freeink/releases/tag/v1.24.0">Bản phát hành trên GitHub ↗</a><a href="guide.html#cloud">Cách bật FreeInk Cloud →</a></div>
+        </article>
+        <article class="release" id="v1.23.0">
+          <div class="version"><a href="#v1.23.0">v1.23.0</a><time datetime="2026-12-27">27/12/2026</time></div>
+          <h2><span>In đầy khổ giấy, tùy chỉnh lề theo ý muốn</span></h2>
+          <ul>
+            <li>Chọn lề ngay trong cửa sổ in: không lề, thường, hoặc nhập số milimét tùy ý. FreeInk tự nhớ lựa chọn này.</li>
+            <li>Thu phóng trang in từ 50% đến 150%—rất tiện cho các file PDF và Word vốn đã có lề rộng.</li>
+            <li>Trang ghi chú giờ in đầy khổ A4, không còn khoảng trống rộng thừa ở trên và dưới.</li>
+            <li>Đã sửa: ghi chú đã xóa trên máy khác đôi khi vẫn hiện trong danh sách thêm một lúc.</li>
+          </ul>
+          <div class="source"><a href="https://github.com/freeink-app/freeink/releases/tag/v1.23.0">Bản phát hành trên GitHub ↗</a><a href="guide.html#print">Cách in →</a></div>
+        </article>
+        <article class="release" id="v1.22.0">
+          <div class="version"><a href="#v1.22.0">v1.22.0</a><time datetime="2026-12-27">27/12/2026</time></div>
+          <h2><span>Xem toàn bộ trang và nút công cụ nổi</span></h2>
+          <ul>
+            <li>Bấm số trang ở thanh dưới (hoặc nhấn G) để xem ảnh thu nhỏ của mọi trang. Bấm để mở, kéo để sắp xếp lại, hoặc bấm + ở giữa hai trang để thêm trang mới.</li>
+            <li>Đánh dấu chọn nhiều trang bằng vòng tròn để di chuyển, nhân bản, xóa hoặc đổi mẫu giấy cùng lúc.</li>
+            <li>Thêm nút tròn nổi kéo thả được ngay trên trang giấy. Bấm để mở bút, tẩy, khoanh chọn, hoàn tác, màu sắc và độ dày; bấm lần nữa để thu gọn.</li>
+            <li>Không thích dùng nút nổi? Bạn có thể ẩn nó trong menu •••.</li>
+          </ul>
+          <div class="source"><a href="https://github.com/freeink-app/freeink/releases/tag/v1.22.0">Bản phát hành trên GitHub ↗</a><a href="guide.html#keys">Các phím tắt →</a></div>
+        </article>
+        <article class="release" id="v1.21.1">
+          <div class="version"><a href="#v1.21.1">v1.21.1</a><time datetime="2026-12-27">27/12/2026</time></div>
+          <h2><span>Rà soát và hoàn thiện toàn bộ ứng dụng</span></h2>
+          <ul>
+            <li>Liên kết bên trong PDF giữ đúng vị trí khi bạn đã chừa dòng trống trên một trang rồi xuất chung với bản chưa sửa.</li>
+            <li>Sao lưu tất cả ghi chú không còn giữ toàn bộ dữ liệu nét viết trong RAM đến khi đóng ứng dụng.</li>
+            <li>Khi nâng cấp từ FreeInk 1.0.1: không còn mở dư một thẻ trống sau khi chuyển ghi chú sang.</li>
+            <li>Trang Quyền riêng tư nêu rõ hơn những gì FreeInk gửi qua mạng và khi nào. Ứng dụng cũng thêm đường dẫn trực tiếp tới trang này.</li>
+          </ul>
+          <div class="source"><a href="https://github.com/freeink-app/freeink/releases/tag/v1.21.1">Bản phát hành trên GitHub ↗</a><a href="privacy.html">Quyền riêng tư →</a></div>
+        </article>
+        <article class="release" id="v1.21.0">
+          <div class="version"><a href="#v1.21.0">v1.21.0</a><time datetime="2026-12-27">27/12/2026</time></div>
+          <h2><span>Mở nhiều ghi chú theo thẻ và đồng bộ Cloud gần như tức thì</span></h2>
+          <ul>
+            <li>Mỗi ghi chú đang mở hiển thị thành một thẻ dưới thanh công cụ. Thẻ tự nhớ trang đang đọc, vị trí và mức phóng to, rồi mở lại đúng như cũ ở lần khởi động tiếp theo.</li>
+            <li>Đóng thẻ bằng dấu × hoặc Ctrl + W; đóng tất cả bằng Ctrl + Shift + W. Đóng thẻ không làm mất ghi chú.</li>
+            <li>Hoàn tác vẫn hoạt động sau khi bạn chuyển sang ghi chú khác rồi quay lại (hiện chưa áp dụng cho file Word).</li>
+            <li>Khi chưa mở thẻ nào, màn hình bắt đầu sẽ hiển thị nút tạo ghi chú mới, mở file và danh sách ghi chú gần đây.</li>
+            <li>Với FreeInk Cloud, nét viết đồng bộ sang máy kia chỉ sau 2 đến 4 giây (trước là khoảng 10 giây). Nhớ cập nhật cả hai máy nhé.</li>
+            <li>Yêu cầu máy chủ FreeInk Cloud 0.3.0; với máy chủ cũ hơn mọi thứ vẫn hoạt động bình thường như trước.</li>
+            <li>Sửa lỗi FreeInk Cloud bị kẹt khi máy tính ngủ đông hoặc đổi mạng Wi-Fi giữa lúc đang gửi dữ liệu.</li>
+          </ul>
+          <div class="source"><a href="https://github.com/freeink-app/freeink/releases/tag/v1.21.0">Bản phát hành trên GitHub ↗</a><a href="guide.html#keys">Các phím tắt →</a><a href="guide.html#cloud">Cách bật FreeInk Cloud →</a></div>
+        </article>
+        <article class="release" id="v1.19.0">
+          <div class="version"><a href="#v1.19.0">v1.19.0</a><time datetime="2026-12-27">27/12/2026</time></div>
+          <h2><span>FreeInk Cloud nhanh hơn, file Word lớn mượt hơn</span></h2>
+          <ul>
+            <li>FreeInk Cloud: nét bạn viết hiện sang máy khác trong khoảng 15 giây thay vì tới một phút rưỡi.</li>
+            <li>Mỗi lần lưu file Word lớn thường làm khựng nhẹ. Giờ FreeInk đợi bạn nghỉ viết 30 giây mới tự lưu (tối đa 5 phút), nhưng vẫn lưu ngay khi bạn đóng ứng dụng, đổi ghi chú hoặc chuyển cửa sổ.</li>
+            <li>Nếu mất điện đột ngột, tối đa có thể mất 5 phút thao tác trong file Word lớn đó. Các ghi chú khác vẫn tự lưu liên tục như bình thường.</li>
+            <li>FreeInk Cloud chỉ gửi phần thay đổi của file Word lớn thay vì gửi lại toàn bộ file.</li>
+            <li>Nếu dùng FreeInk Cloud trên nhiều máy, hãy cập nhật tất cả: bản 1.17.0 và 1.18.0 chưa mở được file Word trên 1 MB do bản này gửi lên.</li>
+          </ul>
+          <div class="source"><a href="https://github.com/freeink-app/freeink/releases/tag/v1.19.0">Bản phát hành trên GitHub ↗</a></div>
+        </article>
+        <article class="release" id="v1.18.0">
+          <div class="version"><a href="#v1.18.0">v1.18.0</a><time datetime="2026-12-27">27/12/2026</time></div>
+          <h2><span>Khôi phục bản trước của ghi chú</span></h2>
+          <ul>
+            <li>Với FreeInk Cloud: bấm ••• cạnh ghi chú → “Các bản trước…”. Bản được khôi phục mở thành ghi chú riêng, không đè lên bản hiện tại.</li>
+            <li>Ghi chú đã xóa cũng có thể khôi phục lại (thường trong vòng 30 ngày).</li>
+            <li>Trong cửa sổ FreeInk Cloud, bạn có thể đổi mật khẩu, lấy mã khôi phục mới hoặc xóa tài khoản. Ghi chú trên máy bạn vẫn được giữ nguyên.</li>
+            <li>Đã sửa: nếu hai máy cùng lúc xóa hết trang của một ghi chú đang mở, ứng dụng sẽ bị thoát đột ngột.</li>
+          </ul>
+          <div class="source"><a href="https://github.com/freeink-app/freeink/releases/tag/v1.18.0">Bản phát hành trên GitHub ↗</a><a href="guide.html#cloud">Cách dùng →</a></div>
+        </article>
+        <article class="release" id="v1.17.0">
+          <div class="version"><a href="#v1.17.0">v1.17.0</a><time datetime="2026-12-27">27/12/2026</time></div>
+          <h2><span>Đồng bộ ghi chú trên nhiều máy với FreeInk Cloud</span></h2>
+          <ul>
+            <li>Viết trên máy này, máy kia tự có. FreeInk mã hóa toàn bộ ghi chú ngay trên máy trước khi gửi, nên người vận hành máy chủ không đọc được.</li>
+            <li>Bạn có thể viết trên cả hai máy ngay cả khi mất mạng. FreeInk tự gộp thay đổi và báo nếu cả hai sửa trùng một chỗ.</li>
+            <li>Tính năng này tắt cho đến khi bạn tự đăng nhập vào một máy chủ (của bạn hoặc người quen). Nếu không cần dùng, mọi thứ vẫn chạy cục bộ như cũ.</li>
+            <li>Đã sửa: chữ rất nhỏ để lại vệt mờ trên trang khi di chuyển lúc đang thu nhỏ.</li>
+          </ul>
+          <div class="source"><a href="https://github.com/freeink-app/freeink/releases/tag/v1.17.0">Bản phát hành trên GitHub ↗</a><a href="guide.html#cloud">Cách dùng →</a></div>
+        </article>
+        <article class="release" id="v1.16.3">
+          <div class="version"><a href="#v1.16.3">v1.16.3</a><time datetime="2026-12-27">27/12/2026</time></div>
+          <h2><span>Nhanh hơn trên trang dày nét, cập nhật an toàn hơn</span></h2>
+          <ul>
+            <li>Khoanh chọn nhanh hơn nhiều lần trên trang có nhiều nét viết. Viết, tẩy và hoàn tác cũng nhẹ hơn.</li>
+            <li>Thêm hoặc xóa trang ở gần đầu ghi chú dài được lưu nhanh hơn hẳn. Ứng dụng cũng mở lại nhanh hơn sau khi tắt đột ngột.</li>
+            <li>FreeInk chỉ cài bản cập nhật khi mã kiểm tra (checksum) của file khớp với bản phát hành chính thức.</li>
+          </ul>
+          <div class="source"><a href="https://github.com/freeink-app/freeink/releases/tag/v1.16.3">Bản phát hành trên GitHub ↗</a><a href="performance.html">Hiệu năng →</a></div>
+        </article>
+        <article class="release" id="v1.16.2">
+          <div class="version"><a href="#v1.16.2">v1.16.2</a><time datetime="2026-12-26">26/12/2026</time></div>
+          <h2><span>FreeInk có địa chỉ mới</span></h2>
+          <ul>
+            <li>Trang web chuyển sang địa chỉ freeink.huythedev.com. Các mục trợ giúp, hướng dẫn và báo lỗi trong ứng dụng đều trỏ về đây; link cũ tự chuyển hướng sang.</li>
+            <li>Mã nguồn và các bản tải được chuyển sang github.com/freeink-app/freeink.</li>
+            <li>Bạn không cần làm gì thêm: các bản cũ vẫn tự tìm thấy bản mới và mọi ghi chú vẫn nằm nguyên chỗ cũ.</li>
+          </ul>
+          <div class="source"><a href="https://github.com/freeink-app/freeink/releases/tag/v1.16.2">Bản phát hành trên GitHub ↗</a></div>
+        </article>
+        <article class="release" id="v1.16.1">
+          <div class="version"><a href="#v1.16.1">v1.16.1</a><time datetime="2026-12-26">26/12/2026</time></div>
+          <h2><span>Sổ dài tốn ít RAM hơn</span></h2>
+          <ul>
+            <li>Sổ dài mở nhanh hơn và tốn ít RAM hơn: với 200 trang viết tay kín chữ, lượng RAM cho nét mực giảm khoảng một phần tư—rất hữu ích trên laptop ít RAM.</li>
+            <li>Lưu file .freeink nhanh gấp đôi, còn mở file thì nhanh hơn khoảng 25%.</li>
+            <li>Nét chữ của bạn vẫn giữ nguyên như trước, và file từ các bản cũ vẫn mở bình thường.</li>
+          </ul>
+          <div class="source"><a href="https://github.com/freeink-app/freeink/releases/tag/v1.16.1">Bản phát hành trên GitHub ↗</a><a href="performance.html">Hiệu năng →</a></div>
+        </article>
+        <article class="release" id="v1.16.0">
+          <div class="version"><a href="#v1.16.0">v1.16.0</a><time datetime="2026-12-26">26/12/2026</time></div>
+          <h2><span>Sẵn sàng cho Microsoft Store</span></h2>
+          <ul>
+            <li>FreeInk giờ đã tương thích để phát hành qua Microsoft Store: khi có bản mới, ứng dụng sẽ báo và mở Store để cập nhật. Ứng dụng bắt đầu với bản sao ghi chú sẵn có trên máy. Khi nào có mặt chính thức trên Store, trang web sẽ thông báo.</li>
+            <li>Thêm trang Quyền riêng tư nói rõ FreeInk gửi gì qua mạng. Ghi chú của bạn luôn nằm trên máy.</li>
+            <li>Với người dùng hiện tại, không có gì thay đổi: FreeInk vẫn tự cập nhật và giữ nguyên vị trí ghi chú.</li>
+          </ul>
+          <div class="source"><a href="https://github.com/freeink-app/freeink/releases/tag/v1.16.0">Bản phát hành trên GitHub ↗</a><a href="privacy.html">Quyền riêng tư →</a></div>
+        </article>
+        <article class="release" id="v1.15.0">
+          <div class="version"><a href="#v1.15.0">v1.15.0</a><time datetime="2026-12-25">25/12/2026</time></div>
+          <h2><span>Trên Windows: cài cho riêng bạn hoặc mọi người dùng</span></h2>
+          <ul>
+            <li>Bộ cài hỏi bạn muốn cài FreeInk cho ai. “Chỉ cài đặt cho tôi” không cần quyền quản trị viên và tự cài bản mới khi đóng ứng dụng.</li>
+            <li>“Cài đặt cho tất cả người dùng” hợp với máy gia đình hoặc trường học: cài một lần dùng chung, nhưng ghi chú của ai vẫn riêng của người đó (cần quyền quản trị viên khi cài và cập nhật).</li>
+            <li>Nếu bạn đã cài FreeInk trước đó thì không có gì thay đổi. Trên Mac, bản này tương đương bản 1.14.0.</li>
+          </ul>
+          <div class="source"><a href="https://github.com/freeink-app/freeink/releases/tag/v1.15.0">Bản phát hành trên GitHub ↗</a><a href="guide.html#windows">Cách cài →</a></div>
+        </article>
+        <article class="release" id="v1.14.0">
+          <div class="version"><a href="#v1.14.0">v1.14.0</a><time datetime="2026-12-25">25/12/2026</time></div>
+          <h2><span>In file Word và cửa sổ in mới trên Mac</span></h2>
+          <ul>
+            <li>In file Word trực tiếp từ FreeInk trên cả Windows lẫn Mac (Lưu → In…). Chữ sắc nét và nét viết tay nằm đúng vị trí.</li>
+            <li>Bản Mac có cửa sổ in giống Windows: xem trước từng trang, chọn máy in, số trang, số bản, khổ giấy và màu sắc.</li>
+            <li>Mac cũng hỗ trợ in hai mặt với máy in một mặt: FreeInk in mặt trước trước rồi hướng dẫn bạn lật giấy.</li>
+            <li>Nút Trợ giúp ở góc dưới bên trái (hoặc F1) gom đầy đủ: chỉ cách dùng, hướng dẫn từng bước, khắc phục sự cố và form nhắn cho tác giả.</li>
+            <li>Lời văn trên nút bấm và thông báo dễ hiểu hơn. Ghi chú chào mừng đã có tiếng Việt.</li>
+            <li>Trang web thêm mục Hỗ trợ và viết lại Hướng dẫn sử dụng ngắn gọn theo từng bước.</li>
+            <li>Vẫn giữ nút “Cửa sổ in của hệ thống…” để bạn lưu PDF hoặc thêm máy in khi cần.</li>
+          </ul>
+          <div class="source"><a href="https://github.com/freeink-app/freeink/releases/tag/v1.14.0">Bản phát hành trên GitHub ↗</a><a href="guide.html#print">Cách in →</a></div>
+        </article>
+        <article class="release" id="v1.13.0">
+          <div class="version"><a href="#v1.13.0">v1.13.0</a><time datetime="2026-12-25">25/12/2026</time></div>
+          <h2><span>Báo lỗi ngay trong ứng dụng</span></h2>
+          <ul>
+            <li>Bấm ••• → Báo lỗi, góp ý… để gửi lỗi hoặc ý tưởng thẳng cho tác giả mà không cần tài khoản. Để lại email nếu bạn muốn nhận phản hồi.</li>
+            <li>Ứng dụng chỉ gửi kèm phiên bản và tên hệ điều hành (thêm nhật ký lỗi nếu bạn chọn). Ghi chú của bạn không bao giờ bị gửi.</li>
+            <li>Trang web cũng có biểu mẫu báo lỗi tương tự.</li>
+          </ul>
+          <div class="source"><a href="https://github.com/freeink-app/freeink/releases/tag/v1.13.0">Bản phát hành trên GitHub ↗</a><a href="report.html">Báo lỗi →</a></div>
+        </article>
+        <article class="release" id="v1.12.2">
+          <div class="version"><a href="#v1.12.2">v1.12.2</a><time datetime="2026-12-25">25/12/2026</time></div>
+          <h2><span>Tẩy, hoàn tác và xuất PDF nhanh hơn</span></h2>
+          <ul>
+            <li>Trên trang 1.600 nét: nhấc tẩy từng phần giảm từ 45 ms xuống 11 ms, chuyển sang ghi chú giảm từ 70 ms xuống 34 ms, hoàn tác giảm từ 9 ms xuống 4 ms.</li>
+            <li>Xuất 50 trang viết tay ra PDF chỉ mất 0,2 giây thay vì 1,2 giây, và file nhẹ hơn 17%.</li>
+            <li>Mở, lưu và khôi phục file .freeink nhanh hơn nhờ chia việc cho mọi nhân CPU.</li>
+          </ul>
+          <div class="source"><a href="https://github.com/freeink-app/freeink/releases/tag/v1.12.2">Bản phát hành trên GitHub ↗</a><a href="performance.html">Số đo →</a></div>
+        </article>
+        <article class="release" id="v1.12.1">
+          <div class="version"><a href="#v1.12.1">v1.12.1</a><time datetime="2026-12-24">24/12/2026</time></div>
+          <h2><span>Mượt hơn trên trang dày nét</span></h2>
+          <ul>
+            <li>Mọi nhân CPU cùng vẽ trang. Với trang 1.600 nét: chuyển sang ghi chú giảm từ 212 ms xuống 70 ms, thả vùng chọn giảm từ 38 ms xuống 13,9 ms.</li>
+            <li>Trang web có thêm mục Hiệu năng, so sánh mọi phiên bản FreeInk từ 0.2.0—kể cả những điểm chậm đi.</li>
+          </ul>
+          <div class="source"><a href="https://github.com/freeink-app/freeink/releases/tag/v1.12.1">Bản phát hành trên GitHub ↗</a><a href="performance.html">Số đo →</a></div>
+        </article>
+        <article class="release" id="v1.12.0">
+          <div class="version"><a href="#v1.12.0">v1.12.0</a><time datetime="2026-12-24">24/12/2026</time></div>
+          <h2><span>Cuộn hết trang để tự thêm trang mới</span></h2>
+          <ul>
+            <li>Cứ cuộn tiếp khi chạm cuối trang cuối để tự tạo trang mới cùng mẫu giấy. Nếu trang cuối còn trống thì không thêm nữa, và Hoàn tác bỏ được trang vừa tạo.</li>
+            <li>Windows: thanh dưới của cửa sổ khi mở không còn bị thanh tác vụ che khuất ở mọi mức tỉ lệ màn hình.</li>
+            <li>Tẩy từng phần nhanh hơn khoảng 7 lần trên trang dày nét; hoàn tác và khoanh chọn cũng nhanh hơn tương tự.</li>
+            <li>Mục Xóa trang trong menu ••• hiện mờ đi khi ghi chú chỉ có 1 trang thay vì để trống dòng.</li>
+            <li>Word: các ký tự hiếm (ví dụ ký hiệu trong hộp chữ) không còn bị mất.</li>
+            <li>Đo với một vết tẩy ngắn trên 1.600 nét: giảm từ 78 ms xuống 50 ms (vết tẩy càng dài càng lợi).</li>
+          </ul>
+          <div class="source"><a href="https://github.com/freeink-app/freeink/releases/tag/v1.12.0">Bản phát hành trên GitHub ↗</a><a href="performance.html">Số đo →</a></div>
+        </article>
+        <article class="release" id="v1.11.0">
+          <div class="version"><a href="#v1.11.0">v1.11.0</a><time datetime="2026-12-24">24/12/2026</time></div>
+          <h2><span>Bút đánh dấu tự bám chữ trong PDF và Word</span></h2>
+          <ul>
+            <li>Bút đánh dấu tự bám sát từng từ trong PDF, file Word và chữ bạn gõ: kéo qua nhiều dòng hoặc chạm chọn từng từ. Bấm lại vào nút bút để chọn Theo chữ hoặc Tự do.</li>
+            <li>Trong file Word, đây là màu tô sáng thật của văn bản. Tô lại đúng chỗ cũ bằng cùng màu để gỡ bỏ.</li>
+            <li>Chọn phông chữ trực tiếp cho văn bản trong ghi chú lẫn file Word, dùng toàn bộ phông đã cài trên máy.</li>
+            <li>In hai mặt trên Windows đã hỗ trợ máy in một mặt: in mặt trước trước, hướng dẫn cách đặt lại giấy, rồi in mặt sau đúng thứ tự.</li>
+            <li>Word: sửa lỗi xuất hiện vệt sáng mảnh giữa các chữ cái khi tô sáng.</li>
+          </ul>
+          <div class="source"><a href="https://github.com/freeink-app/freeink/releases/tag/v1.11.0">Bản phát hành trên GitHub ↗</a></div>
+        </article>
+        <article class="release" id="v1.10.0">
+          <div class="version"><a href="#v1.10.0">v1.10.0</a><time datetime="2026-12-24">24/12/2026</time></div>
+          <h2><span>Cửa sổ in mới trên Windows với bản xem trước chuẩn xác</span></h2>
+          <ul>
+            <li>Cửa sổ in riêng của FreeInk đồng nhất trên cả Windows 10 và 11: xem trước từng trang trên đúng khổ giấy, chọn máy in, dải trang, số bản, khổ giấy, màu và in hai mặt.</li>
+            <li>Kéo để di chuyển và kéo góc để đổi cỡ cho chữ gõ, nét viết lẫn hình vẽ. Đổi màu hay độ dày sẽ áp dụng ngay cho phần đang chọn.</li>
+            <li>PDF: nhấn Delete xóa được dòng trống, và khi gõ nhiều dòng phần bên dưới sẽ tự dời xuống.</li>
+            <li>Trong lúc tải bản cập nhật, nút trên thanh tiêu đề hiện tiến độ rồi đổi thành Khởi động lại để cập nhật.</li>
+            <li>Hiệu ứng chuyển động mượt hơn (tự tắt nếu hệ điều hành đang tắt hiệu ứng).</li>
+            <li>PDF: sửa lỗi che mất chữ khi chừa chỗ trong bố cục hai cột, và lỗi tạo khối đen khi nhấn Enter sát viền bảng dày.</li>
+            <li>Word: sửa lỗi thoát ứng dụng khi viết ngay sau khi tài liệu bị co ngắn đi một trang.</li>
+            <li>Các nút không còn đè lên nhau khi thu hẹp thanh bên hoặc cửa sổ.</li>
+          </ul>
+          <div class="source"><a href="https://github.com/freeink-app/freeink/releases/tag/v1.10.0">Bản phát hành trên GitHub ↗</a></div>
+        </article>
+        <article class="release" id="v1.9.0">
+          <div class="version"><a href="#v1.9.0">v1.9.0</a><time datetime="2026-12-24">24/12/2026</time></div>
+          <h2><span>Hướng dẫn nhanh từng tính năng ngay trong ứng dụng</span></h2>
+          <ul>
+            <li>Bấm nút ? ở góc dưới bên trái: FreeInk sẽ lần lượt làm sáng từng khu vực và giải thích công dụng.</li>
+            <li>Trên trang dày nét, thao tác hoàn tác và di chuyển nhanh hơn rõ rệt; cuộn sang trang mới không còn khựng.</li>
+            <li>Bảng phím tắt được phân nhóm gọn gàng. Thêm phím R để bật/tắt nhanh thước kẻ.</li>
+            <li>Windows cập nhật lối tắt sang biểu tượng mới. Trên Mac, biểu tượng có kích cỡ cân đối như các ứng dụng khác.</li>
+            <li>Đo ở bản 1.10.0: khung hình chậm nhất khi cuộn qua trang dày nét giảm từ 46 ms (1.7.0) xuống 4,1 ms.</li>
+          </ul>
+          <div class="source"><a href="https://github.com/freeink-app/freeink/releases/tag/v1.9.0">Bản phát hành trên GitHub ↗</a><a href="performance.html">Số đo →</a></div>
+        </article>
+        <article class="release" id="v1.8.0">
+          <div class="version"><a href="#v1.8.0">v1.8.0</a><time datetime="2026-12-24">24/12/2026</time></div>
+          <h2><span>Bấm Enter để chừa chỗ giải bài trong PDF</span></h2>
+          <ul>
+            <li>Chọn Văn bản, bấm vào cuối câu hỏi trong PDF rồi nhấn Enter: toàn bộ phần bên dưới tự dời xuống cùng nét viết. PDF xuất ra vẫn giữ nguyên chữ và đồ họa vector gốc.</li>
+            <li>File Word được lưu như một ghi chú trong danh sách và xuất được thành .freeink. File .docx gốc chỉ thay đổi khi bạn bấm Ctrl + S.</li>
+            <li>Trong file Word, thêm dòng trống vẫn giữ đúng số thứ tự danh sách, phân mục và ngắt trang.</li>
+            <li>Hãy cập nhật bản 1.8.0 trên mọi máy bạn dùng: bản cũ có thể hiện ghi chú Word thành trang trắng.</li>
+          </ul>
+          <div class="source"><a href="https://github.com/freeink-app/freeink/releases/tag/v1.8.0">Bản phát hành trên GitHub ↗</a></div>
+        </article>
+        <article class="release" id="v1.7.0">
+          <div class="version"><a href="#v1.7.0">v1.7.0</a><time datetime="2026-12-24">24/12/2026</time></div>
+          <h2><span>Sửa chữ và viết tay trực tiếp trong file Word</span></h2>
+          <ul>
+            <li>Mở file .docx giữ đúng bố cục trang và chỉnh sửa trực tiếp (kể cả trong bảng): đậm, nghiêng, gạch chân, cỡ chữ, màu và căn lề.</li>
+            <li>Viết tay bằng mọi công cụ. Nét mực gắn liền với đoạn văn và tự di chuyển theo khi bạn thêm chữ phía trên.</li>
+            <li>Nét vẽ được lưu theo định dạng mực gốc của Word, nên cả Word và FreeInk đều xem và sửa qua lại được.</li>
+            <li>Những phần FreeInk chưa hỗ trợ sẽ được giữ nguyên vẹn trong file.</li>
+          </ul>
+          <div class="source"><a href="https://github.com/freeink-app/freeink/releases/tag/v1.7.0">Bản phát hành trên GitHub ↗</a></div>
+        </article>
+        <article class="release" id="v1.6.1">
+          <div class="version"><a href="#v1.6.1">v1.6.1</a><time datetime="2026-12-23">23/12/2026</time></div>
+          <h2><span>Thước kẻ hỗ trợ lực nhấn bút</span></h2>
+          <ul>
+            <li>Đường kẻ bằng thước thay đổi độ đậm nhạt theo lực nhấn bút như nét tự do (trước đây chỉ có một độ dày cố định).</li>
+            <li>Chuột, bút đánh dấu và bút khi tắt lực nhấn vẫn kẻ đều nét.</li>
+          </ul>
+          <div class="source"><a href="https://github.com/freeink-app/freeink/releases/tag/v1.6.1">Bản phát hành trên GitHub ↗</a></div>
+        </article>
+        <article class="release" id="v1.6.0">
+          <div class="version"><a href="#v1.6.0">v1.6.0</a><time datetime="2026-12-23">23/12/2026</time></div>
+          <h2><span>Giữ chú thích và ký hiệu khi nhập Word</span></h2>
+          <ul>
+            <li>Chú thích cuối trang và cuối bài trong file Word được giữ ở cuối ghi chú theo đúng số đánh dấu trong văn bản.</li>
+            <li>Các ký hiệu mũi tên, chữ Hy Lạp, dấu tích từ phông Symbol và Wingdings không còn bị mất.</li>
+            <li>Số trang trong mục lục Word không còn bị dính sát vào tiêu đề mục.</li>
+            <li>Từ dài trong văn bản tiếng Ả Rập hoặc Do Thái được giữ đầy đủ ký tự khi xem và xuất PDF.</li>
+            <li>Nếu file thư viện bị mất và mọi bản sao lưu đều lỗi, FreeInk sẽ báo rõ và chỉ nơi có thể còn bản dự phòng khác.</li>
+          </ul>
+          <div class="source"><a href="https://github.com/freeink-app/freeink/releases/tag/v1.6.0">Bản phát hành trên GitHub ↗</a></div>
+        </article>
+        <article class="release" id="v1.5.2">
+          <div class="version"><a href="#v1.5.2">v1.5.2</a><time datetime="2026-12-23">23/12/2026</time></div>
+          <h2><span>Ghi chú an toàn hơn, hỗ trợ công thức Word</span></h2>
+          <ul>
+            <li>Nếu file ghi chú bị xóa hoặc rỗng, FreeInk tự mở bản sao lưu mới nhất và thông báo cho bạn.</li>
+            <li>Một ghi chú bị lỗi không còn làm ứng dụng tự đóng mỗi lần mở lại. Đã sửa lỗi với văn bản Ả Rập và Do Thái.</li>
+            <li>Chữ gõ được tự lưu ngay trong lúc nhập, không cần đợi đóng khung chữ.</li>
+            <li>Ctrl + S tự giữ lại phần sửa mới hơn từ máy khác trong file .freeink liên kết dưới dạng một ghi chú riêng.</li>
+            <li>Khôi phục và sao lưu chỉ bỏ qua những ghi chú thực sự hỏng và báo rõ số lượng.</li>
+            <li>Viết tiếp lên PDF đã xuất không còn làm mất nét cũ.</li>
+            <li>Công thức tạo bằng Equation của Word được chuyển thành văn bản khi nhập file.</li>
+            <li>Tẩy trên trang dày nét nhanh hơn hẳn. Phím tắt tiếp tục hoạt động bình thường sau khi Windows chống chạm lòng bàn tay.</li>
+          </ul>
+          <div class="source"><a href="https://github.com/freeink-app/freeink/releases/tag/v1.5.2">Bản phát hành trên GitHub ↗</a></div>
+        </article>
+        <article class="release" id="v1.5.1">
+          <div class="version"><a href="#v1.5.1">v1.5.1</a><time datetime="2026-12-23">23/12/2026</time></div>
+          <h2><span>Bảo vệ ảnh và ghi chú tốt hơn</span></h2>
+          <ul>
+            <li>Ảnh nằm sát mép trang luôn giữ đúng kích cỡ, tránh lỗi mất ảnh khiến ghi chú không mở được. Bản này cũng mở lại được những ghi chú từng bị lỗi đó.</li>
+            <li>Khung chữ dài hơn trang bám sát con trỏ khi kéo, và không còn gây lỗi khi sao lưu hoặc lưu thành file .freeink.</li>
+            <li>File Word chứa ảnh rất mảnh không còn làm FreeInk tự thoát.</li>
+            <li>Tên ghi chú luôn gọn trên một dòng khi dán văn bản vào.</li>
+          </ul>
+          <div class="source"><a href="https://github.com/freeink-app/freeink/releases/tag/v1.5.1">Bản phát hành trên GitHub ↗</a></div>
+        </article>
+        <article class="release" id="v1.5.0">
+          <div class="version"><a href="#v1.5.0">v1.5.0</a><time datetime="2026-12-22">22/12/2026</time></div>
+          <h2><span>Sao chép nét viết, khởi động nhanh hơn</span></h2>
+          <ul>
+            <li>Khoanh chọn nét viết để sao chép, cắt và dán sang trang hoặc ghi chú khác—vẫn sửa tiếp được như bình thường.</li>
+            <li>Mở ứng dụng tức thì dù bạn có nhiều ghi chú. Với 50 ghi chú (mỗi ghi chú 20 trang): chỉ mất 0,3 giây thay vì 1,7 giây.</li>
+            <li>Nhập file Word giữ được ảnh, danh sách đánh số, dấu đầu dòng và hàng bảng. Hỗ trợ mở PDF có mật khẩu.</li>
+            <li>Dùng hai ngón tay để cuộn và phóng to trên màn hình cảm ứng. Thêm phím B (chọn bút) và [ / ] (đổi độ dày).</li>
+            <li>Hoàn tác và Làm lại tự nhảy tới đúng trang vừa thay đổi.</li>
+            <li>Nếu một bản mới không chạy được trên máy bạn, FreeInk tự quay về bản ổn định trước đó.</li>
+            <li>Số đo: thư viện 200 ghi chú mở trong 84 ms thay vì 782 ms.</li>
+          </ul>
+          <div class="source"><a href="https://github.com/freeink-app/freeink/releases/tag/v1.5.0">Bản phát hành trên GitHub ↗</a><a href="performance.html">Số đo →</a></div>
+        </article>
+        <article class="release" id="v1.4.0">
+          <div class="version"><a href="#v1.4.0">v1.4.0</a><time datetime="2026-12-22">22/12/2026</time></div>
+          <h2><span>Sao lưu ra USB hoặc thư mục đám mây</span></h2>
+          <ul>
+            <li>Chọn USB hoặc thư mục đám mây trong Lưu ▸ Sao lưu tự động… để FreeInk tự chép thêm một bản dự phòng mỗi ngày—an tâm ngay cả khi hỏng ổ cứng.</li>
+            <li>Nếu cả thư viện và bản sao mới nhất đều hỏng, FreeInk tự thử mở bản cũ hơn.</li>
+            <li>Nếu máy tắt giữa chừng khi đang khôi phục thư viện hỏng, lần mở sau sẽ tự làm tiếp.</li>
+            <li>Khi tổng dung lượng các bản sao vượt 1 GB, FreeInk giữ 2 bản mới nhất thay vì 3 bản.</li>
+          </ul>
+          <div class="source"><a href="https://github.com/freeink-app/freeink/releases/tag/v1.4.0">Bản phát hành trên GitHub ↗</a></div>
+        </article>
+        <article class="release" id="v1.3.0">
+          <div class="version"><a href="#v1.3.0">v1.3.0</a><time datetime="2026-12-22">22/12/2026</time></div>
+          <h2><span>Tự động sao lưu và lưu nhanh hơn</span></h2>
+          <ul>
+            <li>FreeInk tự sao lưu toàn bộ ghi chú mỗi ngày một lần và giữ 3 bản mới nhất. Nếu thư viện bị hỏng, ứng dụng tự mở bản sao gần nhất.</li>
+            <li>Sổ dài vẫn lưu mượt nhờ chỉ ghi những trang vừa thay đổi. Sổ đầy 100 trang giảm từ 255 ms xuống 15 ms.</li>
+            <li>Nét viết xuất ra PDF nhẹ hơn một nửa nhưng vẫn giữ nguyên độ sắc nét.</li>
+            <li>Bản 1.2 trở về trước không hiển thị được ghi chú đã lưu bằng bản 1.3.</li>
+            <li>Số đo: lưu một nét trong ghi chú 200 trang giảm từ 365 ms xuống 6 ms.</li>
+          </ul>
+          <div class="source"><a href="https://github.com/freeink-app/freeink/releases/tag/v1.3.0">Bản phát hành trên GitHub ↗</a><a href="performance.html">Số đo →</a></div>
+        </article>
+        <article class="release" id="v1.2.1">
+          <div class="version"><a href="#v1.2.1">v1.2.1</a><time datetime="2026-12-22">22/12/2026</time></div>
+          <h2><span>Ghi chú an toàn hơn khi mất điện</span></h2>
+          <ul>
+            <li>Ghi chú đã lưu không còn bị mất khi máy tính mất điện hoặc bị treo.</li>
+            <li>Trên máy Windows chậm, lần in đầu tiên không còn mở hai cửa sổ cùng lúc. Nếu cửa sổ in bị trắng, bạn đóng rồi in lại là được.</li>
+            <li>File Word bị hỏng không còn làm treo ứng dụng khi nhập.</li>
+          </ul>
+          <div class="source"><a href="https://github.com/freeink-app/freeink/releases/tag/v1.2.1">Bản phát hành trên GitHub ↗</a></div>
+        </article>
+        <article class="release" id="v1.2.0">
+          <div class="version"><a href="#v1.2.0">v1.2.0</a><time datetime="2026-12-22">22/12/2026</time></div>
+          <h2><span>Bộ cài Windows và xem trước khi in</span></h2>
+          <ul>
+            <li>Cửa sổ in Windows hiển thị trước từng trang (bắt đầu từ trang bạn đang xem) và cho chọn máy in, dải trang, khổ giấy và hướng giấy.</li>
+            <li>Windows 11 không còn báo “This app doesn’t support print preview”. Nếu cửa sổ mới không mở được, hộp thoại in cũ sẽ tự mở thay thế.</li>
+            <li>Bộ cài mới thêm FreeInk vào menu Start và cho gỡ cài đặt trong Cài đặt ▸ Ứng dụng—không cần quyền quản trị viên, vẫn tự cập nhật.</li>
+            <li>Cập nhật logo mới trong ứng dụng, biểu tượng và trang web.</li>
+          </ul>
+          <div class="source"><a href="https://github.com/freeink-app/freeink/releases/tag/v1.2.0">Bản phát hành trên GitHub ↗</a></div>
+        </article>
+        <article class="release" id="v1.1.1">
+          <div class="version"><a href="#v1.1.1">v1.1.1</a><time datetime="2026-12-22">22/12/2026</time></div>
+          <h2><span>In ghi chú, đổi giao diện và tẩy chính xác hơn</span></h2>
+          <ul>
+            <li>Chọn Lưu → In hoặc nhấn Ctrl + P. Trang ngang sẽ tự xoay cho vừa khổ giấy.</li>
+            <li>Hỗ trợ giao diện sáng, tối hoặc theo hệ thống. Thêm phím Ctrl + A (chọn tất cả) và Ctrl + D (nhân bản vùng chọn).</li>
+            <li>Khi tẩy đứt một nét, mỗi đoạn còn lại có thể chọn hoặc xóa riêng. Quẹt tẩy nhanh cũng không còn bỏ sót nét.</li>
+            <li>Mở lại file liên kết sẽ cập nhật thay đổi từ máy khác. Xóa sạch nội dung ghi chú cũ vẫn giữ nguyên trang PDF gốc.</li>
+          </ul>
+          <div class="source"><a href="https://github.com/freeink-app/freeink/releases/tag/v1.1.1">Bản phát hành trên GitHub ↗</a></div>
+        </article>
+        <article class="release" id="v1.1.0">
+          <div class="version"><a href="#v1.1.0">v1.1.0</a><time datetime="2026-12-22">22/12/2026</time></div>
+          <h2><span>FreeInk chuyển sang ứng dụng gốc bằng Rust</span></h2>
+          <ul>
+            <li>Bản viết bằng Rust trở thành bản tải chính cho Windows và Mac chip Apple. Trình cập nhật Windows tự sao chép ghi chú từ bản Electron cũ.</li>
+            <li>Viết lên PDF và xuất ra vẫn giữ nguyên chữ và đồ họa vector gốc. Hỗ trợ xuất đầy đủ chữ tiếng Việt sang PDF.</li>
+            <li>Cuộn mượt nhiều trang, dán ảnh và đổi công cụ vẫn giữ thiết lập nét riêng. Windows hỗ trợ lực nhấn, độ nghiêng bút và chống chạm lòng bàn tay.</li>
+            <li>Số đo: với một ghi chú ngắn, lượng RAM giảm từ 270 MB xuống còn 88 MB.</li>
+          </ul>
+          <div class="source"><a href="https://github.com/freeink-app/freeink/releases/tag/v1.1.0">Bản phát hành trên GitHub ↗</a><a href="performance.html">Số đo →</a><a href="upgrade.html">Cách cập nhật →</a></div>
+        </article>
+        <article class="release" id="v1.0.2">
+          <div class="version"><a href="#v1.0.2">v1.0.2</a><span class="badge tag">Tag mã nguồn</span><time datetime="2026-12-22">22/12/2026</time></div>
+          <h2><span>Bản Rust dành cho người dùng thử sớm</span></h2>
+          <ul>
+            <li>Trang chào của bản Rust hiển thị số phiên bản và công nghệ sử dụng. Bạn có thể xem mã nguồn trên GitHub (không có bản tải riêng trên GitHub Releases).</li>
+          </ul>
+          <div class="source"><a href="https://github.com/freeink-app/freeink/tree/v1.0.2">Xem mã nguồn ↗</a></div>
+        </article>
+        <article class="release" id="v1.0.1">
+          <div class="version"><a href="#v1.0.1">v1.0.1</a><time datetime="2026-12-21">21/12/2026</time></div>
+          <h2><span>Bản Mac cho cả chip Intel và chip Apple</span></h2>
+          <ul>
+            <li>Phát hành bản Mac dùng chung cho hai dòng chip (DMG và ZIP). Đây là bản cuối cùng hỗ trợ Mac Intel và là bản Electron cuối trước khi chuyển hẳn sang Rust.</li>
+            <li>Nhánh Rust bổ sung trình cập nhật tích hợp sẵn và quy trình đóng gói cho Windows, macOS.</li>
+          </ul>
+          <div class="source"><a href="https://github.com/freeink-app/freeink/releases/tag/v1.0.1">Bản phát hành trên GitHub ↗</a></div>
+        </article>
+        <article class="release" id="v1.0.0">
+          <div class="version"><a href="#v1.0.0">v1.0.0</a><time datetime="2026-12-21">21/12/2026</time></div>
+          <h2><span>Bắt đầu viết lại FreeInk bằng Rust</span></h2>
+          <ul>
+            <li>Bản Windows phát hành vẫn dùng Electron. Dự án thêm mã nguồn Rust cùng bộ kiểm thử đối chiếu nét bút và xử lý file với bản gốc.</li>
+          </ul>
+          <div class="source"><a href="https://github.com/freeink-app/freeink/releases/tag/v1.0.0">Bản phát hành trên GitHub ↗</a></div>
+        </article>
+        <article class="release" id="v0.2.9">
+          <div class="version"><a href="#v0.2.9">v0.2.9</a><time datetime="2026-12-21">21/12/2026</time></div>
+          <h2><span>Nét mực bám sát đầu bút</span></h2>
+          <ul>
+            <li>Vẽ nét đang viết trên một lớp riêng rồi làm mượt và tối ưu số điểm khi bạn nhấc bút.</li>
+          </ul>
+          <div class="source"><a href="https://github.com/freeink-app/freeink/releases/tag/v0.2.9">Bản phát hành trên GitHub ↗</a></div>
+        </article>
+        <article class="release" id="v0.2.8">
+          <div class="version"><a href="#v0.2.8">v0.2.8</a><time datetime="2026-12-21">21/12/2026</time></div>
+          <h2><span>Đường cong mượt hơn và hộp thoại xuất mới</span></h2>
+          <ul>
+            <li>Nét cong mượt hơn. Cho phép lưu ngược vào file .freeink đã liên kết và chọn trang cụ thể khi xuất PDF.</li>
+          </ul>
+          <div class="source"><a href="https://github.com/freeink-app/freeink/releases/tag/v0.2.8">Bản phát hành trên GitHub ↗</a></div>
+        </article>
+        <article class="release" id="v0.2.7">
+          <div class="version"><a href="#v0.2.7">v0.2.7</a><time datetime="2026-12-21">21/12/2026</time></div>
+          <h2><span>Chỉnh sửa ảnh ngay trên trang</span></h2>
+          <ul>
+            <li>Kéo thả ảnh, đổi cỡ bằng tay cầm và chỉnh thứ tự lớp trên/dưới. Sửa thêm lỗi tương thích khi mở PDF.</li>
+          </ul>
+          <div class="source"><a href="https://github.com/freeink-app/freeink/releases/tag/v0.2.7">Bản phát hành trên GitHub ↗</a></div>
+        </article>
+        <article class="release" id="v0.2.6">
+          <div class="version"><a href="#v0.2.6">v0.2.6</a><time datetime="2026-10-18">18/10/2026</time></div>
+          <h2><span>Gộp menu tẩy và xem trước màu mực</span></h2>
+          <ul>
+            <li>Gộp hai kiểu tẩy vào chung một menu. Chọn màu trực tiếp hoặc nhập mã hex để xem trước ngay.</li>
+          </ul>
+          <div class="source"><a href="https://github.com/freeink-app/freeink/releases/tag/v0.2.6">Bản phát hành trên GitHub ↗</a></div>
+        </article>
+        <article class="release" id="v0.2.5">
+          <div class="version"><a href="#v0.2.5">v0.2.5</a><time datetime="2026-10-18">18/10/2026</time></div>
+          <h2><span>Tẩy từng phần nét viết</span></h2>
+          <ul>
+            <li>Tẩy từng phần chỉ xóa đúng đoạn đầu tẩy chạm qua. Trên Windows, có thể nhấp đúp file .freeink để mở trực tiếp.</li>
+            <li>Sổ dài chỉ vẽ những trang gần vùng đang xem. Ứng dụng tự lưu ghi chú có thay đổi và chuyển đổi file ở chế độ nền.</li>
+          </ul>
+          <div class="source"><a href="https://github.com/freeink-app/freeink/releases/tag/v0.2.5">Bản phát hành trên GitHub ↗</a></div>
+        </article>
+        <article class="release" id="v0.2.4">
+          <div class="version"><a href="#v0.2.4">v0.2.4</a><time datetime="2026-10-18">18/10/2026</time></div>
+          <h2><span>Viết chậm vẫn liền nét</span></h2>
+          <ul>
+            <li>Sửa nốt các trường hợp đứt nét khi viết chậm. Nút trên thanh công cụ gọn gàng, vừa vặn với nhãn chữ hơn.</li>
+          </ul>
+          <div class="source"><a href="https://github.com/freeink-app/freeink/releases/tag/v0.2.4">Bản phát hành trên GitHub ↗</a></div>
+        </article>
+        <article class="release" id="v0.2.3">
+          <div class="version"><a href="#v0.2.3">v0.2.3</a><time datetime="2026-10-17">17/10/2026</time></div>
+          <h2><span>Nét đang viết ổn định hơn</span></h2>
+          <ul>
+            <li>Làm mượt nét đang vẽ và sửa lỗi hở nét khi viết chậm lúc đang bật chế độ ổn định nét bút.</li>
+          </ul>
+          <div class="source"><a href="https://github.com/freeink-app/freeink/releases/tag/v0.2.3">Bản phát hành trên GitHub ↗</a></div>
+        </article>
+        <article class="release" id="v0.2.2">
+          <div class="version"><a href="#v0.2.2">v0.2.2</a><time datetime="2026-10-17">17/10/2026</time></div>
+          <h2><span>Độ nghiêng bút và ổn định nét</span></h2>
+          <ul>
+            <li>Thu thêm điểm khi bút di chuyển (gồm cả lực nhấn và độ nghiêng) và bổ sung tùy chọn trễ 24 ms để làm mượt nét.</li>
+          </ul>
+          <div class="source"><a href="https://github.com/freeink-app/freeink/releases/tag/v0.2.2">Bản phát hành trên GitHub ↗</a></div>
+        </article>
+        <article class="release" id="v0.2.1">
+          <div class="version"><a href="#v0.2.1">v0.2.1</a><time datetime="2026-10-17">17/10/2026</time></div>
+          <h2><span>Tiếng Việt và bản Mac đầu tiên</span></h2>
+          <ul>
+            <li>Chuyển đổi giữa tiếng Anh và tiếng Việt, kèm hướng dẫn song ngữ ngay trong ứng dụng. Bổ sung bản Mac đầu tiên dùng chung cho hai dòng chip.</li>
+          </ul>
+          <div class="source"><a href="https://github.com/freeink-app/freeink/releases/tag/v0.2.1">Bản phát hành trên GitHub ↗</a></div>
+        </article>
+        <article class="release" id="v0.2.0">
+          <div class="version"><a href="#v0.2.0">v0.2.0</a><span class="badge tag">Bản đầu tiên</span><time datetime="2026-10-17">17/10/2026</time></div>
+          <h2><span>Bản Windows đầu tiên</span></h2>
+          <ul>
+            <li>Viết tay và đánh dấu trên nhiều trang, vẽ hình cơ bản và lưu bản sao sửa được trên máy. Bản máy tính hỗ trợ nhập PDF, Word và xuất PDF vector.</li>
+            <li>Người dùng Windows chọn được bộ cài EXE hoặc MSI. Ngoài ra còn có file HTML độc lập chạy không cần mạng ngay trên trình duyệt.</li>
+          </ul>
+          <div class="source"><a href="https://github.com/freeink-app/freeink/releases/tag/v0.2.0">Bản phát hành trên GitHub ↗</a></div>
+        </article>
+
+        <div class="next-links"><a href="./#download">Tải FreeInk →</a><a href="#top">Lên đầu trang ↑</a></div>
+      </div>
+    </div>
+  </main>
+  <footer class="site-footer"><div class="wrap footer-main"><a class="brand footer-brand" href="./"><img class="brand-symbol" src="../assets/favicon.svg" alt=""><span>Free<span class="brand-accent">Ink</span><span class="brand-period">.</span></span></a><p>Ứng dụng viết tay miễn phí.</p><div class="footer-nav"><a href="features.html">Tính năng</a><a href="https://github.com/freeink-app/freeink">Mã nguồn</a><a href="guide.html">Hướng dẫn</a><a href="upgrade.html">Cập nhật</a><a href="performance.html">Hiệu năng</a><a href="changelog.html">Lịch sử phiên bản</a><a href="report.html">Hỗ trợ</a><a href="privacy.html">Quyền riêng tư</a><a href="https://github.com/freeink-app/freeink/blob/main/LICENSE">Giấy phép MIT</a></div></div><div class="wrap footer-bottom"><span>© <span id="year">2026</span> FreeInk · <span>Dự án mã nguồn mở độc lập.</span></span></div></footer>
+</body>
+</html>

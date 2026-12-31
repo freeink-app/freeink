@@ -1,6 +1,25 @@
 // Run with Node and Playwright from the website root. Keep the test offline.
 const assert = require('node:assert/strict');
+const { existsSync, readFileSync } = require('node:fs');
 const { chromium } = require('playwright');
+
+/** What search engines read: every page has a copy in Vietnamese, and each names the other. */
+async function checkFiles() {
+  const { pages } = await import('../tools/vi.mjs');
+  const sitemap = readFileSync('sitemap.xml', 'utf8'), titles = new Set();
+  for (const { name, english, vietnamese } of pages()) {
+    assert(existsSync('vi/' + name) && readFileSync('vi/' + name, 'utf8') === vietnamese, `run node tools/vi.mjs: vi/${name}`);
+    const page = name === 'index.html' ? '' : name, root = 'https://freeink.huythedev.com/';
+    for (const [text, own] of [[english, root + page], [vietnamese, root + 'vi/' + page]]) {
+      assert(text.includes(`<link rel="canonical" href="${own}">`), own);
+      assert(text.includes(`hreflang="en" href="${root + page}"`) && text.includes(`hreflang="vi" href="${root}vi/${page}"`), own);
+      assert(sitemap.includes(`<loc>${own}</loc>`), own);
+      titles.add(text.match(/<title>(.*)<\/title>/)[1]);
+    }
+    for (const [, , vi, en] of english.matchAll(/<(\w+)\b[^<>]*? data-vi="([^"]*)"[^<>]*>([^<]*)</g)) assert.notEqual(vi, en, name);
+  }
+  assert.equal(titles.size, 2 * pages().length, 'each page has its own title');
+}
 
 async function check(page) {
   const errors = [], reports = [];
@@ -13,25 +32,22 @@ async function check(page) {
       reports.push(route.request().postDataJSON());
       return route.fulfill({ status: reports.length === 1 ? 502 : 204 });
     }
-    return route.fulfill({ path: url.pathname.slice(1) || 'index.html' });
+    return route.fulfill({ path: url.pathname.slice(1).replace(/(^|\/)$/, '$1index.html') });
   });
 
   for (const width of [320, 390, 768, 1024, 1440]) {
     await page.setViewportSize({width, height: 820});
-    for (const file of ['', 'guide.html', 'upgrade.html', 'changelog.html', 'performance.html', 'report.html', 'privacy.html', 'features.html']) {
+    for (const file of ['', 'guide.html', 'upgrade.html', 'changelog.html', 'performance.html', 'report.html', 'privacy.html', 'annotate-pdf.html', 'handwrite-in-word.html', 'features.html']) {
       await page.goto(root + file + '?lang=en');
-      const texts = [];
       for (const lang of ['vi', 'en']) {
         if (width <= 800) await page.click('.menu-toggle');
-        await page.click('[data-lang="' + lang + '"]');
+        await page.click(`.lang-btn[lang="${lang}"]`);
+        await page.waitForURL(root + (lang === 'vi' ? 'vi/' : '') + file);
         assert.equal(await page.getAttribute('html', 'lang'), lang);
-        texts.push(await page.locator('[data-i18n], [data-vi]').allTextContents());
         assert.equal(await page.getAttribute('.menu-toggle', 'aria-expanded'), 'false');
         assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth &&
           [...document.querySelectorAll('h2')].every(el => el.scrollWidth <= el.clientWidth + 1)), file + width);
       }
-      const same = texts[0].filter((text, i) => text === texts[1][i]);
-      assert.deepEqual(same, [], 'not translated: ' + file);
       if (!file) {
         const hero = await page.locator('#preview-image').boundingBox();
         assert(hero.x >= 0 && hero.x + hero.width <= width);
@@ -51,12 +67,21 @@ async function check(page) {
     }
   }
 
-  await page.goto(root + '?lang=vi');
+  // Links of the app and the last choice lead to the Vietnamese pages, at the same place.
+  await page.goto(root + 'guide.html?lang=vi#install');
+  await page.waitForURL(root + 'vi/guide.html#install');
+  await page.goto(root + 'upgrade.html');
+  await page.waitForURL(root + 'vi/upgrade.html');
+  await page.goto(root + 'vi/?lang=en');
+  await page.waitForURL(root);
+
+  await page.goto(root + 'vi/');
   await page.click('a[href="features.html#pdf"]');
   await page.waitForSelector('[data-step="pdf"][aria-current="step"]');
-  assert.equal(await page.getAttribute('[data-plate="pdf"]', 'src'), 'assets/tour/pdf-vi.webp');
-  await page.click('[data-lang="en"]');
-  assert.equal(await page.getAttribute('[data-plate="pdf"]', 'src'), 'assets/tour/pdf-en.webp');
+  assert.equal(await page.getAttribute('[data-plate="pdf"]', 'src'), root + 'assets/tour/pdf-vi.webp');
+  await page.click('.lang-btn[lang="en"]');
+  await page.waitForSelector('[data-step="pdf"][aria-current="step"]');
+  assert.equal(await page.getAttribute('[data-plate="pdf"]', 'src'), root + 'assets/tour/pdf-en.webp');
   assert(await page.locator('[data-plate]').evaluateAll(nodes => Promise.all(nodes.map(n => n.decode())).then(() => true)));
   await page.click('[data-step="word"]');
   await page.waitForSelector('[data-step="word"][aria-current="step"]');
@@ -67,7 +92,7 @@ async function check(page) {
   assert(await page.isVisible('[data-shot="intro"]'));
 
   // Every chart is drawn from performance.json, and a choice of versions reaches the table and the curves.
-  await page.goto(root + 'performance.html?lang=vi');
+  await page.goto(root + 'vi/performance.html');
   await page.waitForSelector('.bars');
   assert.equal(await page.locator('.chart:empty, [data-machine]:empty').count(), 0);
   assert.equal(await page.locator('.race').count(), 6);
@@ -95,12 +120,12 @@ async function check(page) {
   assert((await page.getAttribute('#download-exe', 'href')).includes(`/v${app.softwareVersion}/`));
 
   // The cards of the home page: each shows the end of its scene when motion is reduced, and leads to its feature.
-  await page.goto(root + '?lang=vi');
+  await page.goto(root + 'vi/');
   const scenes = await page.locator('.feature-card').evaluateAll(cards => cards.map(card =>
     [card.querySelector('[data-scene]').dataset.scene, new URL(card.href).hash.slice(1)]));
   assert.equal(scenes.length, 8);
   for (const [scene, feature] of scenes) assert.equal(scene, feature);
-  assert.equal(await page.locator('.view [data-plate$="word2"]').getAttribute('src'), 'assets/tour/word2-vi.webp');
+  assert.equal(await page.locator('.view [data-plate$="word2"]').getAttribute('src'), root + 'assets/tour/word2-vi.webp');
   const inked = () => page.locator('.view .ink').evaluateAll(all => all.map(canvas =>
     canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data.some(value => value)));
   assert.deepEqual(await inked(), Array(8).fill(true));
@@ -126,7 +151,7 @@ async function check(page) {
   assert.equal(await page.evaluate(() => scrollY), stopped);
 
   // A link to one answer opens it.
-  await page.goto(root + 'report.html?lang=vi#deleted');
+  await page.goto(root + 'vi/report.html#deleted');
   await page.waitForSelector('details[open] #deleted', {state: 'visible'});
   await page.fill('#report-message', 'Bút không vẽ');
   await page.click('#report button');
@@ -135,7 +160,7 @@ async function check(page) {
   await page.click('#report button');
   await page.waitForFunction(() => document.querySelector('.report-status').textContent.startsWith('Đã gửi'));
   assert.equal(await page.inputValue('#report-message'), '');
-  await page.goto(root + 'report.html?lang=vi#invite');
+  await page.goto(root + 'vi/report.html#invite');
   await page.click('#ask-invite');
   await page.click('#report button');
   assert.equal(await page.evaluate(() => document.activeElement.id), 'report-email', 'an invitation needs an address');
@@ -149,6 +174,7 @@ async function check(page) {
 }
 
 (async () => {
+  await checkFiles();
   const browser = await chromium.launch({channel: 'chrome'});
   try {
     const page = await browser.newPage({reducedMotion: 'reduce'});

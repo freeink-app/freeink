@@ -4,8 +4,8 @@
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const paper = 'left:358px;top:178px;width:816px;height:722px';
-const plate = (name, style = '', kind = '') => `<img data-plate="${name}" class="plate ${kind}" alt="" decoding="async" style="${style}">`;
-const INK_LAYER = '<canvas class="ink"></canvas><img class="nib" src="assets/pen.svg" alt="">';
+const plate = (name, style = '', kind = '') => `<img data-plate="${name}" class="plate ${kind}" alt="" loading="lazy" decoding="async" style="${style}">`;
+const INK_LAYER = `<canvas class="ink"></canvas><img class="nib" src="${SITE}assets/pen.svg" alt="">`;
 const DIALOG = plate('backup', 'left:366px;top:251.5px;width:568px;height:397px', 'dialog');
 
 /** Draws the lines of a list of [strokes, from, to], and the pen where it writes. */
@@ -166,6 +166,5 @@ for (const scene of scenes) {
   resized.observe(scene.box);
   scene.box.closest('a').addEventListener('pointerenter', event => { if (event.pointerType === 'mouse' && scene.shown === 1) play(scene); });
 }
-document.addEventListener('languagechange', setLanguage);
 loadPlates();
 setLanguage();

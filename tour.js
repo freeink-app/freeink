@@ -347,11 +347,11 @@ function openLink() {
 sizeCanvas($('.lens'), 400, 400, 2);
 measure();
 sizeCanvas($('.ink'), PAGE.w, PAGE.h, stage.clientWidth > 900 ? 2.5 : 2);
+loadPlates();
 setLanguage();
 let width = stage.clientWidth;
 addEventListener('resize', () => { if (stage.clientWidth !== width || Math.abs((film.offsetHeight - stage.clientHeight) / END - unit) > 1) { width = stage.clientWidth; layout(); } });
 addEventListener('scroll', wake, { passive: true });
 addEventListener('hashchange', openLink);
-document.addEventListener('languagechange', setLanguage);
 history.scrollRestoration = 'manual';
 openLink();
