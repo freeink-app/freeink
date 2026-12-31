@@ -89,7 +89,7 @@
           <div class="number">04</div>
           <h2><span>Điểm còn hạn chế</span></h2>
           <ul>
-            <li>Tẩy từng phần trên trang rất dày nét chậm hơn bản cũ khoảng hai lần, nhưng vẫn chỉ mất tầm 0,01 giây.</li>
+            <li>Tẩy từng phần trên trang rất dày nét chậm hơn bản cũ một chút, nhưng vẫn chỉ mất tầm 0,01 giây.</li>
             <li>Khi có rất nhiều ghi chú, dung lượng lưu trên ổ đĩa lớn hơn.</li>
             <li>Từ bản 1.7.0, file cài đặt nặng hơn do có thêm trình sửa file Word.</li>
             <li>Mọi số liệu hiện được đo trên máy Mac. Máy Windows sẽ có kết quả khác và hiện chưa đo.</li>
@@ -160,16 +160,16 @@
                 <div><dt><span>Chờ màn hình trước, đọc bút sau</span> <span class="badge">1.35.0</span></dt><dd>Trước đây FreeInk đọc vị trí bút rồi mới chờ tới lượt màn hình, nên hình vẽ ra đã cũ. Giờ app chờ trước. Từ lúc app nhận nét bút hoặc thao tác cuộn tới lúc hiện lên màn hình 60 Hz mất 32 ms thay vì 48 ms, đo riêng trên cùng máy này.</dd></div>
                 <div><dt><span>Đọc bút vào phút chót</span> <span class="badge">1.39.0</span></dt><dd>Hình vẽ xong sớm vẫn phải nằm đợi tới lượt màn hình, trong khi bút đã đi tiếp. Giờ app bắt đầu vẽ muộn hơn, vừa kịp lượt. Nét bút và thao tác cuộn hiện lên màn hình 60 Hz sau 25 ms thay vì 32 ms, đo riêng trên cùng máy này. Máy nào không kịp thì app tự thôi chờ.</dd></div>
                 <div><dt><span>Cuộn theo nhịp của màn hình</span> <span class="badge">1.39.1</span></dt><dd>Màn hình hiện hình đều đặn, còn app thì bắt đầu vẽ lúc sớm lúc trễ. Trước đây trang đi theo nhịp của app nên hơi rung, giờ nó đi theo nhịp của màn hình. Khi lăn chuột chậm trên màn hình 120 Hz, bước đi của trang trước đây bằng 19–185% mức trung bình, giờ là 63–125%, đo riêng trên cùng máy này.</dd></div>
+                <div><dt><span>Tính đúng phần mực phủ lên từng điểm ảnh</span> <span class="badge">1.45.0</span></dt><dd>Trước đây app dò từng điểm ảnh nhiều lần để biết nét mực phủ tới đâu. Giờ app tính thẳng ra phần bị phủ, nên mép nét mịn hơn mà vẽ lại nhanh hơn. Mở trang 1.600 nét giảm từ 22 ms xuống 10,5 ms, thả vùng chọn giảm từ 8,8 ms xuống 4,4 ms.</dd></div>
                 <div><dt><span>Giữ nguyên trang PDF gốc</span> <span class="badge">PDF</span></dt><dd>Bản Electron cũ biến mỗi trang PDF thành một tấm ảnh. Từ 1.1.0, nét viết được đặt chồng lên trang gốc: chữ vẫn bôi đen sao chép được, và file xuất ra chỉ nặng 2 MB thay vì 7,4 MB.</dd></div>
               </dl>
             </section>
             <section id="limits" class="lesson">
               <h2><span>Phần chậm đi và phần còn thiếu</span></h2>
               <ul>
-                <li>Mở trang rất dày nét chậm hơn bản 0.2.0: 27 ms so với 22 ms trên trang 1.600 nét. Bản cũ vẽ bằng GPU, còn bản Rust hiện vẽ bằng CPU.</li>
-                <li>Nhấc tẩy từng phần mất 12 ms trên trang 1.600 nét (bản 1.0.1 là 6,1 ms). Bản cũ chỉ phủ một lớp tẩy lên cả trang; bản mới gắn vết tẩy vào từng nét bị chạm, nên khi bạn di chuyển nét thì vết tẩy cũng đi theo.</li>
-                <li>Khi cuộn, nhóm 5% khung hình chậm nhất mất 5 ms (trước 1.9.0 là 0,15 ms) vì mỗi khung hình tranh thủ vẽ sẵn một phần trang kế tiếp thay vì để khựng cả cục.</li>
-                <li>Từ bản 1.39.0, 1% khung hình chậm nhất khi viết là khoảng 23 ms (bản 1.38.1 là 18,5 ms). Khi cuộn, bản 1.42.1 lại là 18,5 ms. Số này đo khoảng cách giữa hai lần bắt đầu vẽ, mà app giờ bắt đầu muộn hơn, lúc sớm lúc trễ một chút. Số khung hình mỗi giây vẫn là 60.</li>
+                <li>Nhấc tẩy từng phần mất 8,4 ms trên trang 1.600 nét (bản 1.0.1 là 6,1 ms). Bản cũ chỉ phủ một lớp tẩy lên cả trang; bản mới gắn vết tẩy vào từng nét bị chạm, nên khi bạn di chuyển nét thì vết tẩy cũng đi theo.</li>
+                <li>Khi cuộn, nhóm 5% khung hình chậm nhất mất 2,3 ms (trước 1.9.0 là 0,15 ms) vì mỗi khung hình tranh thủ vẽ sẵn một phần trang kế tiếp thay vì để khựng cả cục.</li>
+                <li>Từ bản 1.39.0, 1% khung hình chậm nhất khi viết là khoảng 24 ms (bản 1.38.1 là 18,5 ms). Khi cuộn, từ bản 1.42.1 là 18–22 ms. Số này đo khoảng cách giữa hai lần bắt đầu vẽ, mà app giờ bắt đầu muộn hơn, lúc sớm lúc trễ một chút. Số khung hình mỗi giây vẫn là 60.</li>
                 <li>Trên Mac, bản 1.14.0 mở chậm hơn bản 1.13.0 khoảng 0,05 giây do macOS kiểm tra chữ ký ứng dụng mỗi lần khởi động.</li>
                 <li>Thư viện nhiều ghi chú tốn dung lượng ổ đĩa hơn bản 1.0.1 (112 MB so với 30 MB cho 200 ghi chú) vì trình duyệt ở bản cũ tự nén dữ liệu. Dữ liệu nét thử nghiệm lặp lại nhiều nên chữ viết thật sẽ nén ít hơn.</li>
                 <li>File cài đặt Windows tăng từ 10,7 MB (1.6.1) lên 19,8 MB (1.7.0) do thêm trình sửa Word và phông chữ đi kèm.</li>
