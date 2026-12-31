@@ -34,8 +34,8 @@ function native(work,version){
   // The app itself, but it scrolls and writes on its own and counts its frames.
   const text=fs.readFileSync(main,'utf8'),app='impl eframe::App for FreeInkApp {\n';
   const hook='    fn raw_input_hook(&mut self, ctx: &egui::Context, input: &mut egui::RawInput) {\n',drive='        live::drive(ctx, input);\n';
-  const its=hook.replace(' ctx:',' _ctx:'); // the app has one of its own since 1.21
-  const driven=text.includes(its)?text.replace(its,hook+drive):text.replace(app,app+hook+drive+'    }\n\n');
+  const its=[hook.replace(' ctx:',' _ctx:'),hook].find(own=>text.includes(own)); // the app has one of its own since 1.21
+  const driven=its?text.replace(its,hook+drive):text.replace(app,app+hook+drive+'    }\n\n');
   if(!text.includes('mod live;'))fs.writeFileSync(main,driven.replace('\nmod state;','\nmod live;\nmod state;'));
   fs.copyFileSync(here+'live.rs',crate+'/src/live.rs');
   // All versions share one target folder. This crate always has the same number there, so Cargo would
