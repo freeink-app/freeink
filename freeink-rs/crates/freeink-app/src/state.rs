@@ -226,6 +226,10 @@ pub struct FreeInkApp {
     pub middle_button: ButtonAction,
     /// What two quick clicks do, which many pens have on a button. A tool stays until the next two.
     pub double_click: ButtonAction,
+    /// Windows says how the fingers on a touchpad move the page. Otherwise they are a mouse wheel.
+    pub direct_touchpad: bool,
+    #[cfg(windows)]
+    touchpad: Option<freeink_input::touchpad_windows::Touchpad>,
     /// The tool before that one.
     pub before_double: ActiveTool,
     pub letters: Letters,
@@ -441,6 +445,13 @@ impl FreeInkApp {
                     );
                     crate::window_windows::prepare(w.hwnd.get());
                     app.system_cursor.install(w.hwnd.get() as *mut _);
+                    let ctx = cc.egui_ctx.clone();
+                    // Without it, a touchpad remains a mouse wheel.
+                    app.touchpad = freeink_input::touchpad_windows::Touchpad::new(
+                        w.hwnd.get(),
+                        Arc::new(move || ctx.request_repaint()),
+                    )
+                    .ok();
                 };
             }
         }
@@ -456,6 +467,28 @@ impl FreeInkApp {
             }
         }
         app
+    }
+
+    /// Fingers on a touchpad come to egui as they do on a Mac: as points, not as steps of a wheel.
+    #[cfg(windows)]
+    pub fn read_touchpad(&mut self, ctx: &egui::Context, input: &mut egui::RawInput) {
+        use freeink_input::touchpad_windows::Step;
+        let Some(touchpad) = &mut self.touchpad else {
+            return;
+        };
+        touchpad.set_on(self.direct_touchpad);
+        let event = touchpad.step().map(|step| match step {
+            Step::Scroll(x, y) => egui::Event::MouseWheel {
+                unit: egui::MouseWheelUnit::Point,
+                delta: egui::vec2(x, y) / ctx.pixels_per_point(),
+                modifiers: input.modifiers,
+            },
+            Step::Zoom(zoom) => egui::Event::Zoom(zoom),
+        });
+        input.events.extend(event);
+        if touchpad.is_busy() {
+            ctx.request_repaint();
+        }
     }
 
     pub fn is_dialog_open(&self) -> bool {
@@ -581,6 +614,9 @@ impl FreeInkApp {
             right_button: ButtonAction::Tool(ActiveTool::PixelEraser),
             middle_button: ButtonAction::Tool(ActiveTool::Hand),
             double_click: ButtonAction::Command(Command::Nothing),
+            direct_touchpad: false,
+            #[cfg(windows)]
+            touchpad: None,
             before_double: ActiveTool::Pen,
             letters: Letters::default(),
             new_letter: None,

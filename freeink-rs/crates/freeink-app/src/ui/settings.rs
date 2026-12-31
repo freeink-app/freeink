@@ -277,6 +277,15 @@ fn buttons(app: &mut FreeInkApp, ui: &mut Ui) {
     );
     action(ui, app.lang, "Double-click", &mut app.double_click);
     gap(ui);
+    // A Mac needs no other way.
+    if cfg!(windows) {
+        let about = "Direct is new: the page follows your fingers. If it causes trouble, go back to Compatible.";
+        let name = app.t("Scrolling with a touchpad");
+        heading(ui, Icon::Mouse, name, Some(app.t(about)));
+        let ways = [(false, app.t("Compatible")), (true, app.t("Direct"))];
+        choices(ui, &mut app.direct_touchpad, ways);
+        gap(ui);
+    }
     letters(app, ui);
 }
 

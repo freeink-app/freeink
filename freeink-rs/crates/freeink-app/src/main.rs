@@ -31,7 +31,7 @@ use std::sync::Mutex;
 use std::time::Instant;
 
 impl eframe::App for FreeInkApp {
-    fn raw_input_hook(&mut self, _ctx: &egui::Context, input: &mut egui::RawInput) {
+    fn raw_input_hook(&mut self, ctx: &egui::Context, input: &mut egui::RawInput) {
         // Ctrl counts as it was at the key, also if it is up again: the buttons of a drawing tablet
         // can send Ctrl+Z faster than one frame.
         let keys = input.events.iter().filter_map(|event| match *event {
@@ -43,6 +43,10 @@ impl eframe::App for FreeInkApp {
         if let Some((_, modifiers)) = keys.max_by_key(|(pressed, _)| *pressed) {
             input.modifiers = modifiers;
         }
+        #[cfg(windows)]
+        self.read_touchpad(ctx, input);
+        #[cfg(not(windows))]
+        let _ = ctx;
         // Ctrl+Tab goes to the next tab. egui would go to the next button with it.
         let mut step = 0;
         input.events.retain(|event| match event {
