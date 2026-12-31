@@ -35,14 +35,19 @@ pub fn draw_page_area(app: &mut FreeInkApp, ctx: &egui::Context) {
     }
 }
 
-/// Whether a wheel turned by one of its steps. Windows reports a touchpad as parts of a step. On the
-/// Mac those come from a wheel, too, and a touchpad has points instead.
-fn is_notch(event: &egui::Event) -> bool {
+/// Whether a touchpad reports the way of the fingers in points, as on the Mac.
+fn is_way(event: &egui::Event) -> bool {
+    matches!(event, egui::Event::MouseWheel { unit, .. } if *unit == egui::MouseWheelUnit::Point)
+}
+
+/// Whether a wheel turned by a part of a step. That is how Windows reports a touchpad. On the Mac it
+/// is a wheel, too.
+fn is_part(event: &egui::Event) -> bool {
     let egui::Event::MouseWheel { unit, delta, .. } = event else {
         return false;
     };
     let whole = delta.x.fract() == 0. && delta.y.fract() == 0.;
-    *unit != egui::MouseWheelUnit::Point && (whole || cfg!(target_os = "macos"))
+    *unit != egui::MouseWheelUnit::Point && !whole && !cfg!(target_os = "macos")
 }
 
 /// Returns whether it had pages to draw.
@@ -68,12 +73,13 @@ fn draw_canvas(app: &mut FreeInkApp, ctx: &egui::Context) -> bool {
             }
 
             // The wheel scrolls. With Ctrl it zooms, and so do two fingers on a touchpad.
-            let (mut scroll, notches, zoom, space, pointer) = ctx.input(|i| {
+            let (mut scroll, way, part, zoom, space, pointer) = ctx.input(|i| {
                 let ctrl = i.modifiers.ctrl || i.modifiers.command;
                 let palm = touches.is_some() && fingers.is_none();
                 (
                     if ctrl { Vec2::ZERO } else { i.raw_scroll_delta },
-                    i.events.iter().any(is_notch),
+                    i.events.iter().any(is_way),
+                    i.events.iter().any(is_part),
                     if palm { 1.0 } else { i.zoom_delta() },
                     i.key_down(egui::Key::Space),
                     i.pointer.hover_pos(),
@@ -104,9 +110,9 @@ fn draw_canvas(app: &mut FreeInkApp, ctx: &egui::Context) -> bool {
             } else {
                 scroll = Vec2::ZERO;
             }
-            // Fingers on a touchpad move the page as if they held it.
-            let direct = held || (scroll != Vec2::ZERO && !notches);
-            let step = app.glide(ctx, time, scroll, direct);
+            // Fingers on the touchpad of a Mac move the page as if they held it.
+            let direct = held || (scroll != Vec2::ZERO && way);
+            let step = app.glide(ctx, time, scroll, part, direct);
             app.pan += step;
             if grabs && resp.dragged() && fingers.is_none() {
                 app.pan += resp.drag_delta();

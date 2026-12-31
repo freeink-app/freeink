@@ -47,6 +47,8 @@ pub struct Glide {
     way: Vec2,
     velocity: Vec2,
     braking: bool,
+    /// Whether a touchpad moves it, which reports parts of a step.
+    parts: bool,
     /// Where it left the page: anything else moved it when it is not there any more.
     pub pan: Vec2,
 }
@@ -364,9 +366,16 @@ impl FreeInkApp {
     }
 
     /// How far the page moves in the `time` of this frame when the wheel turns by `scroll`. A notch
-    /// of it is a large step, so the page glides there. While it is `held`, it moves at once and
-    /// then stays.
-    pub fn glide(&mut self, ctx: &egui::Context, time: f32, scroll: Vec2, held: bool) -> Vec2 {
+    /// of it is a large step, so the page glides there. A `part` of one comes from a touchpad on
+    /// Windows. While it is `held`, it moves at once and then stays.
+    pub fn glide(
+        &mut self,
+        ctx: &egui::Context,
+        time: f32,
+        scroll: Vec2,
+        part: bool,
+        held: bool,
+    ) -> Vec2 {
         let mut previous = std::mem::take(&mut self.glide);
         if held || ctx.style().animation_time <= 0. {
             return scroll;
@@ -383,15 +392,19 @@ impl FreeInkApp {
         // A critically damped spring keeps its velocity across notches. From rest it covers 90% in
         // about 150 ms. Every notch feels the same: a hand turns unevenly, so a rate that follows
         // its rhythm jerks. Limit the speed if the target gets closer.
-        const RATE: f32 = 25.;
-        let limit = way * RATE;
+        // The parts from a touchpad come in another rhythm than the frames: none in one, two in the
+        // next. The page stays closer to the fingers, but evens that out. Some parts happen to be
+        // whole steps, so a touchpad remains one until the page rests.
+        let parts = part || previous.parts;
+        let rate = if parts { 60. } else { 25. };
+        let limit = way * rate;
         let velocity = previous
             .velocity
             .clamp(limit.min(Vec2::ZERO), limit.max(Vec2::ZERO));
         let change = (limit - velocity) * time;
-        let decay = (-RATE * time).exp();
+        let decay = (-rate * time).exp();
         let mut left = (way + change) * decay;
-        let mut velocity = (velocity + change * RATE) * decay;
+        let mut velocity = (velocity + change * rate) * decay;
         // Brake for one frame on reversal. A stray opposite notch and its correction
         // cancel before either moves the paper. A real turn keeps its full distance.
         self.glide.braking = !previous.braking && previous.way.y * way.y < 0.;
@@ -402,6 +415,7 @@ impl FreeInkApp {
             return way;
         }
         self.glide.way = left;
+        self.glide.parts = parts;
         self.glide.velocity = velocity;
         ctx.request_repaint();
         way - left
