@@ -22,9 +22,14 @@ impl Beat {
         if gap <= 0. {
             return 0.; // egui lays out the same frame again
         }
+        if gap > 0.2 {
+            return self.0; // nothing moved for a while
+        }
         let turns = (gap / self.0).round().max(1.);
         if turns > 3. {
-            return self.0; // nothing moved for a while
+            // A slow frame says little about the screen, but all of its time went by. Otherwise the
+            // page falls behind the fingers and goes on after they stop.
+            return gap;
         }
         self.0 += (gap / turns - self.0) * 0.1;
         turns * self.0
@@ -151,7 +156,14 @@ mod tests {
             beat.even(if i % 20 == 0 { 2. } else { 1. } / 120.);
         }
         // The gap and the time to move by, in turns of the screen. The last one is a pause.
-        for (gap, turns) in [(1.3, 1.), (0.7, 1.), (2.2, 2.), (0., 0.), (999., 1.)] {
+        for (gap, turns) in [
+            (1.3, 1.),
+            (0.7, 1.),
+            (2.2, 2.),
+            (0., 0.),
+            (6., 6.),
+            (999., 1.),
+        ] {
             let time = beat.even(gap / 120.) * 120.;
             assert!((time - turns).abs() < 0.1, "{gap} became {time}");
         }

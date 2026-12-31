@@ -5,6 +5,7 @@
 ## New in 1.43.0: another way to scroll with a touchpad on Windows
 
 - **The page can follow your fingers on a touchpad directly, as on a Mac.** Choose **Direct** under **Settings → Keys and buttons → Scrolling with a touchpad**. Zooming with two fingers is finer, too. This is new, so it is off until you choose it. It needs a precision touchpad, which most laptops of the last years have.
+- **On slow computers with a fast screen, the page now stops when you stop.** On a laptop with 120 Hz, it could go on for a moment after the touchpad or the mouse wheel.
 
 ## Which download?
 
@@ -25,6 +26,7 @@ Your computer may warn you the first time: [this is what to click](https://freei
 **Mới trong 1.43.0: thêm một kiểu cuộn bằng bàn di chuột trên Windows**
 
 - **Trang có thể đi thẳng theo ngón tay trên bàn di chuột, như trên Mac.** Chọn **Trực tiếp** trong **Cài đặt → Phím tắt và nút → Cuộn bằng bàn di chuột**. Chụm hai ngón để phóng to cũng mịn hơn. Kiểu này còn mới nên chỉ bật khi bạn chọn. Cần bàn di chuột loại Precision, đa số laptop vài năm gần đây đều có.
+- **Trên máy chậm có màn hình nhanh, trang giờ dừng khi bạn dừng.** Trên laptop 120 Hz, trang có thể tự chạy thêm một lúc sau khi thôi vuốt bàn di chuột hay lăn chuột.
 
 [Tải FreeInk](https://freeink.huythedev.com/?lang=vi#download) · [Cách cập nhật](https://freeink.huythedev.com/upgrade.html?lang=vi) · [Hướng dẫn sử dụng](https://freeink.huythedev.com/guide.html?lang=vi)
 

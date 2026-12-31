@@ -1435,6 +1435,27 @@ fn a_touchpad_on_windows_moves_the_page_evenly() {
 }
 
 #[test]
+fn a_page_that_is_slow_to_draw_stops_with_the_fingers() {
+    let ctx = egui::Context::default();
+    let mut app = app();
+    (app.pan, app.glide.pan) = (Vec2::ZERO, Vec2::ZERO);
+    // The screen has 120 Hz, but a frame takes four or more turns of it.
+    for _ in 0..200 {
+        app.beat.even(1. / 120.);
+    }
+    let mut frame = |scroll: f32| {
+        let time = app.beat.even(0.04);
+        let scroll = Vec2::new(0., scroll);
+        app.glide(&ctx, time, scroll, true, false).y
+    };
+    let moved: f32 = (0..10).map(|_| frame(-150.)).sum();
+    let rest = -1500. - moved;
+    assert!(rest.abs() < 100., "{rest} are left when the fingers stop");
+    let after: f32 = (0..3).map(|_| frame(0.)).sum();
+    assert!((after - rest).abs() < 1., "{after} of {rest}");
+}
+
+#[test]
 fn every_notch_of_the_wheel_moves_the_page_the_same_way() {
     let ctx = egui::Context::default();
     // Where the page is after each frame, when the wheel turns in these.
