@@ -411,7 +411,8 @@ fn main() -> eframe::Result<()> {
                 app.instance = instance;
                 app.starting = starting;
                 if let Some(shown) = &cc.wgpu_render_state {
-                    app.drawn_by = shown.adapter.get_info().name;
+                    let by = shown.adapter.get_info();
+                    app.drawn_by = format!("{} ({})", by.name, by.backend);
                 }
                 if let Some(updater::Start::CameBack(version)) = start {
                     app.tell_came_back(&version);

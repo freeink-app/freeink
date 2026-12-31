@@ -3,7 +3,7 @@
 use crate::state::{new_id, ActiveTool, ButtonAction, Command, Drag, FreeInkApp};
 use egui::Pos2;
 use freeink_core::{line_ink, point_in_polygon, set_dashed, Figure, Item, MaskPoint};
-use freeink_ink::{InkTool, RawSample};
+use freeink_ink::{InkTool, RawSample, SmoothingLevel};
 use freeink_input::{Button, InputSource, LiveStrokeBuffer, PenQueue, PointerEvent, PointerPhase};
 use std::sync::Arc;
 
@@ -76,6 +76,7 @@ pub(super) fn pointer_events(ctx: &egui::Context, pen: &PenQueue) -> Vec<Pointer
                     eraser_tip: false,
                     button: which,
                     time_ms: 0.0,
+                    pen_ms: None,
                 })
             })
             .collect();
@@ -106,7 +107,10 @@ impl FreeInkApp {
             self.write_drawn_ink();
         }
         match self.gesture_tool {
-            ActiveTool::Pen | ActiveTool::Pencil | ActiveTool::Highlighter => {
+            ActiveTool::Pen
+            | ActiveTool::Fountain
+            | ActiveTool::Pencil
+            | ActiveTool::Highlighter => {
                 let marks = self.gesture_tool == ActiveTool::Highlighter;
                 if self.marking.is_some() {
                     self.mark_to((px, py));
@@ -120,7 +124,12 @@ impl FreeInkApp {
                         ActiveTool::Highlighter => InkTool::Highlighter,
                         _ => InkTool::Pen,
                     };
-                    let stroke = LiveStrokeBuffer::start(self.live_tool, self.pressure, straight);
+                    let mut stroke =
+                        LiveStrokeBuffer::start(self.live_tool, self.pressure, straight);
+                    // A hand shakes as much on a page that is shown larger.
+                    stroke.reach = self.smoothing.reach() / f64::from(self.zoom);
+                    // Without pressure, every stroke has the same width.
+                    stroke.fountain = self.pressure && self.gesture_tool == ActiveTool::Fountain;
                     self.live_stroke = Some(stroke);
                 }
                 if let Some(buf) = &mut self.live_stroke {
@@ -309,7 +318,7 @@ impl FreeInkApp {
                     tool: self.live_tool,
                     color: self.color.clone(),
                     width: self.width,
-                    smoothing: Some(self.smoothing),
+                    smoothing: Some(SmoothingLevel::Off), // the points are the smooth line already
                     points: pts,
                     cut: [0.0; 2],
                     dashed: self.dashes() && self.live_tool != InkTool::Highlighter,

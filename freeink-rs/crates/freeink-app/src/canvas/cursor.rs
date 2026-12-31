@@ -33,7 +33,8 @@ fn ring(p: &Painter, at: Pos2, radius: f32) {
 
 impl FreeInkApp {
     /// Shows the pointer of a tool that works on the page. A very large one is drawn on the page,
-    /// where it is a frame or two behind the hand. Returns the icon for egui.
+    /// where it is a frame or two behind the hand, and so is that of a pen that writes: the one of
+    /// the system would run ahead of the ink. Returns the icon for egui.
     pub(super) fn show_cursor(&mut self, p: &Painter, tool: ActiveTool, at: Pos2) -> CursorIcon {
         let ctx = p.ctx();
         let layer = LayerId::new(Order::Background, Id::new("system cursor"));
@@ -41,7 +42,9 @@ impl FreeInkApp {
         let icon = self.draw_cursor(&aside, tool, Pos2::ZERO);
         let shapes = ctx.graphics_mut(|g| std::mem::take(g.entry(layer)));
         let shapes: Vec<_> = shapes.all_entries().cloned().collect();
-        if self.system_cursor.can_show(&shapes, ctx.pixels_per_point()) {
+        if self.live_stroke.is_none()
+            && self.system_cursor.can_show(&shapes, ctx.pixels_per_point())
+        {
             self.cursor_shapes = shapes;
             return MARK;
         }
@@ -61,7 +64,7 @@ impl FreeInkApp {
         match (self.cursor, tool) {
             (Cursor::Cross, _) => return CursorIcon::Crosshair,
             (Cursor::Arrow, _) => return CursorIcon::Default,
-            (_, ActiveTool::Pen | ActiveTool::Pencil) => {
+            (_, ActiveTool::Pen | ActiveTool::Fountain | ActiveTool::Pencil) => {
                 dot(p, at, radius(self.width).max(2.5), ink);
             }
             (Cursor::Tool, ActiveTool::Highlighter) => {

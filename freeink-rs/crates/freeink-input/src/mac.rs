@@ -39,6 +39,7 @@ fn pen_event(event: &NSEvent, at: NSPoint, eraser_tip: bool) -> Option<PointerEv
             _ => Button::Main,
         },
         time_ms: 0.0, // the app stamps samples with its own frame clock
+        pen_ms: Some(event.timestamp() * 1e3),
     })
 }
 

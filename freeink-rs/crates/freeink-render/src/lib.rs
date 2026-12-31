@@ -8,6 +8,7 @@
 mod bands;
 mod draw;
 mod eraser;
+mod fill;
 pub mod pdf_pages;
 pub mod pdf_rows;
 mod pdf_text;

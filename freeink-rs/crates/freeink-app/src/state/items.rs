@@ -468,6 +468,7 @@ mod tests {
             eraser_tip: false,
             button: freeink_input::Button::Main,
             time_ms: 0.0,
+            pen_ms: None,
         };
         app.gesture_tool = ActiveTool::ObjectEraser;
         app.tool_sample(mouse(freeink_input::PointerPhase::Down, 312.0, 200.0));

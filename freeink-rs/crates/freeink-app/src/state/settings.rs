@@ -22,6 +22,7 @@ pub struct Settings {
     pencil: (String, f64),
     highlighter: (String, f64),
     text: (String, f64),
+    fountain: (String, f64),
     font: String,
     eraser_width: f64,
     pixel_eraser: bool,
@@ -66,6 +67,7 @@ impl Default for Settings {
             pencil: (PALETTE[0].into(), 2.0),
             highlighter: (PALETTE[2].into(), 4.0),
             text: (PALETTE[0].into(), 22.0),
+            fountain: (PALETTE[4].into(), 3.0),
             font: String::new(),
             eraser_width: 20.0,
             pixel_eraser: false,
@@ -107,7 +109,7 @@ pub(super) fn system_language() -> Language {
 }
 
 impl FreeInkApp {
-    /// Pen, pencil, highlighter and text each have their own color and width.
+    /// The pens, the pencil, the highlighter and the text each have their own color and width.
     pub fn use_tool_ink(&mut self) {
         self.inks[self.ink] = (self.color.clone(), self.width);
         self.ink = match self.tool {
@@ -115,6 +117,7 @@ impl FreeInkApp {
             ActiveTool::Pencil => 1,
             ActiveTool::Highlighter => 2,
             ActiveTool::Text => 3,
+            ActiveTool::Fountain => 4,
             _ => return,
         };
         let (color, width) = self.inks[self.ink].clone();
@@ -153,7 +156,7 @@ impl FreeInkApp {
     fn settings(&self) -> Settings {
         let mut inks = self.inks.clone();
         inks[self.ink] = (self.color.clone(), self.width);
-        let [(color, width), pencil, highlighter, text] = inks;
+        let [(color, width), pencil, highlighter, text, fountain] = inks;
         Settings {
             lang: self.lang,
             color,
@@ -161,6 +164,7 @@ impl FreeInkApp {
             pencil,
             highlighter,
             text,
+            fountain,
             font: self.font.clone(),
             eraser_width: self.eraser_width,
             pixel_eraser: self.last_eraser == ActiveTool::PixelEraser,
@@ -208,7 +212,8 @@ impl FreeInkApp {
         let pen = (self.color.clone(), self.width);
         let ink = |(color, width): (String, f64)| (color, width.clamp(1.0, 24.0));
         let text = (s.text.0, s.text.1.clamp(1.0, 200.0));
-        self.inks = [pen, ink(s.pencil), ink(s.highlighter), text];
+        let fountain = ink(s.fountain);
+        self.inks = [pen, ink(s.pencil), ink(s.highlighter), text, fountain];
         self.ink = 0;
         self.font = s.font;
         self.eraser_width = s.eraser_width.clamp(2.0, 100.0);
@@ -271,9 +276,9 @@ impl FreeInkApp {
     /// A color for the selection and for what is written next. Who takes one with the eraser or the
     /// hand wants to write again.
     pub fn pick_color(&mut self, hex: &str) {
-        use ActiveTool::{Hand, Highlighter, ObjectEraser, Pen, Pencil, PixelEraser};
+        use ActiveTool::{Fountain, Hand, Highlighter, ObjectEraser, Pen, Pencil, PixelEraser};
         if matches!(self.tool, ObjectEraser | PixelEraser | Hand) {
-            self.tool = [Pen, Pencil, Highlighter, Pen][self.ink];
+            self.tool = [Pen, Pencil, Highlighter, Pen, Fountain][self.ink];
             self.use_tool_ink();
         }
         self.set_color(hex);
@@ -388,7 +393,7 @@ mod tests {
             ButtonAction::Tool(ActiveTool::Lasso),
         );
         assert_eq!(buttons, expected);
-        assert_eq!(app.letters.write(), "EKHPLSTVRDG");
+        assert_eq!(app.letters.write(), "EKHPLSTVRDGF");
         assert!(app.pinned.contains("first"));
         // As 1.40 wrote them.
         let old: Settings = serde_json::from_str(r#"{"right_tool":"SquareLasso"}"#).unwrap();

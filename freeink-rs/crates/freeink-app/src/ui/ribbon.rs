@@ -58,15 +58,15 @@ pub fn draw_ribbon(app: &mut FreeInkApp, ctx: &egui::Context) {
 /// All tools in the bar at the top. The colors and the width are beside them if that fits into
 /// `room`, or else below a button that shows the color. Without `most`, only some tools are there.
 pub fn compact_tools(app: &mut FreeInkApp, ui: &mut Ui, room: f32, most: f32) {
-    const TOOLS: f32 = 9. * 42.;
+    const TOOLS: f32 = 10. * 42.;
     const INK: f32 = 480.;
     let whole = room >= TOOLS + INK;
     let few = most < TOOLS + 42.;
     let width = match (whole, few) {
         (true, _) => TOOLS + INK,
         (_, false) => TOOLS + 42.,
-        _ if most < 5. * 42. + 42. => return, // the window is very small
-        _ => 6. * 42.,
+        _ if most < 6. * 42. + 42. => return, // the window is very small
+        _ => 7. * 42.,
     };
     let row = egui::Layout::left_to_right(egui::Align::Center);
     ui.allocate_ui_with_layout(vec2(width, ui.available_height()), row, |ui| {
@@ -115,6 +115,7 @@ pub fn tools(app: &mut FreeInkApp, ui: &mut Ui, labels: bool, quick: bool) {
     let mut first = None;
     for (tool, name, shortcut) in [
         (Some(Pen), "Pen", Shortcut::Pen),
+        (Some(Fountain), "Fountain pen", Shortcut::Fountain),
         (Some(Pencil), "Pencil", Shortcut::Pencil),
         (Some(Highlighter), "Highlighter", Shortcut::Highlighter),
         (Some(eraser), "Eraser", Shortcut::Eraser),
@@ -168,7 +169,7 @@ pub fn tools(app: &mut FreeInkApp, ui: &mut Ui, labels: bool, quick: bool) {
                 })
                 .response
             }
-            Some(Pen | Pencil) if tool == Some(app.tool) && app.word.is_none() => {
+            Some(Pen | Fountain | Pencil) if tool == Some(app.tool) && app.word.is_none() => {
                 egui::menu::menu_custom_button(ui, button, |ui| {
                     crate::ui::roomy_menu(ui);
                     line_kinds(app, ui);
@@ -272,7 +273,8 @@ pub fn tools(app: &mut FreeInkApp, ui: &mut Ui, labels: bool, quick: bool) {
             SquareLasso,
         ];
         // On a small button it would lie on the pen, and there the dashes are beside the width.
-        let has_lines = labels && matches!(tool, Some(Pen | Pencil)) && app.word.is_none();
+        let has_lines =
+            labels && matches!(tool, Some(Pen | Fountain | Pencil)) && app.word.is_none();
         if has_lines || tool.is_some_and(|tool| menus.contains(&tool)) {
             let x = if labels {
                 center.x + 21.
@@ -363,6 +365,20 @@ pub fn tool_icon(p: &egui::Painter, origin: Pos2, tool: Option<ActiveTool>, colo
             ]);
             line(&[[14, 5], [17, 2], [22, 7], [19, 10]]);
             p.circle_stroke(origin + vec2(11., 13.), 2., stroke);
+        }
+        // A nib that points down, with its slit.
+        Some(Fountain) => {
+            line(&[
+                [12, 22],
+                [6, 13],
+                [8, 6],
+                [16, 6],
+                [18, 13],
+                [12, 22],
+                [12, 14],
+            ]);
+            line(&[[8, 2], [16, 2]]);
+            p.circle_stroke(origin + vec2(12., 12.), 1.8, stroke);
         }
         Some(Pencil) => {
             line(&[[3, 21], [4, 16], [17, 3], [21, 7], [8, 20], [3, 21]]);

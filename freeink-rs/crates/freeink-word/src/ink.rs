@@ -2,7 +2,7 @@
 
 use crate::WordError;
 use freeink_core::{normalize_hex, Item};
-use freeink_ink::{clamp, InkTool, RawSample};
+use freeink_ink::{clamp, InkTool, RawSample, SmoothingLevel};
 use quick_xml::events::{BytesStart, Event};
 use quick_xml::Reader;
 use std::collections::HashMap;
@@ -88,8 +88,9 @@ impl Ink {
         let mut brushes: HashMap<String, Brush> = HashMap::new();
         let (mut context, mut brush) = (String::new(), String::new());
         let mut trace: Option<(String, String)> = None;
-        let mut strokes: Vec<(Vec<RawSample>, Brush, [f64; 2])> = Vec::new();
+        let mut strokes: Vec<(Vec<RawSample>, Brush, [f64; 2], bool)> = Vec::new();
         let mut cut = [0.0; 2];
+        let mut smooth = false;
         let mut samples = 0;
         loop {
             let event = reader.read_event()?;
@@ -133,7 +134,8 @@ impl Ink {
                         let link = |name| attribute(&e, name).unwrap_or_default();
                         let of = |v: String| v.trim_start_matches('#').to_owned();
                         trace = Some((of(link("contextRef")), of(link("brushRef"))));
-                        cut = cut_of(&link("id"));
+                        let id = link("id");
+                        (cut, smooth) = (cut_of(&id), id.starts_with(CUT));
                     }
                     _ => {}
                 },
@@ -150,7 +152,7 @@ impl Ink {
                         return Err(WordError::Ink("ink with too many points"));
                     }
                     if !points.is_empty() {
-                        strokes.push((points, brush, cut));
+                        strokes.push((points, brush, cut, smooth));
                     }
                 }
                 Event::End(e) if e.local_name().as_ref() == "trace" => trace = None,
@@ -172,13 +174,13 @@ impl Ink {
             }
         };
         let (sx, sy) = (scale(size.0, right - left), scale(size.1, bottom - top));
-        let strokes = strokes.into_iter().map(|(mut points, brush, cut)| {
+        let strokes = strokes.into_iter().map(|(mut points, brush, cut, smooth)| {
             for p in &mut points {
                 p.x = (p.x - left) * sx;
                 p.y = (p.y - top) * sy;
                 *p = p.rounded();
             }
-            stroke(points, brush, cut)
+            stroke(points, brush, cut, smooth)
         });
         Ok(Self {
             strokes: strokes.collect(),
@@ -222,6 +224,7 @@ impl Ink {
                 width,
                 points,
                 cut,
+                smoothing,
                 ..
             } = item
             else {
@@ -237,7 +240,7 @@ impl Ink {
                 known.push(brush);
                 n
             });
-            let id = if *cut == [0.0; 2] {
+            let id = if *cut == [0.0; 2] && *smoothing != Some(SmoothingLevel::Off) {
                 String::new()
             } else {
                 count += 1;
@@ -352,7 +355,7 @@ fn brush_xml(tool: InkTool, color: &str, width: f64) -> String {
     length("width") + &length("height") + &out
 }
 
-/// The names of traces whose ends are not the ends of the pen's line, with how much is gone there.
+/// The names of traces that are smooth already, and how much is gone at the ends of the pen's line.
 /// Word has no place for this.
 const CUT: &str = "cut_";
 
@@ -362,7 +365,7 @@ fn cut_of(id: &str) -> [f64; 2] {
     [next().unwrap_or(0.0), next().unwrap_or(0.0)]
 }
 
-fn stroke(points: Vec<RawSample>, brush: Brush, cut: [f64; 2]) -> Item {
+fn stroke(points: Vec<RawSample>, brush: Brush, cut: [f64; 2], smooth: bool) -> Item {
     let width = if brush.tool == InkTool::Highlighter {
         brush.width / HIGHLIGHTER
     } else {
@@ -374,7 +377,7 @@ fn stroke(points: Vec<RawSample>, brush: Brush, cut: [f64; 2]) -> Item {
         tool: brush.tool,
         color: brush.color,
         width: (width * 1e3).round() / 1e3,
-        smoothing: None,
+        smoothing: smooth.then_some(SmoothingLevel::Off),
         points,
         cut,
         dashed: false,
@@ -540,7 +543,7 @@ mod tests {
             tool,
             color: "#262e3a".into(),
             width,
-            smoothing: None,
+            smoothing: (tool == InkTool::Pen).then_some(SmoothingLevel::Off),
             points: points
                 .iter()
                 .map(|&(x, y, p, tx)| RawSample {
@@ -574,19 +577,24 @@ mod tests {
         for (a, b) in ink.strokes.iter().zip(&again.strokes) {
             let (
                 Item::Stroke {
-                    tool, width, color, ..
+                    tool,
+                    width,
+                    color,
+                    smoothing,
+                    ..
                 },
                 Item::Stroke {
                     tool: tool2,
                     width: width2,
                     color: color2,
+                    smoothing: smoothing2,
                     ..
                 },
             ) = (a, b)
             else {
                 unreachable!()
             };
-            assert_eq!((tool, color), (tool2, color2));
+            assert_eq!((tool, color, smoothing), (tool2, color2, smoothing2));
             assert!((width - width2).abs() < 0.01, "{width} {width2}");
             for (p, q) in samples(a).iter().zip(samples(b)) {
                 assert!((p.x - q.x).abs() < 0.03 && (p.y - q.y).abs() < 0.03);

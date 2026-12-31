@@ -552,6 +552,8 @@ fn draw_canvas(app: &mut FreeInkApp, ctx: &egui::Context) -> bool {
             app.draw_word_text(ui, rect_of);
 
             if let Some(at) = app.hand_at(ctx).filter(|_| own_cursor) {
+                let tip = page_rect.left_top() + app.ink_tip * app.zoom;
+                let at = app.live_stroke.as_ref().map_or(at, |_| tip);
                 let own = app.own_tool.filter(|_| app.drawing.is_some());
                 let painter = ui.painter().with_clip_rect(avail);
                 let icon = app.show_cursor(&painter, own.unwrap_or(app.tool), at);

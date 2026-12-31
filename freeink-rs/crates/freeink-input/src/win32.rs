@@ -3,18 +3,19 @@
 //! one pressure for a whole batch of samples.
 
 use crate::{Button, InputSource, PenQueue, PointerEvent, PointerPhase};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, OnceLock};
 use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, POINT, RECT, WPARAM};
 use windows::Win32::Graphics::Gdi::ClientToScreen;
+use windows::Win32::System::Performance::QueryPerformanceFrequency;
 use windows::Win32::UI::Input::Pointer::{
     GetPointerDeviceRects, GetPointerPenInfoHistory, POINTER_FLAG_DOWN, POINTER_FLAG_INCONTACT,
     POINTER_FLAG_UP, POINTER_PEN_INFO,
 };
 use windows::Win32::UI::Shell::{DefSubclassProc, RemoveWindowSubclass, SetWindowSubclass};
 use windows::Win32::UI::WindowsAndMessaging::{
-    PEN_FLAG_BARREL, PEN_FLAG_ERASER, PEN_FLAG_INVERTED, PEN_MASK_PRESSURE, SB_LINELEFT,
-    SB_LINERIGHT, WHEEL_DELTA, WM_HSCROLL, WM_MOUSEHWHEEL, WM_NCDESTROY, WM_POINTERDOWN,
-    WM_POINTERUP, WM_POINTERUPDATE,
+    PEN_FLAG_BARREL, PEN_FLAG_ERASER, PEN_FLAG_INVERTED, PEN_MASK_PRESSURE, PEN_MASK_ROTATION,
+    PEN_MASK_TILT_X, PEN_MASK_TILT_Y, SB_LINELEFT, SB_LINERIGHT, WHEEL_DELTA, WM_HSCROLL,
+    WM_MOUSEHWHEEL, WM_NCDESTROY, WM_POINTERDOWN, WM_POINTERUP, WM_POINTERUPDATE,
 };
 
 const SUBCLASS_ID: usize = 0x4649_4E4B; // "FINK"
@@ -43,6 +44,17 @@ unsafe fn pen_history(hwnd: HWND, pointer_id: u32) -> Vec<PointerEvent> {
         .collect()
 }
 
+/// Of the clock that stamps the samples, in a second.
+fn ticks() -> f64 {
+    static TICKS: OnceLock<f64> = OnceLock::new();
+    *TICKS.get_or_init(|| {
+        let mut ticks = 0;
+        // SAFETY: the number lives during the call, which cannot fail since Windows XP.
+        let _ = unsafe { QueryPerformanceFrequency(&mut ticks) };
+        ticks.max(1) as f64
+    })
+}
+
 /// Convert one sample to window pixels. `rects` are the tablet (himetric) and display areas.
 fn pen_event(info: &POINTER_PEN_INFO, origin: POINT, rects: Option<(RECT, RECT)>) -> PointerEvent {
     let p = &info.pointerInfo;
@@ -50,8 +62,9 @@ fn pen_event(info: &POINTER_PEN_INFO, origin: POINT, rects: Option<(RECT, RECT)>
         f64::from(p.ptPixelLocationRaw.x),
         f64::from(p.ptPixelLocationRaw.y),
     );
-    // Himetric is finer than a pixel. Some drivers report a tablet area that does not match
-    // the screen mapping, so it is only trusted when both positions agree.
+    // Himetric is finer than a pixel. Some drivers report a tablet area that does not match the
+    // screen mapping, so it only tells where within a pixel the pen is. Taking one or the other
+    // made steps in lines that cross from where they agree to where they do not.
     let (x, y) = rects
         .map(|(dev, disp)| {
             let scale = |v: i32, d: (i32, i32), s: (i32, i32)| {
@@ -63,8 +76,19 @@ fn pen_event(info: &POINTER_PEN_INFO, origin: POINT, rects: Option<(RECT, RECT)>
                 scale(h.y, (dev.top, dev.bottom), (disp.top, disp.bottom)),
             )
         })
-        .filter(|fine| (fine.0 - pixel.0).abs() < 2.0 && (fine.1 - pixel.1).abs() < 2.0)
-        .unwrap_or(pixel);
+        .filter(|fine| fine.0.is_finite() && fine.1.is_finite())
+        .map_or(pixel, |fine| {
+            let near = |fine: f64, pixel: f64| fine.clamp(pixel - 1.0, pixel + 1.0);
+            (near(fine.0, pixel.0), near(fine.1, pixel.1))
+        });
+    let tells = |mask, value: f64| {
+        let is_there = info.penMask & mask != 0;
+        if is_there {
+            value
+        } else {
+            0.0
+        }
+    };
     let has = |flag| p.pointerFlags.0 & flag != 0;
     PointerEvent {
         pointer_id: p.pointerId,
@@ -85,15 +109,16 @@ fn pen_event(info: &POINTER_PEN_INFO, origin: POINT, rects: Option<(RECT, RECT)>
         } else {
             0.5
         },
-        tilt_x: f64::from(info.tiltX),
-        tilt_y: f64::from(info.tiltY),
-        twist: f64::from(info.rotation),
+        tilt_x: tells(PEN_MASK_TILT_X, info.tiltX.into()),
+        tilt_y: tells(PEN_MASK_TILT_Y, info.tiltY.into()),
+        twist: tells(PEN_MASK_ROTATION, info.rotation.into()),
         eraser_tip: info.penFlags & (PEN_FLAG_ERASER | PEN_FLAG_INVERTED) != 0,
         button: match info.penFlags & PEN_FLAG_BARREL {
             0 => Button::Main,
             _ => Button::Right,
         },
         time_ms: 0.0, // the app stamps samples with its own frame clock
+        pen_ms: (p.PerformanceCount > 0).then(|| p.PerformanceCount as f64 * 1e3 / ticks()),
     }
 }
 
@@ -177,25 +202,30 @@ mod tests {
         info.pointerInfo.pointerFlags = POINTER_FLAG_DOWN | POINTER_FLAG_INCONTACT;
         info.pointerInfo.ptPixelLocationRaw = POINT { x: 500, y: 300 };
         info.pointerInfo.ptHimetricLocationRaw = POINT { x: 5005, y: 3002 };
-        info.penMask = PEN_MASK_PRESSURE;
+        info.penMask = PEN_MASK_PRESSURE | PEN_MASK_TILT_X;
         info.pressure = 512;
-        info.tiltX = -30;
+        (info.tiltX, info.tiltY) = (-30, 70);
         info.penFlags = PEN_FLAG_ERASER | PEN_FLAG_BARREL;
         let origin = POINT { x: 100, y: 50 };
 
         let e = pen_event(&info, origin, Some((rect(19200, 10800), rect(1920, 1080))));
         assert!((e.x - 400.5).abs() < 1e-6 && (e.y - 250.2).abs() < 1e-6);
         assert_eq!((e.phase, e.pressure), (PointerPhase::Down, 0.5));
-        assert!(e.eraser_tip && e.button == Button::Right && e.tilt_x == -30.0);
+        assert!(e.eraser_tip && e.button == Button::Right);
+        assert_eq!(
+            (e.tilt_x, e.tilt_y),
+            (-30.0, 0.0),
+            "only what the pen tells"
+        );
 
-        // A tablet area that does not match the screen, or none at all: use the pixel.
+        // A tablet area that does not match the screen, or none at all: stay at the pixel.
         for rects in [
             Some((rect(9600, 5400), rect(1920, 1080))),
             Some((rect(0, 0), rect(1920, 1080))),
             None,
         ] {
             let e = pen_event(&info, origin, rects);
-            assert_eq!((e.x, e.y), (400.0, 250.0));
+            assert!((e.x - 400.0).abs() <= 1.0 && (e.y - 250.0).abs() <= 1.0);
         }
 
         info.pointerInfo.pointerFlags = POINTER_FLAG_UP;
