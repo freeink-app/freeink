@@ -387,8 +387,6 @@ impl FreeInkApp {
         if way == Vec2::ZERO {
             return way;
         }
-        // A late frame must not spend almost all the remaining motion in one jump.
-        let time = time.min(1. / 30.);
         // A critically damped spring keeps its velocity across notches. From rest it covers 90% in
         // about 150 ms. Every notch feels the same: a hand turns unevenly, so a rate that follows
         // its rhythm jerks. Limit the speed if the target gets closer.
@@ -396,7 +394,13 @@ impl FreeInkApp {
         // next. The page stays closer to the fingers, but evens that out. Some parts happen to be
         // whole steps, so a touchpad remains one until the page rests.
         let parts = part || previous.parts;
-        let rate = if parts { 60. } else { 25. };
+        // A late frame must not spend almost all of a notch in one jump. A touchpad has made this
+        // way already: with less time than went by, the page goes on after the fingers stop.
+        let (rate, time) = if parts {
+            (60., time)
+        } else {
+            (25., time.min(1. / 30.))
+        };
         let limit = way * rate;
         let velocity = previous
             .velocity
