@@ -224,7 +224,8 @@ pub struct FreeInkApp {
     /// What the right button does. A tool is there while the button is held down.
     pub right_button: ButtonAction,
     pub middle_button: ButtonAction,
-    /// What two quick clicks do, which many pens have on a button. A tool stays until the next two.
+    /// What two quick clicks do, which many pens have on a button. A tool stays until the next two,
+    /// or only until the second one is let go, if that is held down.
     pub double_click: ButtonAction,
     /// Windows says how the fingers on a touchpad move the page. Otherwise they are a mouse wheel.
     pub direct_touchpad: bool,
@@ -239,6 +240,8 @@ pub struct FreeInkApp {
     pub last_click: Option<(egui::Pos2, f64)>,
     /// A click on the page is done, but a second one may still make something else of it.
     pub click_waits: bool,
+    /// The second press of a double click, in page coordinates, until it moves or is let go.
+    pub second_press: Option<PointerEvent>,
     /// A tool for as long as its key is held down.
     pub held_tool: Option<HeldTool>,
     /// The tool of the right or middle button, or of the other end of the pen, in the gesture it began.
@@ -622,6 +625,7 @@ impl FreeInkApp {
             new_letter: None,
             last_click: None,
             click_waits: false,
+            second_press: None,
             held_tool: None,
             own_tool: None,
             back_from_lasso: None,

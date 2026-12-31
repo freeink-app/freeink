@@ -268,7 +268,7 @@ fn buttons(app: &mut FreeInkApp, ui: &mut Ui) {
         &mut app.middle_button,
     );
     gap(ui);
-    let about = "Many pens do this with a button. The tool stays until you double-click again.";
+    let about = "Many pens do this with a button. The tool stays until you double-click again. Hold the second click to have it only until you let go.";
     heading(
         ui,
         Icon::Pencil,

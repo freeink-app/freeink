@@ -1379,6 +1379,42 @@ fn a_double_click_and_the_buttons_run_what_was_chosen() {
     let away = Event::PointerMoved(at + vec2(90., 0.));
     frame(&mut app, 1., vec![away]);
     assert_eq!((count(&app), app.drawing), (6, None));
+
+    // While the second click is held down, its tool is there, and then the one before again.
+    let mut hold = |app: &mut FreeInkApp, tool, to: Pos2| {
+        app.double_click = ButtonAction::Tool(tool);
+        let press = |pos, pressed| Event::PointerButton {
+            pos,
+            button: left,
+            pressed,
+            modifiers: Default::default(),
+        };
+        frame(app, 2., vec![Event::PointerMoved(at), press(at, true)]);
+        frame(app, 0.02, vec![press(at, false)]);
+        frame(app, 0.05, vec![press(at, true)]);
+        for k in 0..=4 {
+            let pos = at.lerp(to, k as f32 / 4.);
+            frame(app, 0.1, vec![Event::PointerMoved(pos)]);
+        }
+        frame(app, 0.02, vec![press(to, false)]);
+        assert_eq!((app.tool, app.drawing), (ActiveTool::Pen, None));
+    };
+    let pan = app.pan;
+    hold(&mut app, ActiveTool::Hand, at - vec2(0., 60.));
+    assert!(app.pan.y < pan.y - 30., "{:?} {pan:?}", app.pan);
+    assert_eq!(count(&app), 6);
+    app.pan = pan;
+    hold(&mut app, ActiveTool::ObjectEraser, at + vec2(20., 0.));
+    assert!(count(&app) < 6);
+    app.undo();
+    assert_eq!(
+        count(&app),
+        6,
+        "one step back, and no dot of the first click"
+    );
+    // Without a move, it is a tap of that tool.
+    hold(&mut app, ActiveTool::ObjectEraser, at);
+    assert_eq!(count(&app), 5);
 }
 
 #[test]
