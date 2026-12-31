@@ -115,7 +115,8 @@ pub fn slide_mark(ui: &Ui, id: Id, below: egui::layers::ShapeIdx, start: Rect, c
     let start = start.min.to_vec2();
     let place = glide(ui.ctx(), id, chosen.translate(-start)).translate(start);
     let fill = ui.visuals().selection.bg_fill;
-    let mark = egui::Shape::rect_filled(place, 8., fill);
+    let round = crate::ui::corner(ui.visuals(), 8.);
+    let mark = egui::Shape::rect_filled(place, round, fill);
     ui.painter().set(below, mark);
 }
 

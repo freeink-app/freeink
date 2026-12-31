@@ -6,7 +6,9 @@ use crate::ui::icons::{self, Icon};
 use crate::ui::page_bar::{add_button, page_number, paper_button};
 use crate::ui::tour::mark;
 use crate::ui::{bar, chevron, choices, icon_button, ink, ribbon, topbar};
-use egui::{vec2, Align, Button, Color32, Layout, Margin, Sense, Stroke, Ui, Vec2};
+use egui::{
+    vec2, Align, Button, Color32, FontId, Layout, Margin, RichText, Sense, Stroke, Ui, Vec2,
+};
 use freeink_core::parse_rgba8;
 
 const HEIGHT: f32 = 54.;
@@ -88,7 +90,7 @@ fn note(app: &mut FreeInkApp, ui: &mut Ui) {
     }
 }
 
-const TITLE: f32 = 14.;
+const TITLE: FontId = FontId::proportional(14.);
 
 /// `colors` says that the colors are beside them.
 fn tools(app: &mut FreeInkApp, ui: &mut Ui, colors: bool) {
@@ -166,6 +168,7 @@ fn choices_of_tool(app: &mut FreeInkApp, ui: &mut Ui, colors: bool) {
     use ActiveTool::*;
     let lang = app.lang;
     let named = |tool: ActiveTool| (tool, freeink_core::tr(lang, tool.name()));
+    ui.label(RichText::new(app.t(app.tool.name())).size(16.));
     match app.tool {
         Pen | Fountain | Pencil => choices(ui, &mut app.tool, [Pen, Fountain, Pencil].map(named)),
         Highlighter => {
@@ -261,6 +264,81 @@ mod tests {
     }
 
     #[test]
+    fn it_has_straight_edges_and_lines_fit_the_pixels() {
+        let mut app = crate::state::tests::app();
+        let ctx = egui::Context::default();
+        crate::ui::configure(&ctx, &app.resources);
+        let usual = ctx.style().visuals.clone();
+        let mut look = |simple, pixels| {
+            app.simple = simple;
+            ctx.set_pixels_per_point(pixels);
+            (0..3).for_each(|_| frame(&ctx, &mut app, vec2(1420., 920.), vec![]));
+            ctx.style().visuals.clone()
+        };
+        for (pixels, line) in [(1., 1.), (1.25, 1.), (1.5, 2.), (1.75, 2.), (3., 3.)] {
+            let sharp = look(true, pixels);
+            assert!(crate::ui::is_sharp(&sharp) && sharp.dark_mode == usual.dark_mode);
+            assert_eq!(sharp.window_stroke.width * pixels, line);
+            assert_eq!(sharp.widgets.noninteractive.bg_stroke.width * pixels, line);
+        }
+        assert_eq!(look(false, 1.), usual, "nothing is left of it");
+    }
+
+    #[test]
+    fn a_tap_that_slides_and_a_slow_click_still_count() {
+        let mut app = crate::state::tests::app();
+        app.simple = true;
+        let ctx = egui::Context::default();
+        crate::ui::configure(&ctx, &app.resources);
+        let mut time = 0.;
+        // Presses a tool, slides so many points, and lets go after so many seconds. Windows reports
+        // a pen as a touch, too.
+        let mut press = |pen: bool, way: f32, seconds: f64| {
+            app.tool = ActiveTool::Pen;
+            let mut step = |wait: f64, pos: Option<Pos2>, pressed: Option<bool>| {
+                time += wait;
+                let mut events: Vec<_> = pos.map(Event::PointerMoved).into_iter().collect();
+                events.extend(pressed.map(|pressed| Event::PointerButton {
+                    pos: pos.unwrap(),
+                    button: PointerButton::Primary,
+                    pressed,
+                    modifiers: Default::default(),
+                }));
+                events.extend(pos.filter(|_| pen).map(|pos| Event::Touch {
+                    device_id: egui::TouchDeviceId(1),
+                    id: 1.into(),
+                    phase: match pressed {
+                        Some(true) => egui::TouchPhase::Start,
+                        Some(false) => egui::TouchPhase::End,
+                        None => egui::TouchPhase::Move,
+                    },
+                    pos,
+                    force: None,
+                }));
+                let mut input = RawInput {
+                    time: Some(time),
+                    screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(1420., 920.))),
+                    events,
+                    ..Default::default()
+                };
+                eframe::App::raw_input_hook(&mut app, &ctx, &mut input);
+                let _ = ctx.run(input, |ctx| app.draw_workspace(ctx));
+            };
+            (0..3).for_each(|_| step(1., None, None));
+            let from = place(&ctx, "Eraser").unwrap().center();
+            let to = from + vec2(way, 0.);
+            step(0.01, Some(from), Some(true));
+            step(seconds, Some(to), None);
+            step(0.01, Some(to), Some(false));
+            app.tool == ActiveTool::ObjectEraser
+        };
+        assert!(press(true, 13., 0.1), "1 mm on a small tablet");
+        assert!(!press(true, 30., 0.1), "the pen goes elsewhere");
+        assert!(press(false, 3., 3.), "a slow hand");
+        assert!(!press(false, 13., 0.1), "a mouse stays where it is");
+    }
+
+    #[test]
     fn another_click_on_the_pen_opens_all_pens() {
         let mut app = crate::state::tests::app();
         app.simple = true;
@@ -289,7 +367,7 @@ mod tests {
         assert!(app.ink_open);
         let area = egui::AreaState::load(&ctx, Id::new("compact_ink")).unwrap();
         let ink = app.current_page().items.len();
-        click(&mut app, area.rect().left_top() + vec2(100., 28.));
+        click(&mut app, area.rect().left_top() + vec2(100., 56.));
         assert_eq!(
             (app.tool, app.last_pen),
             (ActiveTool::Fountain, ActiveTool::Fountain)

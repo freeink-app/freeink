@@ -56,6 +56,11 @@ fn nears_with_eraser(event: &NSEvent) -> Option<bool> {
     tells.then(|| event.pointingDeviceType() == NSPointingDeviceType::Eraser)
 }
 
+/// How long two clicks may be apart, in seconds, as the user has set it in the system.
+pub fn double_click() -> f64 {
+    NSEvent::doubleClickInterval()
+}
+
 /// Start filling `queue` with pen samples for the window that this view fills.
 ///
 /// # Safety

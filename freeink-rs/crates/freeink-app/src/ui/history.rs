@@ -136,7 +136,8 @@ fn old_page(app: &mut FreeInkApp, window: &mut HistoryWindow, ui: &mut Ui) {
     let size = ui.available_size() - vec2(0., 42.);
     let (rect, _) = ui.allocate_exact_size(size, Sense::hover());
     let desk = ui.visuals().extreme_bg_color.lerp_to_gamma(muted(ui), 0.14);
-    ui.painter().rect_filled(rect, 12., desk);
+    ui.painter()
+        .rect_filled(rect, crate::ui::corner(ui.visuals(), 12.), desk);
     let is_waiting = window.asked.is_some();
     if let Some(shown) = &window.shown {
         if let Some(page) = &shown.page {

@@ -11,7 +11,16 @@ impl FreeInkApp {
     /// The newer version did not work, and this one is back.
     pub fn tell_came_back(&mut self, version: &str) {
         let text = "FreeInk {version} did not start here. Your previous version is back.";
-        self.show_toast(self.tf(text, "version", version), None, None);
+        self.tell_at_start(self.tf(text, "version", version));
+    }
+
+    pub fn tell_card_off(&mut self) {
+        self.tell_at_start(self.t("The graphics card failed twice, so FreeInk now draws without it. You can turn it on again in Settings > Screen."));
+    }
+
+    /// Long enough to be read after the window opens.
+    fn tell_at_start(&mut self, text: String) {
+        self.show_toast(text, None, None);
         if let Some(toast) = &mut self.toast {
             toast.expires_at = Instant::now() + Duration::from_secs(20);
         }

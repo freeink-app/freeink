@@ -1578,7 +1578,13 @@ fn a_notch_of_the_wheel_goes_as_far_as_windows_says() {
     };
     turn(&mut app, 0.);
     let page = app.view_size.y * 0.9;
-    for (lines, way) in [(3, 100.), (1, 33.33), (6, 200.), (u32::MAX, page)] {
+    for (lines, way) in [
+        (3, 100.),
+        (1, 33.33),
+        (6, 200.),
+        (u32::MAX, page),
+        (999, page),
+    ] {
         app.set_wheel_lines(lines);
         let gone = turn(&mut app, -1.);
         assert!((gone - way).abs() < 0.1, "{lines} lines went {gone}");
@@ -1588,6 +1594,10 @@ fn a_notch_of_the_wheel_goes_as_far_as_windows_says() {
     if !cfg!(target_os = "macos") {
         let gone = turn(&mut app, -0.5);
         assert!((gone - 20.).abs() < 0.1, "the touchpad went {gone}");
+        // Unless Windows tells them apart: then it is a mouse with a fine wheel.
+        app.wheel_is_no_touchpad = true;
+        let gone = turn(&mut app, -0.5);
+        assert!((gone - 50.).abs() < 0.1, "half a notch went {gone}");
     }
     // It still takes three notches past the end to get another page.
     app.go_to_page(0);

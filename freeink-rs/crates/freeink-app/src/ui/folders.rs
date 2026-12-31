@@ -50,7 +50,8 @@ pub fn folder_row(
     });
     if response.hovered() {
         let fill = ui.visuals().widgets.inactive.weak_bg_fill;
-        ui.painter().rect_filled(row, 9., fill);
+        ui.painter()
+            .rect_filled(row, crate::ui::corner(ui.visuals(), 9.), fill);
     }
     let arrow = row.left_center() + vec2(11., 0.);
     if folder.closed {
@@ -197,7 +198,8 @@ pub fn drop_note(
         let place = places.fold(Rect::NOTHING, |all, (row, ..)| all.union(*row));
         // Out of all folders: the whole list, if there is nothing outside yet.
         let place = if place.is_positive() { place } else { list };
-        p.rect_stroke(place.shrink(1.), 9., line, StrokeKind::Inside);
+        let round = crate::ui::corner(ui.visuals(), 9.);
+        p.rect_stroke(place.shrink(1.), round, line, StrokeKind::Inside);
     }
     if let Some((row, _, behind)) = beside {
         let y = if behind {

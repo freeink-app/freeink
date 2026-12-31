@@ -43,6 +43,7 @@ impl eframe::App for FreeInkApp {
         if let Some((_, modifiers)) = keys.max_by_key(|(pressed, _)| *pressed) {
             input.modifiers = modifiers;
         }
+        self.set_clicks(ctx, input);
         #[cfg(windows)]
         {
             self.read_wheel(input);
@@ -75,6 +76,13 @@ impl eframe::App for FreeInkApp {
 
     fn update(&mut self, ctx: &egui::Context, frame: &mut eframe::Frame) {
         self.work_ms = frame.info().cpu_usage.unwrap_or(0.) * 1e3;
+        if ctx.data(|d| d.get_temp(eframe::egui_wgpu::FAILED.into()) == Some(true)) {
+            write_crash_log();
+            if self.leave_window() {
+                open_again();
+            }
+            std::process::exit(0);
+        }
         let run = catch_unwind(AssertUnwindSafe(|| self.frame(ctx)));
         if let Err(crash) = run {
             write_crash_log();
@@ -84,24 +92,58 @@ impl eframe::App for FreeInkApp {
     }
 
     fn on_exit(&mut self) {
-        self.save_settings();
         self.commit_text_edit();
         // Saving marks the open note even if nothing changed there, so look before.
         let unsent = self.cloud.has_unsent() || self.cloud.is_on() && !self.unsaved.is_empty();
-        self.persist_current_note();
-        self.autosave_word_file();
-        self.finish_printing();
+        self.save_all();
         if unsent {
             self.finish_cloud();
         }
         if self.save_error.is_none() {
             self.updater.apply_on_exit();
         }
-        self.forget_opening();
+        if let Some(card) = &self.card {
+            card.closed();
+        }
     }
 }
 
+/// The same app in a new process.
+fn open_again() {
+    let _ = std::env::current_exe().and_then(|app| std::process::Command::new(app).spawn());
+}
+
 impl FreeInkApp {
+    /// What egui takes for a click. A tip slides while it taps, and on a small tablet 1 mm is 11
+    /// points of the screen. A mouse has less, or it could not select single letters.
+    fn set_clicks(&self, ctx: &egui::Context, input: &egui::RawInput) {
+        let is_touch = |event: &egui::Event| matches!(event, egui::Event::Touch { .. });
+        let touches = ctx.input(|i| i.any_touches()) || input.events.iter().any(is_touch);
+        let tip = touches || self.pen_queue.lock().is_ok_and(|queue| !queue.is_empty());
+        ctx.options_mut(|o| {
+            o.input_options.max_click_dist = if tip { 15. } else { 6. };
+            // A long touch opens a menu. Any other press is a click, however slow the hand is.
+            o.input_options.max_click_duration = if touches { 0.8 } else { f64::INFINITY };
+        });
+    }
+
+    fn save_all(&mut self) {
+        self.save_settings();
+        self.commit_text_edit();
+        self.persist_current_note();
+        self.autosave_word_file();
+        self.finish_printing();
+        self.forget_opening();
+    }
+
+    /// The graphics card is gone, and with it all that can be drawn here. Returns whether to open a
+    /// new window. It sends to the cloud what this one did not.
+    fn leave_window(&mut self) -> bool {
+        self.save_all();
+        self.instance = None;
+        self.card.as_ref().is_some_and(graphics::Watch::lost)
+    }
+
     fn frame(&mut self, ctx: &egui::Context) {
         self.note_shown(ctx);
         let now = Instant::now();
@@ -165,6 +207,9 @@ impl FreeInkApp {
         if self.laid_out {
             if let Some(data_dir) = self.starting.take() {
                 updater::works(&data_dir);
+                if let Some(card) = &self.card {
+                    card.shown();
+                }
             }
             // The old app waits for this.
             if let Some((path, report)) = self.old_notes_report.take() {
@@ -203,6 +248,7 @@ impl FreeInkApp {
     }
 
     fn apply_theme(&self, ctx: &egui::Context) {
+        ui::set_edges(ctx, self.simple);
         use egui::{SystemTheme, ThemePreference};
         let (theme, title_bar) = match self.dark {
             None => (ThemePreference::System, SystemTheme::SystemDefault),
@@ -385,6 +431,9 @@ fn main() -> eframe::Result<()> {
     let icon = eframe::icon_data::from_png_bytes(include_bytes!("../../../../assets/app.png"))
         .expect("bundled FreeInk logo");
 
+    let watched = data_dir.as_deref().filter(|_| cfg!(windows));
+    let card = watched.map(graphics::Watch::begin);
+
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
             .with_title(concat!("FreeInk ", env!("CARGO_PKG_VERSION")))
@@ -414,9 +463,13 @@ fn main() -> eframe::Result<()> {
                     .map(|i| i.listen(move || ctx.request_repaint()));
                 app.instance = instance;
                 app.starting = starting;
+                app.card = card;
                 if let Some(shown) = &cc.wgpu_render_state {
                     let by = shown.adapter.get_info();
-                    app.drawn_by = format!("{} ({})", by.name, by.backend);
+                    app.drawn_by = format!("{} ({} {})", by.name, by.backend, by.driver);
+                }
+                if app.card.as_ref().is_some_and(|card| card.gave_up) {
+                    app.tell_card_off();
                 }
                 if let Some(updater::Start::CameBack(version)) = start {
                     app.tell_came_back(&version);
@@ -435,8 +488,15 @@ fn main() -> eframe::Result<()> {
     if result.is_err() && go_back() {
         return Ok(());
     }
+    let from_old_app = std::env::var_os("FREEINK_FROM_OLD_APP");
+    if let (Err(eframe::Error::Wgpu(_)), None, Some(dir)) = (&result, &from_old_app, watched) {
+        if graphics::failed(dir) {
+            open_again();
+            return Ok(());
+        }
+    }
     // Without a console nobody would see why. The old app shows its own message.
-    if let (Err(e), None) = (&result, std::env::var_os("FREEINK_FROM_OLD_APP")) {
+    if let (Err(e), None) = (&result, from_old_app) {
         rfd::MessageDialog::new()
             .set_level(rfd::MessageLevel::Error)
             .set_title("FreeInk")
@@ -468,6 +528,16 @@ mod tests {
             let _ = ctx.run(Default::default(), frame);
         }));
         assert!(crash.is_err());
+        let saved = app.store.as_ref().unwrap().list().unwrap().notes;
+        assert!(saved.iter().any(|(note, _)| note.title == "changed"));
+    }
+
+    #[test]
+    fn a_lost_graphics_card_loses_no_change() {
+        let mut app = app();
+        app.create_note("open".into(), PageTemplate::Blank);
+        app.current_note_mut().title = "changed".into();
+        assert!(!app.leave_window(), "nothing watches the card in a test");
         let saved = app.store.as_ref().unwrap().list().unwrap().notes;
         assert!(saved.iter().any(|(note, _)| note.title == "changed"));
     }

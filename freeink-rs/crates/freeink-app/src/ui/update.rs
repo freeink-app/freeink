@@ -124,7 +124,8 @@ pub fn update_button(app: &mut FreeInkApp, ui: &mut Ui, room: f32) {
     } else {
         widgets.inactive.weak_bg_fill
     };
-    ui.painter().rect_filled(rect, SMALL / 2., fill);
+    ui.painter()
+        .rect_filled(rect, crate::ui::corner(ui.visuals(), SMALL / 2.), fill);
     let (Some(look), Some((text, _))) = (look, text) else {
         return;
     };

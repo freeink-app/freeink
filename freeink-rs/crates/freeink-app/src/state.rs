@@ -232,6 +232,8 @@ pub struct FreeInkApp {
     pub double_click: ButtonAction,
     /// Windows says how the fingers on a touchpad move the page. Otherwise they are a mouse wheel.
     pub direct_touchpad: bool,
+    /// Precision touchpads do not come as a wheel, so whatever does is one.
+    pub wheel_is_no_touchpad: bool,
     #[cfg(windows)]
     touchpad: Option<freeink_input::touchpad_windows::Touchpad>,
     /// The tool before that one.
@@ -392,6 +394,8 @@ pub struct FreeInkApp {
     pub updater: crate::updater::UpdaterController,
     /// The folder of the notes, until the window was shown for the first time.
     pub starting: Option<PathBuf>,
+    /// Looks whether the graphics card can draw the window.
+    pub card: Option<crate::graphics::Watch>,
     pub should_close_for_update: bool,
     /// The open note, and whether a frame with it was shown.
     pub shown: (Option<String>, bool),
@@ -504,7 +508,7 @@ impl FreeInkApp {
         let Some(touchpad) = &mut self.touchpad else {
             return;
         };
-        touchpad.set_on(self.direct_touchpad);
+        self.wheel_is_no_touchpad = touchpad.set_on(self.direct_touchpad);
         let event = touchpad.step().map(|step| match step {
             Step::Scroll(x, y) => egui::Event::MouseWheel {
                 unit: egui::MouseWheelUnit::Point,
@@ -644,6 +648,7 @@ impl FreeInkApp {
             middle_button: ButtonAction::Tool(ActiveTool::Hand),
             double_click: ButtonAction::Command(Command::Nothing),
             direct_touchpad: true,
+            wheel_is_no_touchpad: false,
             #[cfg(windows)]
             touchpad: None,
             before_double: ActiveTool::Pen,
@@ -776,6 +781,7 @@ impl FreeInkApp {
             old_notes_report: None,
             updater: crate::updater::UpdaterController::new(),
             starting: None,
+            card: None,
             should_close_for_update: false,
             shown: Default::default(),
             laid_out: false,

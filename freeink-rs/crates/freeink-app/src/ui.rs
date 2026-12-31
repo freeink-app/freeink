@@ -90,7 +90,15 @@ pub fn configure(ctx: &egui::Context, resources: &freeink_render::RenderResource
     }
     ctx.set_fonts(fonts);
     // Ctrl and + zooms the page, not the buttons.
-    ctx.options_mut(|o| o.zoom_with_keyboard = false);
+    ctx.options_mut(|o| {
+        o.zoom_with_keyboard = false;
+        #[cfg(windows)]
+        let apart = freeink_input::win32::double_click();
+        #[cfg(target_os = "macos")]
+        let apart = freeink_input::mac::double_click();
+        #[cfg(any(windows, target_os = "macos"))]
+        (o.input_options.max_double_click_delay = apart);
+    });
     ctx.all_styles_mut(|style| {
         style.animation_time = motion::TIME;
         style.spacing.item_spacing = vec2(8., 8.);
@@ -118,8 +126,6 @@ pub fn configure(ctx: &egui::Context, resources: &freeink_render::RenderResource
         v.panel_fill = tone(Color32::WHITE, Color32::from_rgb(32, 39, 53));
         v.window_fill = v.panel_fill;
         v.window_stroke = Stroke::new(1_f32, line);
-        v.window_corner_radius = 14.into();
-        v.menu_corner_radius = 10.into();
         v.window_highlight_topmost = false;
         v.extreme_bg_color = tone(
             Color32::from_rgb(246, 248, 252),
@@ -168,7 +174,6 @@ pub fn configure(ctx: &egui::Context, resources: &freeink_render::RenderResource
             &mut w.active,
             &mut w.open,
         ] {
-            widget.corner_radius = 8.into();
             widget.expansion = 0.;
             widget.fg_stroke.color = ink;
             widget.bg_stroke = Stroke::NONE;
@@ -180,6 +185,54 @@ pub fn configure(ctx: &egui::Context, resources: &freeink_render::RenderResource
         w.active.weak_bg_fill = v.selection.bg_fill;
         w.open.weak_bg_fill = v.selection.bg_fill;
     });
+    set_edges(ctx, false);
+}
+
+/// The simple layout is `sharp`: it has straight edges and thin lines in place of round corners and
+/// shadows. The colors stay those of FreeInk. Lines also fit the pixels of the screen.
+pub fn set_edges(ctx: &egui::Context, sharp: bool) {
+    let line = thin(ctx.pixels_per_point());
+    let round = |radius: u8| egui::CornerRadius::same(if sharp { 0 } else { radius });
+    let now = &ctx.style().visuals;
+    if now.window_corner_radius == round(14) && now.window_stroke.width == line {
+        return;
+    }
+    ctx.all_styles_mut(|style| {
+        let v = &mut style.visuals;
+        v.window_corner_radius = round(14);
+        v.menu_corner_radius = round(10);
+        v.window_stroke.width = line;
+        let w = &mut v.widgets;
+        w.noninteractive.bg_stroke.width = line;
+        for widget in [
+            &mut w.noninteractive,
+            &mut w.inactive,
+            &mut w.hovered,
+            &mut w.active,
+            &mut w.open,
+        ] {
+            widget.corner_radius = round(8);
+        }
+    });
+}
+
+/// The width of a thin line in points. Many laptops show a point as 1.25 or 1.5 pixels, and a line
+/// that covers a part of a pixel is blurred.
+fn thin(pixels_per_point: f32) -> f32 {
+    pixels_per_point.round().max(1.) / pixels_per_point
+}
+
+/// Whether the corners are those of the simple layout.
+pub fn is_sharp(visuals: &egui::Visuals) -> bool {
+    visuals.menu_corner_radius == egui::CornerRadius::ZERO
+}
+
+/// The radius of a corner that egui does not know of.
+pub fn corner(visuals: &egui::Visuals, radius: f32) -> f32 {
+    match is_sharp(visuals) {
+        true => 0.,
+        false => radius,
+    }
 }
 
 pub fn bar(ctx: &egui::Context) -> Frame {
@@ -270,6 +323,12 @@ pub fn scroll_at_edge(ui: &egui::Ui, window: egui::Rect, pos: egui::Pos2, edge: 
     }
 }
 
+/// A thin line around a sheet, in place of its shadow.
+pub fn paper_edge(p: &Painter, rect: egui::Rect) {
+    let line = Stroke::new(thin(p.pixels_per_point()), Color32::from_rgb(183, 199, 222));
+    p.rect_stroke(rect, 0., line, egui::StrokeKind::Outside);
+}
+
 /// An empty sheet that lies on the desk.
 pub fn paper(ui: &Ui, rect: egui::Rect) {
     let shadow = egui::Shadow {
@@ -278,7 +337,10 @@ pub fn paper(ui: &Ui, rect: egui::Rect) {
         spread: 0,
         color: Color32::from_black_alpha(46),
     };
-    ui.painter().add(shadow.as_shape(rect, 0.));
+    match is_sharp(ui.visuals()) {
+        true => paper_edge(ui.painter(), rect),
+        false => _ = ui.painter().add(shadow.as_shape(rect, 0.)),
+    }
     ui.painter().rect_filled(rect, 0., Color32::WHITE);
 }
 
@@ -372,39 +434,48 @@ pub fn choices<T: PartialEq>(
     } else {
         0.
     };
-    Frame::NONE
-        .fill(ui.visuals().extreme_bg_color)
-        .stroke(ui.visuals().window_stroke)
-        .corner_radius(9)
-        .inner_margin(2)
-        .show(ui, |ui| {
-            ui.spacing_mut().interact_size.y = 28.;
-            ui.horizontal(|ui| {
-                ui.spacing_mut().item_spacing.x = 2.;
-                ui.spacing_mut().button_padding = vec2(11., 4.);
-                let below = ui.painter().add(egui::Shape::Noop);
-                let mut first = None;
-                for (option, text) in options {
-                    let chosen = *value == option;
-                    let label = egui::SelectableLabel::new(chosen, text);
-                    let fill = ui.visuals().selection.bg_fill;
-                    ui.visuals_mut().selection.bg_fill = Color32::TRANSPARENT; // the mark shows it
-                    let choice = if width > 0. {
-                        ui.add_sized([width, 28.], label)
-                    } else {
-                        ui.add(label)
-                    };
-                    ui.visuals_mut().selection.bg_fill = fill;
-                    let (id, start) = *first.get_or_insert((choice.id, choice.rect));
-                    if chosen {
-                        motion::slide_mark(ui, id, below, start, choice.rect);
-                    }
-                    if choice.clicked() {
-                        *value = option;
-                    }
+    let sharp = is_sharp(ui.visuals());
+    let track = match sharp {
+        true => Frame::NONE,
+        false => Frame::NONE
+            .fill(ui.visuals().extreme_bg_color)
+            .stroke(ui.visuals().window_stroke)
+            .corner_radius(9),
+    };
+    track.inner_margin(2).show(ui, |ui| {
+        if sharp {
+            // The one that is chosen changes black and white.
+            let v = ui.visuals_mut();
+            v.selection.bg_fill = v.text_color();
+            v.selection.stroke.color = v.panel_fill;
+        }
+        ui.spacing_mut().interact_size.y = 28.;
+        ui.horizontal(|ui| {
+            ui.spacing_mut().item_spacing.x = 2.;
+            ui.spacing_mut().button_padding = vec2(11., 4.);
+            let below = ui.painter().add(egui::Shape::Noop);
+            let mut first = None;
+            for (option, text) in options {
+                let chosen = *value == option;
+                let label = egui::SelectableLabel::new(chosen, text);
+                let fill = ui.visuals().selection.bg_fill;
+                ui.visuals_mut().selection.bg_fill = Color32::TRANSPARENT; // the mark shows it
+                let choice = if width > 0. {
+                    ui.add_sized([width, 28.], label)
+                } else {
+                    ui.add(label)
+                };
+                ui.visuals_mut().selection.bg_fill = fill;
+                let (id, start) = *first.get_or_insert((choice.id, choice.rect));
+                if chosen {
+                    motion::slide_mark(ui, id, below, start, choice.rect);
                 }
-            });
+                if choice.clicked() {
+                    *value = option;
+                }
+            }
         });
+    });
 }
 
 /// A text field: the only control with a border, so it does not look like a button.
@@ -439,9 +510,10 @@ pub fn checkbox(ui: &mut Ui, on: &mut bool, text: String) -> Response {
         ui.spacing_mut().icon_width = 18.;
         ui.spacing_mut().icon_spacing = 8.;
         let field = ui.visuals().extreme_bg_color;
+        let round = corner(ui.visuals(), 5.).into();
         let w = &mut ui.visuals_mut().widgets;
         for w in [&mut w.inactive, &mut w.hovered, &mut w.active] {
-            w.corner_radius = 5.into();
+            w.corner_radius = round;
             w.bg_fill = if checked { BLUE } else { field };
             w.bg_stroke = if checked { Stroke::NONE } else { line };
             w.fg_stroke = Stroke::new(2_f32, Color32::WHITE);
@@ -530,12 +602,16 @@ pub fn paper_preview(ui: &Ui, rect: egui::Rect, template: PageTemplate) {
 pub fn papers(ui: &mut Ui, lang: Language, current: Option<PageTemplate>) -> Option<PageTemplate> {
     let mut chosen = None;
     ui.spacing_mut().item_spacing = vec2(6., 6.);
+    let round = corner(ui.visuals(), 9.);
+    if is_sharp(ui.visuals()) {
+        ui.visuals_mut().widgets.inactive.weak_bg_fill = Color32::TRANSPARENT;
+    }
     for row in PAPERS.chunks(4) {
         ui.horizontal(|ui| {
             for &(paper, name) in row {
                 let name = tr(lang, name);
                 let selected = current == Some(paper);
-                let button = Button::new("").selected(selected).corner_radius(9);
+                let button = Button::new("").selected(selected).corner_radius(round);
                 let button = ui.add(button.min_size(vec2(104., 82.)));
                 button.widget_info(|| {
                     let kind = egui::WidgetType::SelectableLabel;

@@ -2,7 +2,7 @@ use crate::shortcuts::Shortcut;
 use crate::state::{ActiveTool, FreeInkApp};
 use crate::ui::ink::{ink_button, ink_controls};
 use crate::ui::tour::mark;
-use crate::ui::{bar, chevron, divider, motion, muted};
+use crate::ui::{bar, chevron, corner, divider, is_sharp, motion, muted};
 use egui::{vec2, Align2, Button, Color32, FontId, Pos2, RichText, Stroke, Ui};
 use freeink_core::{tr, Figure, Language, ShapeKind};
 
@@ -158,7 +158,7 @@ pub fn tools(app: &mut FreeInkApp, ui: &mut Ui, labels: bool, quick: bool) {
         let selected = tool.map_or(app.ruler, is_used);
         let mut button = Button::new("")
             .min_size(vec2(width, height))
-            .corner_radius(9)
+            .corner_radius(corner(ui.visuals(), 9.))
             .stroke(Stroke::NONE);
         if selected {
             // The mark slides from tool to tool. The ruler can be on beside them.
@@ -315,11 +315,20 @@ pub fn tools(app: &mut FreeInkApp, ui: &mut Ui, labels: bool, quick: bool) {
 pub fn figures(ui: &mut Ui, current: Figure, lang: Language, columns: usize) -> Option<Figure> {
     let mut chosen = None;
     ui.spacing_mut().item_spacing = vec2(4., 4.);
+    let sharp = is_sharp(ui.visuals());
+    if sharp {
+        // Only pictures, and the chosen one changes black and white.
+        let v = ui.visuals_mut();
+        v.selection.bg_fill = v.text_color();
+        v.widgets.inactive.weak_bg_fill = Color32::TRANSPARENT;
+    }
     for row in Figure::ALL.chunks(columns) {
         ui.horizontal(|ui| {
             for &(figure, name) in row {
                 let name = tr(lang, name);
-                let button = Button::new("").min_size(vec2(46., 42.)).corner_radius(8);
+                let button = Button::new("")
+                    .min_size(vec2(46., 42.))
+                    .corner_radius(corner(ui.visuals(), 8.));
                 let button = button.selected(figure == current).stroke(Stroke::NONE);
                 let button = ui.add(button);
                 button.widget_info(|| {
@@ -344,7 +353,11 @@ pub fn figures(ui: &mut Ui, current: Figure, lang: Language, columns: usize) -> 
                 let place = |(x, y): &(f64, f64)| {
                     button.rect.center() + vec2(*x as f32, *y as f32) * SMALLER
                 };
-                let ink = Stroke::new(1.5_f32, ui.visuals().text_color());
+                let ink = match sharp && figure == current {
+                    true => ui.visuals().panel_fill,
+                    false => ui.visuals().text_color(),
+                };
+                let ink = Stroke::new(1.5_f32, ink);
                 let line = line.iter().map(place).collect();
                 ui.painter().add(egui::Shape::line(line, ink));
                 if button.on_hover_text(name).clicked() {

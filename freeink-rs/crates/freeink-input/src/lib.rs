@@ -63,17 +63,19 @@ pub type PenQueue = Arc<Mutex<Vec<PointerEvent>>>;
 
 /// EMA velocity-to-pressure curve for mouse/touch so strokes feel organic
 /// instead of uniform plastic tubes.
-/// `ms` is the time since `last`.
+/// `ms` is the time since `last`. The width follows it and not the number of samples: some mice send
+/// 60 in a second, others 1000.
 fn pressure_from_speed(last: Option<&RawSample>, x: f64, y: f64, ms: f64) -> f64 {
     let Some(prev) = last else {
         return 0.48;
     };
-    let dt = ms.max(4.0);
+    let dt = ms.max(0.5);
     let (dx, dy) = (x - prev.x, y - prev.y);
     let dist = (dx * dx + dy * dy).sqrt();
     let speed = dist / dt;
     let target = clamp(0.60 - speed * 0.14, 0.30, 0.62);
-    prev.p * 0.72 + target * 0.28
+    let keep = 0.72_f64.powf(dt / 8.0);
+    prev.p * keep + target * (1.0 - keep)
 }
 
 /// How far the wet ink is ahead of the last sample.
@@ -85,13 +87,17 @@ fn write_predicted_wet_points(points: &[RawSample], times: &[f64], out: &mut Vec
         return;
     };
     let (dx, dy) = (b.x - a.x, b.y - a.y);
-    let (step, ms) = (dx.hypot(dy), now - before);
-    if step < 0.25 || ms <= 0. || ms > 32. || (points.len() == 2 && step > 24.) {
+    let step = dx.hypot(dy);
+    if step < 0.25 || now - before > 32. || (points.len() == 2 && step > 24.) {
         return;
     }
-    // The last step alone is rough: samples are rounded, and the hand shakes.
+    // The last step alone is rough: samples are rounded, the hand shakes, and some drivers give all
+    // samples that they send together the same time.
     let first = times.iter().rposition(|t| now - t >= 10.).unwrap_or(0);
-    let (from, ms) = (&points[first], (now - times[first]).max(ms));
+    let (from, ms) = (&points[first], now - times[first]);
+    if ms <= 0. {
+        return;
+    }
     let (x, y) = (b.x - from.x, b.y - from.y);
     let way = x.hypot(y);
     // Don't guess through corners.
@@ -679,5 +685,52 @@ mod tests {
         };
         assert!((tip(true) - 10.0).abs() < 1e-6, "10 ms at 2 units in 5 ms");
         assert!(tip(false) < 7.5);
+    }
+
+    #[test]
+    fn a_line_looks_the_same_from_every_mouse_and_pen() {
+        // Waves at a usual speed. A sample every `step` ms, and some drivers give 8 ms of them one
+        // time. Returns the pressure soon after the start and how far the tip is ahead.
+        let draw = |source, step: f64, together: bool| {
+            let mut buf = LiveStrokeBuffer::start(InkTool::Pen, true, false);
+            let place = |ms: f64| (0.3 * ms, 9.0 * (ms / 60.0).sin());
+            for i in 0..=(400.0 / step) as usize {
+                let ms = i as f64 * step;
+                let (x, y) = place(ms);
+                let clock = if together {
+                    (ms / 8.0).ceil() * 8.0
+                } else {
+                    ms
+                };
+                buf.push(&PointerEvent {
+                    pointer_id: 1,
+                    source,
+                    phase: PointerPhase::Move,
+                    x,
+                    y,
+                    pressure: 0.5,
+                    tilt_x: 0.0,
+                    tilt_y: 0.0,
+                    twist: 0.0,
+                    eraser_tip: false,
+                    button: Button::Main,
+                    time_ms: clock,
+                    pen_ms: (source == InputSource::Pen).then_some(7e8 + clock),
+                });
+            }
+            let last = buf.points.last().unwrap().x;
+            let tip = buf.predicted.last().map_or(0.0, |tip| tip.x - last);
+            (buf.points[(16.0 / step) as usize].p, tip)
+        };
+        let (usual, _) = draw(InputSource::Mouse, 8.0, false);
+        for step in [16.0, 4.0, 2.0, 1.0] {
+            let (pressure, _) = draw(InputSource::Mouse, step, false);
+            assert!((pressure - usual).abs() < 0.01, "{step}: {pressure}");
+        }
+        // 10 ms ahead, whatever the clock of the pen is like.
+        for (step, together) in [(8.0, false), (5.0, false), (1.0, false), (2.0, true)] {
+            let (_, tip) = draw(InputSource::Pen, step, together);
+            assert!((2.0..4.0).contains(&tip), "{step}: {tip}");
+        }
     }
 }

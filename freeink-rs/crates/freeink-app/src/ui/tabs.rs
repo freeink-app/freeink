@@ -2,7 +2,9 @@
 
 use crate::state::FreeInkApp;
 use crate::ui::topbar::{full_screen_button, MOD};
-use crate::ui::{bold, chevron, draw_lines, icon_button, motion, muted, right_menu, roomy_menu};
+use crate::ui::{
+    bold, chevron, corner, draw_lines, icon_button, motion, muted, right_menu, roomy_menu,
+};
 use egui::{vec2, Align, Button, Id, Layout, Margin, Rect, RichText, Sense, Stroke, TextWrapMode};
 use freeink_core::Note;
 
@@ -137,7 +139,7 @@ fn tab(
     let visuals = ui.visuals().clone();
     if hovered && !front {
         let fill = visuals.widgets.inactive.weak_bg_fill;
-        ui.painter().rect_filled(rect, 8., fill);
+        ui.painter().rect_filled(rect, corner(&visuals, 8.), fill);
     }
     let color = match front {
         true => visuals.hyperlink_color,
@@ -155,7 +157,7 @@ fn tab(
         close.widget_info(|| egui::WidgetInfo::labeled(kind, true, &name));
         if close.hovered() {
             let fill = visuals.widgets.hovered.weak_bg_fill;
-            ui.painter().rect_filled(cross, 6., fill);
+            ui.painter().rect_filled(cross, corner(&visuals, 6.), fill);
         }
         let lines: &[&[[f32; 2]]] = &[&[[-3.5, -3.5], [3.5, 3.5]], &[[-3.5, 3.5], [3.5, -3.5]]];
         draw_lines(

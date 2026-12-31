@@ -344,7 +344,34 @@ impl Painter {
         };
     }
 
+    /// FreeInk: wgpu panics when the computer loses its graphics card, and a new driver is enough
+    /// for that. The app could not even save then, so it hears of it in its next frame.
+    fn guarded<T: Default>(
+        &mut self,
+        viewport_id: ViewportId,
+        work: impl FnOnce(&mut Self) -> T,
+    ) -> T {
+        let context = self.context.clone();
+        let done = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| work(self)));
+        done.unwrap_or_else(|_| {
+            context.data_mut(|d| d.insert_temp(crate::FAILED.into(), true));
+            context.request_repaint_of(viewport_id);
+            T::default()
+        })
+    }
+
     pub fn on_window_resized(
+        &mut self,
+        viewport_id: ViewportId,
+        width_in_pixels: NonZeroU32,
+        height_in_pixels: NonZeroU32,
+    ) {
+        self.guarded(viewport_id, |painter| {
+            painter.resize(viewport_id, width_in_pixels, height_in_pixels);
+        });
+    }
+
+    fn resize(
         &mut self,
         viewport_id: ViewportId,
         width_in_pixels: NonZeroU32,
@@ -378,6 +405,27 @@ impl Painter {
     ///
     /// If `capture_data` isn't empty, a screenshot will be captured.
     pub fn paint_and_update_textures(
+        &mut self,
+        viewport_id: ViewportId,
+        pixels_per_point: f32,
+        clear_color: [f32; 4],
+        clipped_primitives: &[epaint::ClippedPrimitive],
+        textures_delta: &epaint::textures::TexturesDelta,
+        capture_data: Vec<UserData>,
+    ) -> f32 {
+        self.guarded(viewport_id, |painter| {
+            painter.paint(
+                viewport_id,
+                pixels_per_point,
+                clear_color,
+                clipped_primitives,
+                textures_delta,
+                capture_data,
+            )
+        })
+    }
+
+    fn paint(
         &mut self,
         viewport_id: ViewportId,
         pixels_per_point: f32,

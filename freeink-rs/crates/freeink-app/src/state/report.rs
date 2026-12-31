@@ -32,8 +32,7 @@ impl Report {
     }
 }
 
-/// What a report tells about the computer.
-pub fn system() -> String {
+fn system() -> String {
     // The release has what reads the registry.
     #[cfg(all(windows, not(debug_assertions)))]
     let build = {
@@ -69,6 +68,21 @@ fn send(address: &str, report: serde_json::Value) -> Result<(), &'static str> {
 }
 
 impl FreeInkApp {
+    /// What a report also tells, so that nobody has to ask for it. The page about privacy says so.
+    pub fn computer(&self, ctx: &egui::Context) -> String {
+        let mut parts = vec![system(), self.drawn_by.clone()];
+        let (screen, scale) = ctx.input(|i| (i.viewport().monitor_size, i.pixels_per_point()));
+        if let Some(size) = screen {
+            let size = size * scale;
+            let percent = scale / ctx.zoom_factor() * 100.;
+            parts.push(format!("{:.0} x {:.0} at {percent:.0}%", size.x, size.y));
+        }
+        #[cfg(windows)]
+        parts.push(freeink_input::win32::heard());
+        parts.retain(|part| !part.is_empty());
+        parts.join(", ")
+    }
+
     /// Opens the window with the request for a place on the server of FreeInk.
     pub fn ask_for_invitation(&mut self) {
         let request = self.t("Please send me an invitation for FreeInk Cloud.");
@@ -105,7 +119,7 @@ impl FreeInkApp {
             "message": self.report.message,
             "email": self.report.email.trim(),
             "version": CURRENT_VERSION,
-            "system": system(),
+            "system": self.computer(ctx),
             "log": log,
         });
         let (done, sending) = std::sync::mpsc::channel();
@@ -188,6 +202,7 @@ mod tests {
         .unwrap();
         let store = freeink_io::NotebookStore::open_path(dir.join("freeink.db"));
         let mut app = FreeInkApp::with_store(store, Vec::new());
+        app.drawn_by = "Test card".into();
         app.report.open = true;
         app.report.message = "Bút không vẽ".into();
         app.report.email = " me@example.com ".into();
@@ -217,6 +232,9 @@ mod tests {
         assert_eq!(report["message"], "Bút không vẽ");
         assert_eq!(report["email"], "me@example.com");
         assert_eq!(report["version"], CURRENT_VERSION);
+        // The server keeps 300 letters of it.
+        let computer = report["system"].as_str().unwrap();
+        assert!(computer.starts_with(std::env::consts::OS) && computer.contains("Test card"));
         let log = report["log"].as_str().unwrap();
         assert!(log.ends_with("new") && !log.contains("old"));
 
