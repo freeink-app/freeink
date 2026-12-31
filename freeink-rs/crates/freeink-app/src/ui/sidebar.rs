@@ -339,7 +339,7 @@ fn notes(app: &mut FreeInkApp, ui: &mut egui::Ui) {
                     if selected || marked || response.hovered() {
                         ui.painter().rect_filled(
                             row,
-                            9.,
+                            crate::ui::corner(ui.visuals(), 9.),
                             if selected || marked {
                                 ui.visuals().selection.bg_fill
                             } else {

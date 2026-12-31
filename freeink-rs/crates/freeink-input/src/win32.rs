@@ -3,10 +3,12 @@
 //! one pressure for a whole batch of samples.
 
 use crate::{Button, InputSource, PenQueue, PointerEvent, PointerPhase};
+use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex, OnceLock};
 use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, POINT, RECT, WPARAM};
 use windows::Win32::Graphics::Gdi::ClientToScreen;
 use windows::Win32::System::Performance::QueryPerformanceFrequency;
+use windows::Win32::UI::Input::KeyboardAndMouse::GetDoubleClickTime;
 use windows::Win32::UI::Input::Pointer::{
     GetPointerDeviceRects, GetPointerPenInfoHistory, POINTER_FLAG_DOWN, POINTER_FLAG_INCONTACT,
     POINTER_FLAG_UP, POINTER_PEN_INFO,
@@ -14,8 +16,9 @@ use windows::Win32::UI::Input::Pointer::{
 use windows::Win32::UI::Shell::{DefSubclassProc, RemoveWindowSubclass, SetWindowSubclass};
 use windows::Win32::UI::WindowsAndMessaging::{
     PEN_FLAG_BARREL, PEN_FLAG_ERASER, PEN_FLAG_INVERTED, PEN_MASK_PRESSURE, PEN_MASK_ROTATION,
-    PEN_MASK_TILT_X, PEN_MASK_TILT_Y, SB_LINELEFT, SB_LINERIGHT, WHEEL_DELTA, WM_HSCROLL,
-    WM_MOUSEHWHEEL, WM_NCDESTROY, WM_POINTERDOWN, WM_POINTERUP, WM_POINTERUPDATE,
+    PEN_MASK_TILT_X, PEN_MASK_TILT_Y, SB_LINEDOWN, SB_LINEUP, SB_PAGEDOWN, SB_PAGEUP, WHEEL_DELTA,
+    WM_HSCROLL, WM_MOUSEHWHEEL, WM_MOUSEWHEEL, WM_NCDESTROY, WM_POINTERDOWN, WM_POINTERUP,
+    WM_POINTERUPDATE, WM_VSCROLL,
 };
 
 const SUBCLASS_ID: usize = 0x4649_4E4B; // "FINK"
@@ -122,17 +125,59 @@ fn pen_event(info: &POINTER_PEN_INFO, origin: POINT, rects: Option<(RECT, RECT)>
     }
 }
 
-/// Older touchpads (Alps) click the arrows of a scroll bar to go to the side, about 100 times a second,
-/// though the window has none. winit does not know that, so it becomes a wheel. A line is a third of
-/// a notch, as Windows has it: a swipe then goes as far as one up or down.
-fn arrow_as_wheel(msg: u32, wparam: WPARAM) -> Option<WPARAM> {
-    let line = WHEEL_DELTA as i16 / 3;
-    let way = match (wparam.0 & 0xffff) as i32 {
-        code if code == SB_LINELEFT.0 => -line,
-        code if code == SB_LINERIGHT.0 => line,
+/// Older touchpads click the arrows of a scroll bar, though the window has none: those of Alps about
+/// 100 times a second to go to the side. winit does not know that, so it becomes a wheel. A line is
+/// a third of a notch, as Windows has it: a swipe then goes as far as one with a wheel. Up and to
+/// the left have the same code.
+fn arrow_as_wheel(msg: u32, wparam: WPARAM) -> Option<(u32, WPARAM)> {
+    let notch = WHEEL_DELTA as i16;
+    let back = match (wparam.0 & 0xffff) as i32 {
+        code if code == SB_LINEUP.0 => notch / 3,
+        code if code == SB_LINEDOWN.0 => -notch / 3,
+        code if code == SB_PAGEUP.0 => notch * 5,
+        code if code == SB_PAGEDOWN.0 => -notch * 5,
         _ => return None,
     };
-    (msg == WM_HSCROLL).then_some(WPARAM(usize::from(way as u16) << 16))
+    let (wheel, way) = match msg {
+        WM_VSCROLL => (WM_MOUSEWHEEL, back),
+        WM_HSCROLL => (WM_MOUSEHWHEEL, -back), // it counts to the right
+        _ => return None,
+    };
+    Some((wheel, WPARAM(usize::from(way as u16) << 16)))
+}
+
+/// How often this computer sent what. A report of a problem tells it, because every driver has its
+/// own way, but never where the pen was.
+static HEARD: Mutex<BTreeMap<&str, u32>> = Mutex::new(BTreeMap::new());
+
+pub(crate) fn hear(what: &'static str) {
+    if let Ok(mut heard) = HEARD.lock() {
+        *heard.entry(what).or_default() += 1;
+    }
+}
+
+/// Such as "arrows to the side 85, pen 1200, touchpad 14".
+pub fn heard() -> String {
+    let heard = HEARD.lock().map(|heard| heard.clone()).unwrap_or_default();
+    let heard: Vec<_> = heard
+        .iter()
+        .map(|(what, n)| format!("{what} {n}"))
+        .collect();
+    heard.join(", ")
+}
+
+/// A touchpad turns a wheel by parts of a notch.
+fn name(msg: u32, wparam: WPARAM) -> Option<&'static str> {
+    let whole = (wparam.0 >> 16) as i16 % WHEEL_DELTA as i16 == 0;
+    Some(match (msg, whole) {
+        (WM_MOUSEWHEEL, true) => "wheel",
+        (WM_MOUSEWHEEL, false) => "wheel in parts",
+        (WM_MOUSEHWHEEL, true) => "wheel to the side",
+        (WM_MOUSEHWHEEL, false) => "wheel to the side in parts",
+        (WM_VSCROLL, _) => "arrows",
+        (WM_HSCROLL, _) => "arrows to the side",
+        _ => return None,
+    })
 }
 
 unsafe extern "system" fn pointer_subclass_proc(
@@ -146,6 +191,9 @@ unsafe extern "system" fn pointer_subclass_proc(
     let queue = ref_data as *const Mutex<Vec<PointerEvent>>;
     if matches!(msg, WM_POINTERDOWN | WM_POINTERUPDATE | WM_POINTERUP) {
         let samples = pen_history(hwnd, (wparam.0 & 0xffff) as u32);
+        if !samples.is_empty() {
+            hear("pen");
+        }
         if let Ok(mut guard) = (*queue).lock() {
             guard.extend(samples);
         }
@@ -154,11 +202,20 @@ unsafe extern "system" fn pointer_subclass_proc(
         let _ = RemoveWindowSubclass(hwnd, Some(pointer_subclass_proc), subclass_id);
         drop(Arc::from_raw(queue));
     }
-    if let Some(wheel) = arrow_as_wheel(msg, wparam) {
-        return DefSubclassProc(hwnd, WM_MOUSEHWHEEL, wheel, lparam);
+    if let Some(what) = name(msg, wparam) {
+        hear(what);
+    }
+    if let Some((wheel, way)) = arrow_as_wheel(msg, wparam) {
+        return DefSubclassProc(hwnd, wheel, way, lparam);
     }
     // Always forward so winit's IME (WM_IME_*) and window lifecycle keep working.
     DefSubclassProc(hwnd, msg, wparam, lparam)
+}
+
+/// How long two clicks may be apart, in seconds, as the user has set it in the system.
+pub fn double_click() -> f64 {
+    // SAFETY: this only asks for a number.
+    f64::from(unsafe { GetDoubleClickTime() }) / 1e3
 }
 
 /// Start filling `queue` with pen samples for the window.
@@ -181,13 +238,26 @@ mod tests {
     use super::*;
 
     #[test]
-    fn an_older_touchpad_scrolls_to_the_side() {
+    fn the_arrows_of_an_older_touchpad_are_a_wheel() {
+        let way = |msg, code| {
+            let (wheel, way) = arrow_as_wheel(msg, WPARAM(code))?;
+            Some((wheel, (way.0 >> 16) as i16))
+        };
         // Recorded on a laptop: only these codes come, and positive is to the right for a wheel.
-        let way = |code| arrow_as_wheel(WM_HSCROLL, WPARAM(code)).map(|w| (w.0 >> 16) as i16);
-        assert_eq!([way(0), way(1)], [Some(-40), Some(40)]);
+        let side = [0, 1].map(|code| way(WM_HSCROLL, code));
+        assert_eq!(side, [-40, 40].map(|way| Some((WM_MOUSEHWHEEL, way))));
+        // Upwards it is positive.
+        let up = [0, 1, 2, 3].map(|code| way(WM_VSCROLL, code));
+        let wheel = [40, -40, 600, -600].map(|way| Some((WM_MOUSEWHEEL, way)));
+        assert_eq!(up, wheel);
         // The end of a click is no way, and no other message is touched.
-        assert_eq!(way(8), None);
-        assert_eq!(arrow_as_wheel(WM_POINTERUPDATE, WPARAM(1)), None);
+        assert_eq!(way(WM_HSCROLL, 8), None);
+        assert_eq!(way(WM_POINTERUPDATE, 1), None);
+        // A report names what came.
+        let turn = |way: i16| WPARAM(usize::from(way as u16) << 16);
+        assert_eq!(name(WM_MOUSEWHEEL, turn(-240)), Some("wheel"));
+        assert_eq!(name(WM_MOUSEWHEEL, turn(-7)), Some("wheel in parts"));
+        assert_eq!(name(WM_POINTERUPDATE, turn(120)), None);
     }
 
     #[test]

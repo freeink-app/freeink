@@ -78,10 +78,9 @@ fn side_panel(app: &mut FreeInkApp, ui: &mut Ui, side: Rect) {
         BLUE
     };
     let corners = CornerRadius {
-        nw: 14,
-        sw: 14,
         ne: 0,
         se: 0,
+        ..ui.visuals().window_corner_radius
     };
     ui.painter().rect_filled(side, corners, fill);
 
@@ -531,7 +530,7 @@ fn error_banner(ui: &mut Ui, error: &str) {
         Frame::NONE
             .fill(fill)
             .stroke(stroke)
-            .corner_radius(8)
+            .corner_radius(crate::ui::corner(ui.visuals(), 8.))
             .outer_margin(Margin {
                 left: shift,
                 right: -shift,

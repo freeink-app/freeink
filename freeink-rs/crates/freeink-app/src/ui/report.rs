@@ -1,6 +1,6 @@
 //! The dialog that tells the developer about a problem.
 
-use crate::state::{report, FreeInkApp};
+use crate::state::FreeInkApp;
 use crate::ui::{
     checkbox, field, help::open_page, hint, modals::dialog, muted, primary, secondary,
 };
@@ -51,7 +51,7 @@ pub fn draw_report(app: &mut FreeInkApp, ctx: &egui::Context) {
             }
         });
         ui.add_space(4.);
-        let computer = format!("FreeInk {CURRENT_VERSION}, {}", report::system());
+        let computer = format!("FreeInk {CURRENT_VERSION}, {}", app.computer(ctx));
         let about = app.tf(
             "Also included: {computer}. Your notes are not included.",
             "computer",

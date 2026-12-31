@@ -655,6 +655,9 @@ pub fn tr(lang: Language, key: &str) -> String {
         "Exported {count} images" => "Đã xuất {count} ảnh",
         "Could not draw the page" => "Không thể vẽ trang này",
         "Could not copy" => "Không thể sao chép",
+        "The graphics card failed twice, so FreeInk now draws without it. You can turn it on again in Settings > Screen." => {
+            "Card đồ họa bị lỗi hai lần nên FreeInk tạm vẽ không cần card. Bạn có thể bật lại trong Cài đặt > Màn hình."
+        }
         "FreeInk {version} did not start here. Your previous version is back." => {
             "FreeInk {version} không khởi động được trên máy này. Đã quay lại phiên bản trước đó."
         }

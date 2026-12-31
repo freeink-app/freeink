@@ -215,7 +215,7 @@ fn account(app: &mut FreeInkApp, ui: &mut Ui) {
     let mut check = false;
     let card = Frame::new()
         .stroke(ui.visuals().widgets.noninteractive.bg_stroke)
-        .corner_radius(10)
+        .corner_radius(crate::ui::corner(ui.visuals(), 10.))
         .inner_margin(16);
     card.show(ui, |ui| {
         ui.horizontal(|ui| {

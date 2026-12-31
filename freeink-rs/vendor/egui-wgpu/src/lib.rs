@@ -34,6 +34,9 @@ pub mod capture;
 /// FreeInk: when the next frame should begin.
 pub mod pace;
 
+/// FreeInk: in the data of egui once a frame could not be drawn. No other one can be, either.
+pub const FAILED: &str = "the window cannot be drawn any more";
+
 /// Module for painting [`egui`](https://github.com/emilk/egui) with [`wgpu`] on [`winit`].
 #[cfg(feature = "winit")]
 pub mod winit;

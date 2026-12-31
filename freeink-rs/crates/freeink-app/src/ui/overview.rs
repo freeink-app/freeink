@@ -279,8 +279,9 @@ fn page(
     };
     if let Some(edge) = edge {
         let line = Stroke::new(edge, accent);
+        let round = crate::ui::corner(ui.visuals(), 4.);
         ui.painter()
-            .rect_stroke(sheet.expand(3.), 4., line, StrokeKind::Outside);
+            .rect_stroke(sheet.expand(3.), round, line, StrokeKind::Outside);
     }
     let (font, color) = match app.current_page_idx == idx {
         true => (bold(13.), accent),
@@ -406,7 +407,8 @@ fn new_page(
     };
     let line = Stroke::new(1.5_f32, color.gamma_multiply(0.6));
     let p = ui.painter();
-    p.rect_stroke(place, 8., line, StrokeKind::Inside);
+    let round = crate::ui::corner(ui.visuals(), 8.);
+    p.rect_stroke(place, round, line, StrokeKind::Inside);
     let center = place.center() - vec2(0., 10.);
     draw_plus(p, center, Stroke::new(2_f32, color), 9.);
     let name = app.t("Add page");

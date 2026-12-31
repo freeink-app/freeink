@@ -96,8 +96,10 @@ fn draw_canvas(app: &mut FreeInkApp, ctx: &egui::Context) -> bool {
             let own_hand = app.own_tool == Some(ActiveTool::Hand);
             let grabs = panning || own_hand && ctx.input(|i| i.pointer.any_down());
             let held = zoom != 1. || ctx.input(|i| i.pointer.any_down()) || app.drawing.is_some();
-            // A notch goes as far as in other programs. Whatever follows the fingers does not.
-            let is_wheel = !(held || way || part || app.glide.parts);
+            // A notch goes as far as in other programs, and so does a part of it from a fine wheel or
+            // an older touchpad. Whatever follows the fingers does not.
+            let touchpad = (part || app.glide.parts) && !app.wheel_is_no_touchpad;
+            let is_wheel = !(held || way || touchpad);
             let notch = if is_wheel { app.notch } else { 1. };
             scroll *= notch;
             let time = app.beat.even(ctx.input(|i| i.unstable_dt));
@@ -118,8 +120,12 @@ fn draw_canvas(app: &mut FreeInkApp, ctx: &egui::Context) -> bool {
             let direct = held || (scroll != Vec2::ZERO && way);
             let step = app.glide(ctx, time, scroll, part, direct);
             app.pan += step;
-            if grabs && resp.dragged() && fingers.is_none() {
-                app.pan += resp.drag_delta();
+            // At once, not only when egui is sure that this is no click.
+            if grabs && resp.is_pointer_button_down_on() && fingers.is_none() {
+                app.pan += ctx.input(|i| match i.pointer.any_pressed() {
+                    true => Vec2::ZERO,
+                    false => i.pointer.delta(),
+                });
             }
             let moved = before != (app.pan, app.zoom);
             let wanted = app.pan.y;
@@ -452,7 +458,10 @@ fn draw_canvas(app: &mut FreeInkApp, ctx: &egui::Context) -> bool {
             };
             // Before all pages, or that of a page would lie on the one above it.
             for idx in first..=last {
-                painter.add(shadow.as_shape(rect_of(app, idx), 2.));
+                match app.simple {
+                    true => crate::ui::paper_edge(painter, rect_of(app, idx)),
+                    false => _ = painter.add(shadow.as_shape(rect_of(app, idx), 2.)),
+                }
             }
             for idx in first..=last {
                 if idx != current {

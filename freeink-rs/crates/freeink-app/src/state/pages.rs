@@ -367,11 +367,11 @@ impl FreeInkApp {
     }
 
     /// Take over how many lines a notch of the wheel goes in the settings of Windows. All bits stand
-    /// for a whole page. A line is as long as in Chrome, 100 points for three.
+    /// for a whole page, and some drivers use another large number for it. A line is as long as in Chrome, 100 points for three.
     #[cfg(any(windows, test))]
     pub fn set_wheel_lines(&mut self, lines: u32) {
         let way = match lines {
-            u32::MAX => self.view_size.y * 0.9,
+            121.. => self.view_size.y * 0.9,
             _ => lines.max(1) as f32 * 100. / 3.,
         };
         self.notch = way / 40.; // of egui

@@ -5,9 +5,10 @@ use crate::ui::settings::Group;
 use crate::ui::tour::mark;
 use crate::ui::update::{update_button, update_entry};
 use crate::ui::{
-    bar, divider, icon_button, menu_arrow, menu_title, muted, primary, right_menu, HEAD_HEIGHT,
+    bar, bold, divider, icon_button, menu_arrow, menu_title, muted, primary, right_menu,
+    HEAD_HEIGHT,
 };
-use egui::{vec2, Button, Color32, RichText};
+use egui::{vec2, Button, Color32, FontId, RichText};
 use freeink_core::tr_message;
 
 pub const MOD: &str = if cfg!(target_os = "macos") {
@@ -88,7 +89,7 @@ pub fn draw_topbar(app: &mut FreeInkApp, ctx: &egui::Context) {
                     let room = ui.available_width() - logo;
                     let (name, short) = match tight {
                         true => (0., 0.),
-                        false => (title_width(app, ui, 17.).min(220.) + 90., 180.),
+                        false => (title_width(app, ui, bold(17.)).min(220.) + 90., 180.),
                     };
                     compact_tools(app, ui, room - name, room - short);
                 }
@@ -116,21 +117,20 @@ fn title_and_status(app: &mut FreeInkApp, ui: &mut egui::Ui, wide: bool) {
     // Without room for a name it is only in the sidebar beside it.
     let room = ui.available_width() - if wide { 90. } else { 24. };
     if room >= 88. {
-        title(app, ui, room, 17.);
+        title(app, ui, room, bold(17.));
     }
     status(app, ui, wide);
 }
 
-pub fn title_width(app: &FreeInkApp, ui: &egui::Ui, size: f32) -> f32 {
+pub fn title_width(app: &FreeInkApp, ui: &egui::Ui, font: FontId) -> f32 {
     let text = app.library_note().title.clone();
-    let font = crate::ui::bold(size);
     let text = ui.painter().layout_no_wrap(text, font, Color32::WHITE);
     (text.size().x.max(88.) + 4.).min(360.)
 }
 
-/// The name of the note, to change it right there. Letters of this `size`.
-pub fn title(app: &mut FreeInkApp, ui: &mut egui::Ui, room: f32, size: f32) {
-    let title_width = title_width(app, ui, size).min(room);
+/// The name of the note, to change it right there.
+pub fn title(app: &mut FreeInkApp, ui: &mut egui::Ui, room: f32, font: FontId) {
+    let title_width = title_width(app, ui, font.clone()).min(room);
     let mut title = app.library_note().title.clone();
     let title_resp = ui
         .add(
@@ -139,7 +139,7 @@ pub fn title(app: &mut FreeInkApp, ui: &mut egui::Ui, room: f32, size: f32) {
                 .hint_text(app.t("Untitled note"))
                 .frame(false)
                 .margin(vec2(0., 4.))
-                .font(crate::ui::bold(size))
+                .font(font)
                 .desired_width(title_width),
         )
         .on_hover_text(app.t("Rename"));

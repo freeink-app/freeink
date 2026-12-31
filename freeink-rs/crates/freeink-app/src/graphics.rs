@@ -3,11 +3,18 @@
 //! ask for, and not a setting in the library, which opens after the window.
 
 use eframe::egui_wgpu::{WgpuSetup, WgpuSetupCreateNew};
-use eframe::wgpu::{Adapter, Backend, DeviceType, Surface};
-use std::path::Path;
+use eframe::wgpu::{Adapter, Backend, DeviceDescriptor, DeviceType, Limits, MemoryHints, Surface};
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
+use std::time::{Duration, Instant};
 
 const OFF: &str = "no-hardware-acceleration";
+/// How often in a row the card failed.
+const FAILED: &str = "graphics-card-failed";
+/// Then the processor draws. Once can also be a power cut.
+const ENOUGH: u32 = 2;
+/// A card that fails later than this after the start has only got a new driver, or was taken away.
+const SOON: Duration = Duration::from_secs(600);
 
 pub fn uses_card(data_dir: &Path) -> bool {
     !data_dir.join(OFF).exists()
@@ -22,8 +29,72 @@ pub fn use_card(data_dir: &Path, on: bool) -> std::io::Result<()> {
     }
 }
 
+/// Looks whether the card can draw the window. With a bad driver, the app ends before anybody could
+/// find the switch in the settings, so it turns itself. Only Windows can draw without a card.
+pub struct Watch {
+    dir: PathBuf,
+    card: bool,
+    /// How often in a row it failed before this start.
+    before: u32,
+    start: Instant,
+    /// The card has just been turned off.
+    pub gave_up: bool,
+}
+
+impl Watch {
+    /// Call this right before the window opens. Until it is there, this start counts as failed.
+    pub fn begin(dir: &Path) -> Self {
+        let before = std::fs::read_to_string(dir.join(FAILED)).unwrap_or_default();
+        let before = before.parse().unwrap_or(0);
+        let gave_up = before >= ENOUGH && uses_card(dir) && use_card(dir, false).is_ok();
+        let watch = Self {
+            dir: dir.into(),
+            card: uses_card(dir),
+            before: if gave_up { 0 } else { before },
+            start: Instant::now(),
+            gave_up,
+        };
+        watch.note(watch.before + 1);
+        watch
+    }
+
+    /// Returns whether the next start will know it.
+    fn note(&self, failures: u32) -> bool {
+        let file = self.dir.join(FAILED);
+        match failures {
+            1.. if self.card => std::fs::write(file, failures.to_string()).is_ok(),
+            _ => std::fs::remove_file(file).is_ok(),
+        }
+    }
+
+    /// The window is there.
+    pub fn shown(&self) {
+        self.note(self.before);
+    }
+
+    /// The app ends as it should.
+    pub fn closed(&self) {
+        self.note(0);
+    }
+
+    /// The window cannot be drawn any more. Returns whether to open a new one, but not again and
+    /// again.
+    pub fn lost(&self) -> bool {
+        let soon = self.start.elapsed() < SOON;
+        self.note(if soon { self.before + 1 } else { 1 }) || !soon
+    }
+}
+
+/// There was no window at all. Returns whether the next start can try it with the processor.
+pub fn failed(dir: &Path) -> bool {
+    uses_card(dir) && std::fs::write(dir.join(FAILED), ENOUGH.to_string()).is_ok()
+}
+
 pub fn setup(card: bool) -> WgpuSetup {
-    let mut setup = WgpuSetupCreateNew::default(); // the fastest card
+    let mut setup = WgpuSetupCreateNew {
+        device_descriptor: Arc::new(|a| needs(a.limits().max_texture_dimension_2d)),
+        ..Default::default() // the fastest card
+    };
     if cfg!(windows) || !card {
         let choose = move |all: &[Adapter], surface: Option<&Surface<'_>>| {
             let fits = |a: &&Adapter| surface.is_none_or(|surface| a.is_surface_supported(surface));
@@ -37,6 +108,23 @@ pub fn setup(card: bool) -> WgpuSetup {
         setup.native_adapter_selector = Some(Arc::new(choose));
     }
     setup.into()
+}
+
+/// Only what the window uses, or an old card would refuse it: with Direct3D 11.0, a shader has 2
+/// storage buffers and not the usual 8, of which the window needs none.
+fn needs(largest_picture: u32) -> DeviceDescriptor<'static> {
+    DeviceDescriptor {
+        required_limits: Limits {
+            max_texture_dimension_2d: largest_picture.min(8192),
+            ..Limits::downlevel_webgl2_defaults()
+        },
+        // The usual blocks of 256 MB are for games, and most laptops take them from their memory.
+        // A page has about 15 MB.
+        memory_hints: MemoryHints::Manual {
+            suballocated_device_memory_block_size: 64 << 20..256 << 20,
+        },
+        ..Default::default()
+    }
 }
 
 /// The lowest is the best, and the first of those that are the same. Windows always has a driver
@@ -122,6 +210,51 @@ mod tests {
         // An old card without Direct3D 12, and none at all.
         assert_eq!(best(true, &laptop[..3]), (DiscreteGpu, Backend::Vulkan));
         assert_eq!(best(true, &laptop[2..3]), (Cpu, Backend::Dx12));
+    }
+
+    #[test]
+    fn an_old_card_is_enough_for_the_window() {
+        // As Windows tells it for a card with Direct3D 11.0, and an even older one.
+        let old = Limits {
+            max_storage_buffers_per_shader_stage: 2,
+            max_storage_textures_per_shader_stage: 2,
+            ..Limits::default()
+        };
+        assert!(needs(16384).required_limits.check_limits(&old));
+        let older = Limits {
+            max_texture_dimension_2d: 4096,
+            ..Limits::downlevel_webgl2_defaults()
+        };
+        assert!(needs(4096).required_limits.check_limits(&older));
+    }
+
+    #[test]
+    fn a_card_that_fails_twice_is_not_used_any_more() {
+        let dir = std::env::temp_dir().join(format!("freeink-card-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        // The driver ends the app before the window is there, but the next start works.
+        Watch::begin(&dir);
+        let watch = Watch::begin(&dir);
+        assert!(watch.card && !watch.gave_up);
+        watch.shown();
+        watch.closed();
+        // The card is lost soon after a start, and the new window has none, either.
+        let watch = Watch::begin(&dir);
+        watch.shown();
+        assert!(watch.lost());
+        Watch::begin(&dir);
+        let watch = Watch::begin(&dir);
+        assert!(watch.gave_up && !uses_card(&dir));
+        // The processor cannot draw it, either: no window after the other.
+        assert!(!watch.lost() && !failed(&dir));
+        let again = Watch::begin(&dir);
+        assert!(!again.gave_up);
+        // The user turns the card on, and wgpu finds none.
+        use_card(&dir, true).unwrap();
+        let watch = Watch::begin(&dir);
+        assert!(watch.card && !watch.gave_up && failed(&dir));
+        assert!(Watch::begin(&dir).gave_up);
+        std::fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]

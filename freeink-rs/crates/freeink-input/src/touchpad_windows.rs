@@ -10,6 +10,7 @@ use std::ffi::c_void;
 use std::rc::Rc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
+use std::time::Instant;
 use windows::core::{implement, Result};
 use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, RECT, WPARAM};
 use windows::Win32::Graphics::DirectManipulation::*;
@@ -36,9 +37,11 @@ pub struct Touchpad {
     updates: IDirectManipulationUpdateManager,
     content: IDirectManipulationContent,
     busy: Arc<AtomicBool>,
+    began: Instant,
     follow: Follow,
     /// Whether the content is not where it began.
     moved: bool,
+    trust: Trust,
 }
 
 /// What the window needs when fingers touch the touchpad.
@@ -94,14 +97,18 @@ impl Touchpad {
             updates,
             content,
             busy,
+            began: Instant::now(),
             follow: Follow::default(),
             moved: false,
+            trust: Trust::default(),
         })
     }
 
-    /// Whether the next touch comes here. Otherwise it is a mouse wheel for the window.
-    pub fn set_on(&self, on: bool) {
+    /// Whether the next touch comes here, if it works. Otherwise it is a mouse wheel for the window.
+    pub fn set_on(&self, on: bool) -> bool {
+        let on = on && !self.trust.is_gone();
         self.contact.on.set(on);
+        on
     }
 
     /// Whether the content still moves, so the next frame has to ask again.
@@ -115,7 +122,10 @@ impl Touchpad {
             return None;
         }
         // SAFETY: the window made all of them on this thread.
-        unsafe { self.read() }.unwrap_or_default()
+        let step = unsafe { self.read() };
+        let now = self.began.elapsed().as_secs_f32();
+        self.trust.hear(&step, self.is_busy(), now);
+        step.unwrap_or_default()
     }
 
     unsafe fn read(&mut self) -> Result<Option<Step>> {
@@ -173,6 +183,7 @@ unsafe extern "system" fn on_message(
         let id = (wparam.0 & 0xffff) as u32;
         let mut kind = POINTER_INPUT_TYPE::default();
         if GetPointerType(id, &mut kind).is_ok() && kind == PT_TOUCHPAD {
+            crate::win32::hear("touchpad");
             let _ = (*contact).fit(hwnd);
             let _ = (*contact).viewport.SetContact(id);
         }
@@ -236,6 +247,36 @@ impl IDirectManipulationViewportEventHandler_Impl for Watch_Impl {
     }
 }
 
+/// Whether the content follows the fingers. If it does not on this computer, nobody could move the
+/// page, so the touchpad becomes a wheel again until the next start.
+#[derive(Default)]
+struct Trust {
+    works: bool,
+    /// When these fingers came, in seconds.
+    since: Option<f32>,
+    /// How often in a row nothing came of them.
+    nothing: u32,
+}
+
+impl Trust {
+    fn hear(&mut self, step: &Result<Option<Step>>, busy: bool, now: f32) {
+        let since = *self.since.get_or_insert(now);
+        if !busy {
+            self.since = None;
+        }
+        match step {
+            Ok(Some(_)) => (self.works, self.nothing) = (true, 0),
+            // Fingers that only rest or tap do not count once it has worked.
+            Ok(None) if busy || self.works || now - since < 0.3 => {}
+            _ => self.nothing += 1,
+        }
+    }
+
+    fn is_gone(&self) -> bool {
+        self.nothing >= 3
+    }
+}
+
 /// Turns the places of the content into steps.
 struct Follow {
     scale: f32,
@@ -277,6 +318,36 @@ impl Follow {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_touchpad_that_moves_nothing_becomes_a_wheel() {
+        let swipe = |trust: &mut Trust, at: f32, step: Option<Step>| {
+            trust.hear(&Ok(None), true, at);
+            trust.hear(&Ok(step), true, at + 0.4);
+            trust.hear(&Ok(None), false, at + 0.5);
+        };
+        let mut trust = Trust::default();
+        for at in 0..3 {
+            assert!(!trust.is_gone());
+            swipe(&mut trust, at as f32, None);
+        }
+        assert!(trust.is_gone());
+
+        // It works here: fingers may rest as often as they like. Only errors count.
+        let mut trust = Trust::default();
+        swipe(&mut trust, 0., Some(Step::Scroll(0., 9.)));
+        for at in 1..9 {
+            swipe(&mut trust, at as f32, None);
+        }
+        assert!(!trust.is_gone());
+        for _ in 0..3 {
+            let error = Err(windows::core::Error::from(
+                windows::Win32::Foundation::E_FAIL,
+            ));
+            trust.hear(&error, true, 9.);
+        }
+        assert!(trust.is_gone());
+    }
 
     #[test]
     fn fingers_scroll_or_zoom() {

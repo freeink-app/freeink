@@ -224,8 +224,13 @@ fn place(ui: &mut Ui, size: Vec2, title: &str, rounding: f32) -> (Rect, bool) {
         false => visuals.window_stroke,
     };
     let inside = egui::StrokeKind::Inside;
-    ui.painter()
-        .rect(rect, rounding, visuals.panel_fill, line, inside);
+    ui.painter().rect(
+        rect,
+        crate::ui::corner(visuals, rounding),
+        visuals.panel_fill,
+        line,
+        inside,
+    );
     let note = note.on_hover_cursor(egui::CursorIcon::PointingHand);
     (rect, note.on_hover_text(title).clicked())
 }
