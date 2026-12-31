@@ -10,8 +10,8 @@ pub fn draw_ribbon(app: &mut FreeInkApp, ctx: &egui::Context) {
     // The row for the text of a Word file is longer. All tools keep one height, or the page would
     // jump.
     let (one_row, names) = match app.word {
-        Some(_) => (1115., 1450.),
-        None => (880., 1150.),
+        Some(_) => (1155., 1550.),
+        None => (920., 1250.),
     };
     let width = ctx.available_rect().width();
     let stacked = width < one_row;
