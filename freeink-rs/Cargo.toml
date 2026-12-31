@@ -45,18 +45,23 @@ windows = { version = "0.58", features = [
     "Foundation_Collections",
     "Services_Store",
     "Win32_Foundation",
+    "Win32_Graphics_DirectManipulation",
     "Win32_Graphics_Dwm",
     "Win32_Graphics_Gdi",
     "Win32_Graphics_Printing",
     "Win32_Storage_Packaging_Appx",
     "Win32_Storage_Xps",
+    "Win32_System_Com",
     "Win32_System_DataExchange",
     "Win32_System_Registry",
     "Win32_UI_Input_KeyboardAndMouse",
     "Win32_UI_Input_Pointer",
     "Win32_UI_Shell",
     "Win32_UI_WindowsAndMessaging",
+    "implement",
 ] }
+# The code that "implement" makes needs it by name.
+windows-core = "0.58"
 # The parts of BetterOffice that open, lay out and edit Word files. Some calls that FreeInk needs
 # are not promised to stay, so the version is fixed.
 docx-edit = { package = "betteroffice-docx-edit", version = "=0.7.1", default-features = false }

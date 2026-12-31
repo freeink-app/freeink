@@ -9,6 +9,8 @@ use std::sync::{Arc, Mutex};
 #[cfg(target_os = "macos")]
 pub mod mac;
 #[cfg(windows)]
+pub mod touchpad_windows;
+#[cfg(windows)]
 pub mod win32;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
