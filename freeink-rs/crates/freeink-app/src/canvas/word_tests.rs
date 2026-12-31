@@ -192,6 +192,11 @@ fn text_and_ink_of_a_word_file_share_one_history_and_are_saved_in_it() {
     assert!(desk.is_ink(350., 100.));
     let ink = |desk: &Desk| desk.app.current_page().items.clone();
     assert_eq!(ink(&desk).len(), 1);
+    let y = |item: &Item| match item {
+        Item::Stroke { points, .. } => points[0].y,
+        _ => unreachable!(),
+    };
+    let first = y(&ink(&desk)[0]);
 
     // Lines above it move it down.
     desk.app.tool = ActiveTool::Text;
@@ -204,10 +209,6 @@ fn text_and_ink_of_a_word_file_share_one_history_and_are_saved_in_it() {
         desk.text()
     );
     desk.settle();
-    let y = |item: &Item| match item {
-        Item::Stroke { points, .. } => points[0].y,
-        _ => unreachable!(),
-    };
     let moved = y(&ink(&desk)[0]);
     assert!(moved > 110., "{moved}");
     assert!(desk.is_ink(350., moved) && !desk.is_ink(350., 100.));
@@ -216,7 +217,7 @@ fn text_and_ink_of_a_word_file_share_one_history_and_are_saved_in_it() {
     undo(&mut desk);
     undo(&mut desk);
     assert!(desk.text().starts_with("One two"), "{}", desk.text());
-    assert!((y(&ink(&desk)[0]) - 100.).abs() < 0.1);
+    assert!((y(&ink(&desk)[0]) - first).abs() < 0.1);
     undo(&mut desk);
     assert!(ink(&desk).is_empty());
     for _ in 0..3 {
@@ -277,7 +278,8 @@ fn a_patch_filled_with_one_long_line_keeps_its_color() {
         })
         .collect();
     desk.button(line[0], true);
-    for some in line.chunks(100) {
+    // No hand is faster than from top to bottom in two frames.
+    for some in line.chunks(12) {
         desk.frame(some.iter().map(|pos| Event::PointerMoved(*pos)).collect());
     }
     desk.button(line[line.len() - 1], false);
