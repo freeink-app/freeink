@@ -12,8 +12,9 @@ use windows::Win32::UI::Input::Pointer::{
 };
 use windows::Win32::UI::Shell::{DefSubclassProc, RemoveWindowSubclass, SetWindowSubclass};
 use windows::Win32::UI::WindowsAndMessaging::{
-    PEN_FLAG_BARREL, PEN_FLAG_ERASER, PEN_FLAG_INVERTED, PEN_MASK_PRESSURE, WM_NCDESTROY,
-    WM_POINTERDOWN, WM_POINTERUP, WM_POINTERUPDATE,
+    PEN_FLAG_BARREL, PEN_FLAG_ERASER, PEN_FLAG_INVERTED, PEN_MASK_PRESSURE, SB_LINELEFT,
+    SB_LINERIGHT, WHEEL_DELTA, WM_HSCROLL, WM_MOUSEHWHEEL, WM_NCDESTROY, WM_POINTERDOWN,
+    WM_POINTERUP, WM_POINTERUPDATE,
 };
 
 const SUBCLASS_ID: usize = 0x4649_4E4B; // "FINK"
@@ -96,6 +97,19 @@ fn pen_event(info: &POINTER_PEN_INFO, origin: POINT, rects: Option<(RECT, RECT)>
     }
 }
 
+/// Older touchpads (Alps) click the arrows of a scroll bar to go to the side, about 100 times a second,
+/// though the window has none. winit does not know that, so it becomes a wheel. A line is a third of
+/// a notch, as Windows has it: a swipe then goes as far as one up or down.
+fn arrow_as_wheel(msg: u32, wparam: WPARAM) -> Option<WPARAM> {
+    let line = WHEEL_DELTA as i16 / 3;
+    let way = match (wparam.0 & 0xffff) as i32 {
+        code if code == SB_LINELEFT.0 => -line,
+        code if code == SB_LINERIGHT.0 => line,
+        _ => return None,
+    };
+    (msg == WM_HSCROLL).then_some(WPARAM(usize::from(way as u16) << 16))
+}
+
 unsafe extern "system" fn pointer_subclass_proc(
     hwnd: HWND,
     msg: u32,
@@ -114,6 +128,9 @@ unsafe extern "system" fn pointer_subclass_proc(
     if msg == WM_NCDESTROY {
         let _ = RemoveWindowSubclass(hwnd, Some(pointer_subclass_proc), subclass_id);
         drop(Arc::from_raw(queue));
+    }
+    if let Some(wheel) = arrow_as_wheel(msg, wparam) {
+        return DefSubclassProc(hwnd, WM_MOUSEHWHEEL, wheel, lparam);
     }
     // Always forward so winit's IME (WM_IME_*) and window lifecycle keep working.
     DefSubclassProc(hwnd, msg, wparam, lparam)
@@ -137,6 +154,16 @@ pub unsafe fn install_pointer_subclass(hwnd_raw: isize, queue: PenQueue) -> bool
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_older_touchpad_scrolls_to_the_side() {
+        // Recorded on a laptop: only these codes come, and positive is to the right for a wheel.
+        let way = |code| arrow_as_wheel(WM_HSCROLL, WPARAM(code)).map(|w| (w.0 >> 16) as i16);
+        assert_eq!([way(0), way(1)], [Some(-40), Some(40)]);
+        // The end of a click is no way, and no other message is touched.
+        assert_eq!(way(8), None);
+        assert_eq!(arrow_as_wheel(WM_POINTERUPDATE, WPARAM(1)), None);
+    }
 
     #[test]
     fn pen_samples_map_to_window_pixels() {
