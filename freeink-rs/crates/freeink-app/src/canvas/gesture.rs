@@ -247,14 +247,18 @@ impl FreeInkApp {
         None
     }
 
-    /// Takes the tool of the double click, or the one before if it is there already.
-    pub(super) fn run_double_click(&mut self) {
-        if let Some(tool) = self.run_button(self.double_click) {
-            if self.tool == tool {
-                self.tool = self.before_double;
-            } else {
-                self.before_double = std::mem::replace(&mut self.tool, tool);
-            }
+    /// What the double click does now: when its tool is there already, that is the one before.
+    pub(super) fn second_action(&self) -> ButtonAction {
+        if self.double_click == ButtonAction::Tool(self.tool) {
+            return ButtonAction::Tool(self.before_double);
+        }
+        self.double_click
+    }
+
+    /// Takes the tool of the double click for good.
+    pub(super) fn take_double_tool(&mut self) {
+        if let ButtonAction::Tool(tool) = self.second_action() {
+            self.before_double = std::mem::replace(&mut self.tool, tool);
         }
     }
 

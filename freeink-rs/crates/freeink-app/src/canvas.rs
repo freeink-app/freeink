@@ -200,14 +200,16 @@ fn draw_canvas(app: &mut FreeInkApp, ctx: &egui::Context) -> bool {
                         }
                     };
                     app.own_tool = None;
+                    app.second_press = None;
                     let free = fingers.is_none() && !popup_open && on_canvas && !in_text;
-                    if second {
-                        if free {
-                            app.run_double_click();
-                            ctx.request_repaint(); // the toolbar still shows the tool before
-                        }
+                    if second && !free {
                         continue;
                     }
+                    let own = if second {
+                        Some(app.second_action())
+                    } else {
+                        own
+                    };
                     let own = match own {
                         Some(action @ ButtonAction::Command(_)) => {
                             if free {
@@ -219,7 +221,7 @@ fn draw_canvas(app: &mut FreeInkApp, ctx: &egui::Context) -> bool {
                         Some(ButtonAction::Tool(tool)) => Some(tool),
                         None => None,
                     };
-                    if free && app.on_ruler(pos, avail) {
+                    if free && !second && app.on_ruler(pos, avail) {
                         app.hold_ruler(pos, avail);
                         app.drawing = Some(sample.source);
                         sampled = true;
@@ -235,6 +237,10 @@ fn draw_canvas(app: &mut FreeInkApp, ctx: &egui::Context) -> bool {
                     }
                     if (moving && own.is_none() && !caught) || popup_open || !on_canvas || in_text {
                         continue;
+                    }
+                    if second {
+                        let (x, y) = on_page(app);
+                        app.second_press = Some(PointerEvent { x, y, ..sample });
                     }
                     if own == Some(ActiveTool::Hand) {
                         app.own_tool = own; // it moves the page above, and nothing is drawn
@@ -270,6 +276,30 @@ fn draw_canvas(app: &mut FreeInkApp, ctx: &egui::Context) -> bool {
                     app.straight = ctx.input(|i| i.modifiers.shift);
                     app.adds = ctx.input(|i| i.modifiers.command);
                     app.drawing = Some(sample.source);
+                    if second {
+                        continue;
+                    }
+                }
+                // Until the second press moves, it may be a quick click, which only takes the tool.
+                let second = app.second_press.filter(|p| p.source == sample.source);
+                if let Some(press) = second {
+                    let (x, y) = on_page(app);
+                    let way = (x - press.x).hypot(y - press.y) as f32 * app.zoom;
+                    let up = sample.phase == PointerPhase::Up;
+                    if way <= STILL && sample.phase == PointerPhase::Move {
+                        continue;
+                    }
+                    app.second_press = None;
+                    if way <= STILL && up && sample.time_ms - press.time_ms <= DOUBLE_CLICK_MS {
+                        app.discard_gesture();
+                        app.own_tool = None;
+                        app.take_double_tool();
+                        ctx.request_repaint(); // the toolbar still shows the tool before
+                        continue;
+                    }
+                    if app.drawing.is_some() {
+                        app.tool_sample(press);
+                    }
                 }
                 if app.drawing != Some(sample.source) {
                     continue;

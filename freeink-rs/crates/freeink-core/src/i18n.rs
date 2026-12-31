@@ -64,8 +64,8 @@ pub fn tr(lang: Language, key: &str) -> String {
         "Use the original letters" => "Dùng lại phím ban đầu",
         "While holding a mouse button" => "Khi giữ nút chuột",
         "Double-click on the page" => "Nhấp đúp vào trang",
-        "Many pens do this with a button. The tool stays until you double-click again." => {
-            "Nhiều bút làm việc này bằng nút trên thân. Công cụ được giữ tới khi bạn nhấp đúp lần nữa."
+        "Many pens do this with a button. The tool stays until you double-click again. Hold the second click to have it only until you let go." => {
+            "Nhiều bút làm việc này bằng nút trên thân. Công cụ được giữ tới khi bạn nhấp đúp lần nữa. Giữ lần nhấp thứ hai thì chỉ dùng tới khi bạn thả ra."
         }
         "Double-click" => "Nhấp đúp",
         "Right button" => "Chuột phải",
