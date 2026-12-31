@@ -71,7 +71,7 @@ pub fn tr(lang: Language, key: &str) -> String {
         "Right button" => "Chuột phải",
         "Middle button (wheel)" => "Chuột giữa (con lăn)",
         "Scrolling with a touchpad" => "Cuộn bằng bàn di chuột",
-        "Direct follows your fingers. If scrolling stutters, try Compatible." => "Trực tiếp thì trang đi theo ngón tay. Nếu cuộn bị khựng, hãy thử Tương thích.",
+        "Direct is new: the page follows your fingers. If it causes trouble, go back to Compatible." => "Trực tiếp là kiểu mới: trang đi theo ngón tay. Nếu gặp lỗi, hãy chuyển lại Tương thích.",
         "Direct" => "Trực tiếp",
         "Compatible" => "Tương thích",
         "Hold key to use temporarily" => "Chỉ dùng khi đang giữ phím",

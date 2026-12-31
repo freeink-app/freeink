@@ -71,7 +71,7 @@ impl Default for Settings {
             right_button: ButtonAction::Tool(ActiveTool::PixelEraser),
             middle_button: ButtonAction::Tool(ActiveTool::Hand),
             double_click: ButtonAction::Command(Command::Nothing),
-            direct_touchpad: true,
+            direct_touchpad: false,
             letters: String::new(),
             follow_text: true,
             smoothing: SmoothingLevel::Natural,
@@ -357,7 +357,7 @@ mod tests {
         app.print_margin = Some(12);
         app.new_note_modal.template = PageTemplate::School;
         (app.sidebar_pages, app.cursor) = (true, Cursor::Dot);
-        app.direct_touchpad = false;
+        app.direct_touchpad = true;
         (app.home.is_list, app.list_order) = (true, Sorting::by(Order::Name));
         app.last_eraser = ActiveTool::PixelEraser;
         app.last_lasso = ActiveTool::SquareLasso;
@@ -376,7 +376,7 @@ mod tests {
         assert_eq!(app.print_margin, Some(12));
         assert_eq!(app.new_note_modal.template, PageTemplate::School);
         assert_eq!((app.sidebar_pages, app.cursor), (true, Cursor::Dot));
-        assert!(!app.direct_touchpad);
+        assert!(app.direct_touchpad);
         assert!(app.home.is_list && app.list_order.by == Order::Name);
         assert_eq!(app.last_lasso, ActiveTool::SquareLasso);
         let buttons = (app.right_button, app.middle_button, app.double_click);

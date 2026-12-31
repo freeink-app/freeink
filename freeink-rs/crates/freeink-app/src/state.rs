@@ -614,7 +614,7 @@ impl FreeInkApp {
             right_button: ButtonAction::Tool(ActiveTool::PixelEraser),
             middle_button: ButtonAction::Tool(ActiveTool::Hand),
             double_click: ButtonAction::Command(Command::Nothing),
-            direct_touchpad: true,
+            direct_touchpad: false,
             #[cfg(windows)]
             touchpad: None,
             before_double: ActiveTool::Pen,
